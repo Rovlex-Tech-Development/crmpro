@@ -89,6 +89,7 @@ describe('RealtimeGateway (tenant API)', () => {
       expect(client.data.auth).toEqual({
         userId: 'user-1',
         tenantId: 'tenant-1',
+        sessionId: 'session-1',
       });
       expect(tenantAccessService.assertTenantAccessible).toHaveBeenCalledWith(
         'tenant-1',
@@ -238,6 +239,42 @@ describe('RealtimeGateway (tenant API)', () => {
 
       expect(to).not.toHaveBeenCalled();
       expect(emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('disconnectEndedSessions', () => {
+    it('disconnects sockets whose session is no longer live', async () => {
+      const live = {
+        data: { auth: { sessionId: 'live' } },
+        disconnect: jest.fn(),
+      };
+      const revoked = {
+        data: { auth: { sessionId: 'revoked' } },
+        disconnect: jest.fn(),
+      };
+      const findMany = jest.fn().mockResolvedValue([{ id: 'live' }]);
+      Object.assign(prisma.userSession, { findMany });
+      gateway.server = {
+        sockets: {
+          sockets: new Map([
+            ['a', live],
+            ['b', revoked],
+          ]),
+        },
+      } as never;
+
+      await gateway.disconnectEndedSessions();
+
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: { in: ['live', 'revoked'] },
+            revokedAt: null,
+          }),
+        }),
+      );
+      expect(revoked.disconnect).toHaveBeenCalledWith(true);
+      expect(live.disconnect).not.toHaveBeenCalled();
     });
   });
 });
