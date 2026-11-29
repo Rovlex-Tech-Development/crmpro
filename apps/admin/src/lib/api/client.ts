@@ -2,6 +2,7 @@ import type { ApiResponse } from "@/types/api";
 import { useAuthStore } from "@/stores/auth-store";
 import { getQueryClient } from "@/lib/query/query-client";
 import { resolveApiBaseUrl } from "@/lib/api/resolve-api-base-url";
+import { clearSupportDrafts } from "@/lib/support-drafts";
 
 /**
  * Normalized API error thrown by the client for any non-success response.
@@ -40,6 +41,7 @@ let refreshPromise: Promise<string> | null = null;
 
 export function handleAuthFailure(): void {
   useAuthStore.getState().clearAuth();
+  clearSupportDrafts();
   getQueryClient()?.clear();
 
   if (typeof window !== "undefined") {

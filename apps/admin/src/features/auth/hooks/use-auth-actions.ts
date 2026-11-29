@@ -8,6 +8,7 @@ import { authApi } from "@/features/auth/api";
 import { hydrateAuthAfterLogin } from "@/features/auth/session";
 import { getQueryClient } from "@/lib/query/query-client";
 import { useAuthStore } from "@/stores/auth-store";
+import { clearSupportDrafts } from "@/lib/support-drafts";
 
 export function useLogin() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,6 +50,7 @@ export function useLogout() {
     } finally {
       clearAuth();
       getQueryClient()?.clear();
+      clearSupportDrafts();
       setIsLoggingOut(false);
       router.replace("/login");
     }

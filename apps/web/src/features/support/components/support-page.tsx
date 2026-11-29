@@ -33,6 +33,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useRealtimeStore } from "@/stores/realtime-store";
 import { formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { supportDraftKey } from "@/lib/support-drafts";
 
 const STATUS_LABEL: Record<SupportConversationStatus, string> = {
   OPEN: "Open",
@@ -196,7 +197,7 @@ function ThreadPane({
     useSupportConversation(conversationId);
   const reply = useReplySupportConversation(conversationId);
   const resolve = useResolveSupportConversation();
-  const draftKey = `crmpro_support_draft_${conversationId}`;
+  const draftKey = supportDraftKey(conversationId);
   // Drafts are per conversation; the pane is keyed by conversation, so this
   // initializer runs again whenever the user switches threads.
   const [draft, setDraft] = useState(() => readDraft(draftKey));

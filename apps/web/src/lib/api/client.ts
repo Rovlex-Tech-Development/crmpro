@@ -8,6 +8,7 @@ import {
   readOnlyAccessEndsAt,
   tenantReadOnlyMessage,
 } from "@/lib/api/tenant-read-only";
+import { clearSupportDrafts } from "@/lib/support-drafts";
 
 /**
  * Normalized API error thrown by the client for any non-success response.
@@ -52,6 +53,7 @@ let refreshPromise: Promise<string> | null = null;
 
 export function handleAuthFailure(): void {
   useAuthStore.getState().clearAuth();
+  clearSupportDrafts();
   getQueryClient()?.clear();
 
   if (typeof window !== "undefined") {
