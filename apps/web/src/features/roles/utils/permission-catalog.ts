@@ -1,16 +1,18 @@
 import {
   PERMISSION_GROUPS,
   PERMISSION_GROUP_LABELS,
+  PERMISSION_GROUP_ORDER,
   type PermissionGroupKey,
 } from "@crmpro/shared";
 
-// Groups and labels come from @crmpro/shared so the role editor can never
-// drift from the permissions the API actually enforces.
-export { PERMISSION_GROUPS, PERMISSION_GROUP_LABELS, type PermissionGroupKey };
-
-export const PERMISSION_GROUP_ORDER = Object.keys(
+// Groups, labels and their order come from @crmpro/shared so the role editor
+// can never drift from the permissions the API actually enforces.
+export {
   PERMISSION_GROUPS,
-) as PermissionGroupKey[];
+  PERMISSION_GROUP_LABELS,
+  PERMISSION_GROUP_ORDER,
+  type PermissionGroupKey,
+};
 
 const ACTION_LABELS: Record<string, string> = {
   create: "Create",
@@ -55,7 +57,6 @@ export const PERMISSION_DESCRIPTIONS: Record<string, string> = {
   "lead.create": "Create new leads",
   "lead.read": "View leads",
   "lead.update": "Update lead details",
-  "lead.delete": "Delete leads",
   "lead.assign": "Assign leads to team members",
   "lead.merge":
     "Merge a duplicate lead into another; its history, tasks and files move over",
@@ -96,12 +97,8 @@ export const PERMISSION_DESCRIPTIONS: Record<string, string> = {
   "user.create": "Create users",
   "user.read": "View users",
   "user.update": "Update users",
-  "user.delete": "Delete users",
   "user.manage": "Reset passwords and revoke user sessions",
-  "role.create": "Create custom roles",
   "role.read": "View roles",
-  "role.update": "Update roles",
-  "role.delete": "Delete roles",
   "role.manage": "Manage custom roles and permissions",
   "file.upload": "Upload files",
   "file.read": "View and download files",
@@ -119,7 +116,6 @@ export const PERMISSION_DESCRIPTIONS: Record<string, string> = {
   "support.create": "Create support conversations",
   "support.update": "Reply to and update support conversations",
   "audit.read": "View business audit logs",
-  "tenant.manage": "Manage tenant settings",
   "billing.manage": "Manage billing and subscription",
   "settings.read": "View organization settings, plan and usage",
   "settings.manage": "Change organization settings and branding",

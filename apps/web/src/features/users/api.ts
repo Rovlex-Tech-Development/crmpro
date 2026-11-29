@@ -29,7 +29,7 @@ export function getUserById(id: string) {
 }
 
 export function getRoles() {
-  return apiClient.get<RoleOption[]>("/roles");
+  return apiClient.get<RoleOption[]>("/roles/options");
 }
 
 export function createUser(input: CreateUserInput) {

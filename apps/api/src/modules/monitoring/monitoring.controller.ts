@@ -16,8 +16,8 @@ export class MonitoringController {
     return { success: true, data };
   }
 
-  // Platform-wide data: never expose to tenant users (tenant.manage is held by
-  // every agency Owner/Manager). Internal key only, like the snapshot below.
+  // Platform-wide data: never expose to tenant users, whatever their role.
+  // Internal key only, like the snapshot below.
   @Get('jobs/health')
   @UseGuards(InternalMonitoringGuard)
   @ApiOperation({ summary: 'Background jobs and worker health' })
