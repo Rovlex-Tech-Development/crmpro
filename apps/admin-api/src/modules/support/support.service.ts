@@ -11,6 +11,8 @@ import {
   SupportMessageAuthorType,
 } from '@crmpro/database';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import type { RequestSecurityMetadata } from '../auth/auth.types';
+import { SupportAuditService } from './services/support-audit.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import {
   buildPaginatedResponse,
@@ -33,6 +35,7 @@ export class AdminSupportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtimeService: RealtimeService,
+    private readonly supportAudit: SupportAuditService,
   ) {}
 
   async listConversations(
@@ -123,6 +126,7 @@ export class AdminSupportService {
     conversationId: string,
     adminId: string,
     dto: CreateAdminSupportMessageDto,
+    metadata: RequestSecurityMetadata,
   ) {
     const conversation = await this.findConversationOrThrow(conversationId);
 
@@ -180,6 +184,14 @@ export class AdminSupportService {
         },
       });
 
+      await this.supportAudit.logReplySent(
+        tx,
+        adminId,
+        conversationId,
+        metadata,
+        { tenantId: conversation.tenantId, messageId: created.id },
+      );
+
       return created;
     });
 
@@ -198,21 +210,40 @@ export class AdminSupportService {
     return toMessageItem(message);
   }
 
-  async updateStatus(conversationId: string, dto: UpdateAdminSupportStatusDto) {
-    await this.findConversationOrThrow(conversationId);
+  async updateStatus(
+    conversationId: string,
+    adminId: string,
+    dto: UpdateAdminSupportStatusDto,
+    metadata: RequestSecurityMetadata,
+  ) {
+    const conversation = await this.findConversationOrThrow(conversationId);
 
     const closed =
       dto.status === SupportConversationStatus.RESOLVED ||
       dto.status === SupportConversationStatus.CLOSED;
 
-    const updated = await this.prisma.supportConversation.update({
-      where: { id: conversationId },
-      data: {
-        status: dto.status,
-        closedAt: closed ? new Date() : null,
-        ...(closed ? { adminUnreadCount: 0 } : {}),
-      },
-      include: conversationInclude,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const record = await tx.supportConversation.update({
+        where: { id: conversationId },
+        data: {
+          status: dto.status,
+          closedAt: closed ? new Date() : null,
+          ...(closed ? { adminUnreadCount: 0 } : {}),
+        },
+        include: conversationInclude,
+      });
+      await this.supportAudit.logStatusChanged(
+        tx,
+        adminId,
+        conversationId,
+        metadata,
+        {
+          tenantId: conversation.tenantId,
+          from: conversation.status,
+          to: dto.status,
+        },
+      );
+      return record;
     });
 
     this.realtimeService.notifyUser(updated.createdByUserId, {
