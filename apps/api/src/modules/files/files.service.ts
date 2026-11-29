@@ -317,6 +317,7 @@ export class FilesService {
       const signed = await this.storageService.getSignedUploadUrl({
         key: objectKey,
         contentType: dto.contentType,
+        contentLength: dto.sizeBytes,
         expiresInSeconds: UPLOAD_INTENT_TTL_SECONDS,
       });
 
@@ -705,6 +706,7 @@ export class FilesService {
     }
 
     if (actualSize > declaredSize) {
+      await this.discardRejectedObject(objectKey);
       throw new BadRequestException(
         `Uploaded file exceeds declared size (declared ${declaredSize}, uploaded ${actualSize})`,
       );
@@ -714,12 +716,26 @@ export class FilesService {
       object.contentType &&
       object.contentType.toLowerCase() !== intent.mimeType.toLowerCase()
     ) {
+      await this.discardRejectedObject(objectKey);
       throw new BadRequestException(
         `Uploaded file content type mismatch (expected ${intent.mimeType}, got ${object.contentType})`,
       );
     }
 
     return { sizeBytes: actualSize };
+  }
+
+  /**
+   * A rejected upload is removed right away rather than left for the nightly
+   * orphan sweep, so a client cannot park objects in the bucket. Best effort:
+   * the sweep still catches anything this misses.
+   */
+  private async discardRejectedObject(objectKey: string): Promise<void> {
+    try {
+      await this.storageService.deleteFile(objectKey);
+    } catch {
+      // The orphan sweep deletes it later.
+    }
   }
 
   private async getFileOrThrow(

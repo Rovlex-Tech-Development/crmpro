@@ -13,6 +13,11 @@ export interface UploadFileResult {
 export interface SignedUploadUrlParams {
   key: string;
   contentType: string;
+  /**
+   * Exact body size in bytes. It is signed into the URL, so storage refuses
+   * a PUT of any other size instead of accepting an oversized object.
+   */
+  contentLength: number;
   expiresInSeconds?: number;
 }
 

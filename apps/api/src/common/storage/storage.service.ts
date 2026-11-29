@@ -157,6 +157,7 @@ export class StorageService {
         Bucket: this.bucket,
         Key: params.key,
         ContentType: params.contentType,
+        ContentLength: params.contentLength,
       }),
       { expiresIn: expiresInSeconds },
     );
