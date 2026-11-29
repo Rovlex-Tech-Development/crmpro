@@ -1,4 +1,4 @@
-# CRMPro CRM App — UI System
+# Nomow Web App — UI System
 
 # Overview
 
@@ -33,7 +33,7 @@ Readability and operational efficiency are more important than flashy visuals.
 
 # Design Philosophy
 
-CRMPro is not:
+Nomow is not:
 
 - a marketing website
 - a consumer social app
@@ -187,11 +187,14 @@ Must be used sparingly.
 
 Typography should feel clean and modern.
 
-Preferred fonts:
+Fonts (loaded with `next/font/google` in each app's `src/app/layout.tsx`; web, admin and website
+use the same two):
 
-- Inter
-  or
-- Geist
+- **Alan Sans**: body text (Latin). `--font-sans`.
+- **Alexandria**: display and page titles (`h1`, `--font-display`), and all Arabic text, since Alan Sans
+  has no Arabic.
+
+Don't add other fonts.
 
 Typography should prioritize readability over personality.
 
@@ -275,7 +278,7 @@ Visual rhythm matters.
 
 # Border Radius
 
-CRMPro uses moderate radius.
+Nomow uses moderate radius.
 
 Target feel:
 
@@ -405,7 +408,7 @@ Avoid deeply nested cards.
 
 # Tables
 
-Tables are critical in CRMPro.
+Tables are critical in Nomow.
 
 Many workflows are table-driven.
 
@@ -680,7 +683,7 @@ Backend remains source of truth.
 
 # Responsive Behavior
 
-CRMPro is desktop-first.
+Nomow is desktop-first.
 
 Primary target:
 

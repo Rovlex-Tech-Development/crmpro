@@ -115,7 +115,11 @@ workspace" lives on production's apex is still open (docs/website/README.md).
   | ------------------------------------- | -------------- | ----------------------------------- | --------------------------- |
   | `WORKSPACE_URL_TEMPLATE`              | api, admin-api | `https://{slug}-staging.nomow.app`  | `https://{slug}.nomow.app`  |
   | `NEXT_PUBLIC_WORKSPACE_URL_TEMPLATE`  | web (build)    | `https://{slug}-staging.nomow.app`  | `https://{slug}.nomow.app`  |
-  | `NEXT_PUBLIC_APEX_URL`                | web (build)    | `https://staging.nomow.app`         | `https://nomow.app`         |
+  | `NEXT_PUBLIC_APEX_URL`                | web (build)    | `https://staging.nomow.app`         | pending (see below)         |
+
+  Production's `NEXT_PUBLIC_APEX_URL` was `https://nomow.app`, but the public website now owns
+  `nomow.app`. It waits on the "where find my workspace lives" decision
+  (`docs/website/README.md`, "Open decisions").
 
   Both APIs refuse to start in production without `WORKSPACE_URL_TEMPLATE`. The web values are
   baked in at build time, so the web image is built per environment.
@@ -143,15 +147,41 @@ workspace" lives on production's apex is still open (docs/website/README.md).
 | `caddy`     | `caddy:2.11-alpine` + `infra/compose/Caddyfile` | Listens on the unix socket; routes by host and path               |
 | `web`       | `ghcr.io/build8-developments/crmpro-web` | Next.js standalone                                                |
 | `admin`     | `…/crmpro-admin`                        | Next.js standalone                                                |
+| `website`   | `…/crmpro-website`                      | Next.js standalone; the public site on `SITE_HOST`                |
 | `api`       | `…/crmpro-api`                          | NestJS; BullMQ workers and the scheduler run in-process           |
 | `admin-api` | `…/crmpro-admin-api`                    | NestJS                                                            |
-| `tools`     | same image as `api`, one-shot           | `prisma migrate deploy` at deploy time                            |
+| `tools`     | same image as `api`, one-shot           | `prisma migrate deploy` (and the demo seed on staging's first deploy) |
 | `postgres`  | `postgres:17-alpine`                    | Internal only; data volume                                        |
-| `valkey`    | `valkey/valkey:9.1-alpine`, AOF         | Internal only; `noeviction` for BullMQ                            |
+| `valkey`    | `valkey/valkey:9.1-alpine`, AOF         | Internal only; `noeviction` for BullMQ; password `VALKEY_PASSWORD` |
 
-Only the project Caddy is reachable (via the socket). Nothing publishes a port. Every service has
-a memory/CPU limit, a health check and `restart: unless-stopped`. Staging adds
-`X-Robots-Tag: noindex` on every response.
+**Networks.** Two: `edge` carries Caddy's traffic to the apps and their way out (R2, SMTP).
+`data` is internal (no route out) and holds postgres and valkey. Only `api`, `admin-api` and
+`tools` join `data`, so `web`, `admin`, `website` and `caddy` can't reach the database or Valkey.
+
+**Hardening** (`x-defaults` and `x-app` in `compose.yml`):
+
+- Every long-running service: `no-new-privileges`, all Linux capabilities dropped (postgres,
+  valkey and caddy add back only the few they need), a 256-process limit, and
+  `restart: unless-stopped`. The one-shot `tools` container also drops all capabilities.
+- The Node apps (`api`, `admin-api`, `web`, `admin`, `website`) run on a read-only filesystem
+  with a tmpfs for `/tmp` (and for `.next/cache` in `web` and `admin`; the website keeps its
+  image cache in the `website-cache` volume).
+- Memory/CPU limits per service are in `compose.<env>.yml`.
+
+**Health checks.** postgres and valkey have them in `compose.yml`; the five app images have them
+in their Dockerfiles (`/api/v1/health` for both APIs). `caddy` and `tools` have none.
+
+**Headers.** The project Caddy sends on every response: `X-Content-Type-Options`,
+`Referrer-Policy`, `X-Frame-Options: DENY`, a `Content-Security-Policy` of
+`frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'` (no script
+policy yet: Next.js inlines scripts, so that needs per-request nonces first) and a
+`Permissions-Policy` that turns off camera, microphone, geolocation, payment, USB and
+browsing-topics. Both APIs also use helmet. Staging adds `X-Robots-Tag: noindex` on every
+response except the website.
+
+Only the project Caddy is reachable (via the socket). Nothing publishes a port. On workspace and
+apex hosts Caddy answers 404 for `/api/v1/internal/*`, `/api/v1/metrics`,
+`/api/v1/jobs/health` and `/api/docs`.
 
 Rough footprint: ~1.5 GB for staging, ~2–2.5 GB for production (on its own VPS).
 
@@ -165,8 +195,11 @@ Rough footprint: ~1.5 GB for staging, ~2–2.5 GB for production (on its own VPS
   - One scoped R2 token per bucket and purpose.
 - **Email:** Resend over SMTP (`MAIL_TRANSPORT=smtp`, `smtp.resend.com`) from
   `no-reply@mail.nomow.app`. Staging sends real mail too, so demo invites and resets work.
-- **Backups:** none for staging. Its data is the demo seed, recreated by `db:seed`. Production
-  backups are designed below and built with production.
+- **Backups:** every deploy (staging included) dumps the database with `pg_dump -Fc` to
+  `~/app/backups` before migrating, readable only by the project user; the newest seven are
+  kept. This is a guard against a bad migration, not a backup: it stays on the same server.
+  Staging's data is the demo seed, recreated by `db:seed`. Production backups are designed below
+  and built with production.
 
 ### 5.1 Production backups (design, not built)
 
@@ -191,7 +224,7 @@ Guard rails:
 - **Restore drill, monthly and automatic.** Restore last night's base backup + WAL into a scratch
   container on the server, run `prisma migrate status` and row-count checks, record the time it
   took, then throw it away. A backup that has never been restored doesn't count.
-- **Redis is not backed up.** It holds only queues, caches and rate-limit counters. Scheduled jobs
+- **Valkey is not backed up.** It holds only queues, caches and rate-limit counters. Scheduled jobs
   re-register at boot, and import/export jobs keep their state in Postgres (the reaper requeues
   stuck ones).
 - Cost: well under 50 GB on R2 for the first year (≈ $1/month at today's prices; no egress fees).
@@ -208,14 +241,20 @@ Guard rails:
   `NEXT_PUBLIC_*` values.
 - Deploy over SSH with a restricted key and the existing `rovlex-deploy-entry`; the server pulls
   with the job's short-lived `GITHUB_TOKEN`.
-- `infra/deploy.sh`: pull images → start postgres/redis → migrate (`tools`) → start apps with
-  `--wait` → smoke tests through the socket (`/api/v1/health` on both APIs, apex and admin hosts,
-  the website and its `www` redirect) → encode the website's hero sizes
-  → append to `~/app/releases.log` → keep the last five releases.
+- `infra/deploy.sh`: pull images → start postgres/valkey → dump the database to
+  `~/app/backups` → migrate (`tools`) → demo seed on staging's first deploy only → start apps
+  with `--wait` → smoke tests through the socket (`/api/v1/health` on both APIs, internals hidden,
+  apex, workspace sign-in and lookup, admin app and API, the website and its `www` redirect) →
+  encode the website's hero sizes → append to `~/app/releases.log` → keep the last five
+  releases.
+- **Automatic rollback.** If a smoke test fails, `deploy.sh` redeploys the last release that
+  passed (from its own release folder, with its local images) and exits with an error. It does
+  not undo migrations, so migrations must stay backward compatible (add first, remove in a later
+  release); the pre-migration dump covers the rest.
 
 ## 7. Work, in order (staging)
 
-1. **Repo (me): done.** `apps/{api,admin-api,web,admin}/Dockerfile` (pnpm filtered install, Next
+1. **Repo (me): done.** `apps/{api,admin-api,web,admin,website}/Dockerfile` (pnpm filtered install, Next
    standalone, non-root, health checks); `infra/compose/` (`compose.yml`, `compose.staging.yml`,
    `staging.env`, `Caddyfile`), `infra/deploy.sh`, `infra/server/` (edge site file,
    `init-secrets.sh`), `release.yml`. The demo seed takes its passwords and the platform admin's
@@ -244,6 +283,7 @@ Guard rails:
    `<slug>-staging.nomow.app` / `admin-staging.nomow.app` / `staging.nomow.app` for staging.
 3. **Server caps:** §2 — `mallsguide-staging` 3 GB / 400%, `crmpro-staging` 3 GB / 200%,
    `mallsguide` and `rovlex-erp` unchanged.
-4. **Backups:** none for staging; production design in §5.1 (WAL-G + encrypted nightly dumps +
+4. **Backups:** none for staging beyond the pre-migration dump each deploy makes (§5);
+   production design in §5.1 (WAL-G + encrypted nightly dumps +
    file copies, write-only and locked, restore drills), built with production.
 5. **Cloudflare:** done by you from the dashboard, following [`cloudflare-setup.md`](cloudflare-setup.md).

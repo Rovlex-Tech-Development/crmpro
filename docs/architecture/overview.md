@@ -109,11 +109,11 @@ Core infrastructure services:
 
 # Monorepo Structure
 
-CRMPro uses a monorepo architecture.
+Nomow uses a monorepo architecture.
 
 ```text
 /apps
-  /web        (tenant CRM; "apps/crm" below)
+  /web        (tenant CRM)
   /admin
   /api
   /admin-api
@@ -122,13 +122,15 @@ CRMPro uses a monorepo architecture.
 /packages
   /shared
   /database
+  /nest-common
+  /ui
 
 /docs
 ```
 
 ---
 
-## apps/crm
+## apps/web
 
 Tenant-facing CRM frontend.
 
@@ -233,21 +235,20 @@ Examples:
 
 ---
 
-## packages/theme
+## packages/nest-common
 
-Shared design tokens.
+Backend code shared by `apps/api` and `apps/admin-api` (`@crmpro/nest-common`): the password
+service, pagination and list responses, the rate-limit service, the Redis socket adapter and the
+validation pipe options. Each API keeps what differs between them (guards, rate-limit buckets,
+socket origin rules).
 
-Contains:
+---
 
-- colors
-- CSS variables
-- typography
-- spacing
-- radius
-- shadows
+## packages/ui
 
-Purpose:
-Maintain consistent visual identity between CRM and Admin.
+UI primitives shared by `apps/web` and `apps/admin` (`@crmpro/ui`), built on Base UI with the
+shadcn API (`asChild`, `open`/`onOpenChange`), plus the `cn` helper and the motion tokens
+(`motion.css`). Colours, typography and the rest of the theme stay in each app's `globals.css`.
 
 ---
 

@@ -15,7 +15,8 @@ It is separate from the product:
 | `apps/admin`   | Platform admin           | `admin.nomow.app`  |
 
 The website has no auth and no tenant data. Its only server-side code is the demo form's
-server action, which sends a lead to Nomow's own workspace (see "Demo form").
+server action, which emails demo requests to the team for now and will later send them as leads
+to Nomow's own workspace (see "Demo form").
 
 ---
 

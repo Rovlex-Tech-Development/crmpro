@@ -1,631 +1,81 @@
-# CRMPro CRM App — Routes
-
-# Overview
-
-This document defines the route structure for the tenant-facing CRM application.
-
-Application path:
-
-```text id="crmapp"
-/apps/web
-```
-
-The CRM application is used by tenant users:
-
-- Agency Owner
-- Manager
-- Agent
-
-This document describes:
-
-- route hierarchy
-- page purpose
-- access expectations
-- layout structure
-
-Routes may evolve as product grows.
-
-This document describes intended architecture, not rigid implementation.
-
----
-
-# Route Philosophy
-
-CRM routes should be:
-
-- predictable
-- shallow
-- easy to navigate
-- permission-aware
-
-Prefer:
-
-```text id="goodroutes"
-/leads
-/projects
-/settings
-```
-
-Avoid overly nested routes unless necessary.
-
----
-
-# Layout Structure
-
-CRM uses an authenticated application shell.
-
-Main layout:
-
-Sidebar
-Topbar
-Content Area
-
----
-
-## Sidebar Navigation
-
-Primary navigation lives in sidebar.
-
-Main sections:
-
-- Dashboard
-- Leads
-- Projects
-- Imports / Exports
-- Audit Logs
-- Settings
-- Billing
-
-Visible items may depend on permissions.
-
----
-
-# Public Routes
-
-These routes do not require authenticated CRM session.
-
----
-
-## Login
-
-```text id="loginroute"
-/login
-```
-
-Purpose:
-User authentication.
-
-Access:
-Public
-
----
-
-## Forgot Password
-
-Optional for MVP.
-
-```text id="forgot"
-/forgot-password
-```
-
-Purpose:
-Password reset initiation.
-
-Access:
-Public
-
----
-
-# Protected Routes
-
-All protected routes require:
-
-- authenticated user
-- active tenant
-- valid permissions
-
----
-
-# Dashboard
-
-```text id="dashboardroute"
-/dashboard
-```
-
-Purpose:
-Main CRM landing page.
-
-Displays operational overview.
-
-Possible widgets:
-
-- total leads
-- active leads
-- stale leads
-- pipeline overview
-- recent activity
-
-Access:
-Authenticated users
-
----
-
-# Leads Module
-
-Core CRM module.
-
----
-
-## Leads List
-
-```text id="leadslist"
-/leads
-```
-
-Purpose:
-View and manage leads.
-
-Common functionality:
-
-- search
-- filtering
-- sorting
-- bulk actions
-
-Possible filters:
-
-- status
-- assignee
-- source
-- project
-- date
-
-Access:
-Requires lead.read
-
----
-
-## Lead Details
-
-```text id="leaddetails"
-/leads/[leadId]
-```
-
-Purpose:
-Single lead workspace.
-
-Contains:
-
-- lead information
-- activity timeline
-- notes
-- assignment
-- status updates
-- project interests
-
-This is one of the most important screens in CRM.
-
-Access:
-Requires lead.read
-
----
-
-## Lead Creation
-
-Can be:
-
-- dedicated page
-  or
-- modal/dialog
-
-Possible route:
-
-```text id="leadcreate"
-/leads/new
-```
-
-Purpose:
-Create new lead.
-
-Access:
-Requires lead.create
-
----
-
-# Projects Module
-
-Projects represent real estate developments.
-
-Projects are not property units.
-
-Examples:
-
-- Badya Badya Palm Hills
-- Mountain View iCity Mountain View
-
----
-
-## Projects List
-
-```text id="projectslist"
-/projects
-```
-
-Purpose:
-Browse and manage projects.
-
-Features:
-
-- search
-- filtering
-- archive status
-
-Access:
-Requires project.read
-
----
-
-## Project Details
-
-```text id="projectdetails"
-/projects/[projectId]
-```
-
-Purpose:
-View project information.
-
-Possible content:
-
-- metadata
-- associated leads
-- activity summary
-
-Access:
-Requires project.read
-
----
-
-## Create Project
-
-Optional dedicated route.
-
-```text id="projectcreate"
-/projects/new
-```
-
-Purpose:
-Create project.
-
-Access:
-Requires project.create
-
----
-
-# Imports Module
-
-Supports bulk onboarding.
-
----
-
-## Imports Dashboard
-
-```text id="imports"
-/imports
-```
-
-Purpose:
-Manage import jobs.
-
-Possible features:
-
-- upload files
-- view history
-- job status
-- error review
-
-Access:
-Requires import access permissions
-
----
-
-## Import Wizard
-
-Possible route:
-
-```text id="importwizard"
-/imports/new
-```
-
-Purpose:
-Import workflow.
-
-Typical steps:
-
-1. upload file
-2. map columns
-3. validate
-4. preview
-5. confirm
-
-Access:
-Requires lead.import
-
----
-
-# Exports Module
-
-May share imports section or remain separate.
-
-Possible route:
-
-```text id="exports"
-/exports
-```
-
-Purpose:
-Export CRM data.
-
-Examples:
-
-- leads export
-- project export
-
-Access:
-Requires export permissions
-
----
-
-# Audit Logs
-
----
-
-## Audit Logs Page
-
-```text id="auditlogs"
-/audit-logs
-```
-
-Purpose:
-View important system actions.
-
-Examples:
-
-- lead created
-- lead updated
-- assignment changes
-- user changes
-
-Features:
-
-- filtering
-- actor visibility
-- date ranges
-
-Access:
-Usually restricted to managers/admins
-
----
-
-# Settings Module
-
-Settings is permission-sensitive.
-
-Most users should not access all settings.
-
----
-
-## Settings Root
-
-```text id="settingsroot"
-/settings
-```
-
-Purpose:
-Settings navigation hub.
-
-Access:
-Restricted
-
----
-
-# Settings Sections
-
----
-
-## General Settings
-
-```text id="settingsgeneral"
-/settings/general
-```
-
-Purpose:
-Tenant configuration.
-
-Examples:
-
-- agency info
-- branding
-- preferences
-
----
-
-## Team Management
-
-```text id="settingsteam"
-/settings/team
-```
-
-Purpose:
-Manage tenant users.
-
-Features:
-
-- create user
-- deactivate user
-- edit user
-
-Requires user management permissions.
-
----
-
-## Roles & Permissions
-
-```text id="settingsroles"
-/settings/roles
-```
-
-Purpose:
-Manage custom roles.
-
-Features:
-
-- create role
-- edit permissions
-- assign permissions
-
-Requires role management permissions.
-
----
-
-## Pipeline Settings
-
-```text id="settingspipeline"
-/settings/pipeline
-```
-
-Purpose:
-Manage lead pipeline stages.
-
-Examples:
-
-- rename stages
-- reorder stages
-- enable/disable stages
-
-Access:
-Restricted
-
----
-
-# Billing Overview
-
-Informational only in MVP.
-
-No payment processing.
-
----
-
-## Billing Page
-
-```text id="billingroute"
-/billing
-```
-
-Purpose:
-Display subscription info.
-
-Shows:
-
-- current plan
-- usage
-- limits
-- renewal date
-- amount
-
-Access:
-Usually admin only
-
----
-
-# Error Routes
-
----
-
-## Unauthorized
-
-```text id="unauthorized"
-/403
-```
-
-Purpose:
-Displayed when permission denied.
-
----
-
-## Not Found
-
-```text id="notfound"
-/404
-```
-
-Purpose:
-Missing route or resource.
-
----
-
-# Permission-Based Navigation
-
-Sidebar visibility depends on permissions.
-
-Example:
-
-Agent may see:
-
-- Dashboard
-- Leads
-- Projects
-
-Agency Owner may additionally see:
-
-- Settings
-- Billing
-- Audit Logs
-
-Route visibility should be permission-aware.
-
----
-
-# Route Groups (Recommended)
-
-Recommended Next.js route grouping:
-
-```text id="routegroups"
-(app)
-  /dashboard
-  /leads
-  /projects
-  /settings
-```
-
-Public routes separated from authenticated routes.
-
-Example:
-
-```text id="routegroups2"
-(app)
-(auth)
-```
-
-This improves layout organization.
-
----
-
-# Future Routes (Post-MVP)
-
-Not included in MVP.
-
-Potential future routes:
-
-```text id="futureroutes"
-/integrations
-/ai-assistant
-```
-
-Implemented Phase 1 routes (tenant CRM app):
-
-```text id="phase1routes"
-/analytics
-/notifications
-```
-
-These should be wired in the web app as corresponding modules are built in the frontend.
+# Nomow Web App — Routes
+
+The tenant CRM in `apps/web`. This list is generated from the code:
+
+- `apps/web/src/config/routes.ts`: navigation, command palette, breadcrumbs and the
+  permissions each route needs;
+- `apps/web/src/app/**/page.tsx`: the pages that exist.
+
+When the two disagree, the code is right; update this file.
+
+## How access works
+
+- A route lists the permissions it needs (`requiredPermissions`). The user must hold **all** of
+  them. An empty list means any signed-in user.
+- The protected layout (`app/(protected)/protected-layout-client.tsx`) sends signed-out users to
+  `/login` and users without the route's permissions to `/403`. The sidebar, command palette and
+  topbar hide routes the user can't open.
+- This is UX only. The API checks every request again.
+- The app is served on each workspace's own host (`<slug>.nomow.app`). On the apex host, `/login`
+  shows "find my workspace" instead of the sign-in form.
+- There are no dynamic routes. Detail views open in a drawer on the list page, keyed by a query
+  parameter (for example `/leads?id=<leadId>`, `/projects?id=<projectId>`).
+
+## Public
+
+| Path | What it is | Permission |
+| --- | --- | --- |
+| `/login` | Sign in (or "find my workspace" on the apex) | none |
+| `/forgot-password` | Request a password reset email | none |
+| `/reset-password` | Set a new password from the emailed link | none |
+| `/accept-invite` | Accept an invitation and set a password | none |
+| `/` | Redirects to the home route (Today or Dashboard) or `/login` | none |
+| `/403` | Access denied | none |
+
+## Sidebar
+
+| Path | What it is | Permission |
+| --- | --- | --- |
+| `/today` | The user's plan for the day (tasks, follow-ups) | `lead.read` |
+| `/performance` | My performance: totals, bests, badges, rank | `analytics.read` |
+| `/dashboard` | Agency overview | none |
+| `/leads` | Leads list, board and lead detail drawer | `lead.read` |
+| `/deals` | Reservations and contracts on won leads | `deal.read` |
+| `/targets` | Monthly targets per person and for the workspace | `target.manage` |
+| `/marketing-spend` | Spend per lead source, cost per lead/visit/deal | `spend.manage` |
+| `/projects` | Projects catalog (detail drawer, updates, files) | `project.read` |
+| `/developers` | Developers catalog | `developer.read` |
+| `/files` | Uploaded documents and attachments | `file.read` |
+| `/imports` | Lead CSV imports | `import-job.read` |
+| `/exports` | CSV exports | `export-job.read` |
+| `/support` | Chat with Nomow platform support | `support.read` |
+
+## Settings (`/settings/*`)
+
+The settings entry is visible when the user can open at least one section.
+
+| Path | What it is | Permission |
+| --- | --- | --- |
+| `/settings` | General: organization name, logo, regional formats | `settings.read` |
+| `/settings/plan` | Plan, contract and usage limits | `settings.read` |
+| `/settings/users` | Members and invitations | `user.read` |
+| `/settings/roles` | Roles and their permissions | `role.read` |
+| `/settings/teams` | Teams and team leaders | `team.read` |
+| `/settings/pipelines` | Pipelines and stages | `pipeline.read` |
+| `/settings/lead-sources` | Lead sources | `lead-source.read` |
+| `/settings/lost-reasons` | Lost reasons and recycle delays | `settings.read` |
+| `/settings/custom-fields` | Custom lead fields | `settings.read` and `lead.read` |
+| `/settings/workday` | Working hours, first-call deadline, daily goal | `settings.read` |
+| `/settings/integrations` | API keys for inbound leads | `settings.manage` |
+| `/settings/audit` | Audit log | `audit.read` |
+| `/settings/targets` | Old path; redirects to `/targets` | none |
+| `/settings/spend` | Old path; redirects to `/marketing-spend` | none |
+
+## Account (`/account/*` and topbar)
+
+| Path | What it is | Permission |
+| --- | --- | --- |
+| `/notifications` | Notification center | `notification.read` |
+| `/account` | Profile | none |
+| `/account/security` | Password and signed-in devices | none |
+| `/account/notifications` | Notification preferences | none |

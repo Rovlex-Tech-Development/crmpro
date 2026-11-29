@@ -1,9 +1,9 @@
-# CRMPro System Integrity Audit — CRM API ↔ Admin API Alignment
+# Nomow System Integrity Audit — CRM API ↔ Admin API Alignment
 
 **Date:** 2026-06-29  
 **Scope:** Pre-production architecture review of shared-database, dual-API monorepo  
 **Auditor role:** Principal backend architect  
-**Status:** Findings only — no implementation performed
+**Status:** Findings snapshot from 2026-06-29. Per-item status lines (2026-11-29) say what has been fixed since; items without one were not re-checked.
 
 ---
 
@@ -26,11 +26,11 @@ Both APIs use `@crmpro/database` for Prisma models.
 
 ## High-level business model
 
-CRMPro is a B2B SaaS CRM for real estate companies. Two systems:
+Nomow is a B2B SaaS CRM for real estate companies. Two systems:
 
 ### 1. Admin API (control plane)
 
-Used by CRMPro internal staff. Responsibilities: platform admins, plans, contracts, tenants, tenant lifecycle, platform audit, platform analytics.
+Used by Nomow internal staff. Responsibilities: platform admins, plans, contracts, tenants, tenant lifecycle, platform audit, platform analytics.
 
 Admin roles: `SUPER_ADMIN`, `SUPPORT`, `BILLING`, `READONLY`.
 
@@ -62,6 +62,8 @@ Only true production blockers.
 
 ### [CRITICAL] Tenant provisioning race on `contractId`
 
+**Status (2026-11-29):** Fixed. The contract row is locked with `FOR UPDATE` and re-checked inside the provisioning transaction (`apps/admin-api/src/modules/tenants/services/tenant-provisioning.service.ts`).
+
 **Issue:** `findProvisionableContract()` runs **outside** the provisioning transaction. Two concurrent `POST /tenants` calls with the same `contractId` can both see `tenantId === null`, create two tenants, and race on `tenantContract.tenantId` — one tenant is orphaned.
 
 **Impact:** Broken "one contract → one tenant" invariant; billing/commercial data can point at the wrong workspace.
@@ -72,6 +74,8 @@ Only true production blockers.
 
 ### [CRITICAL] Plan quotas largely unenforced in CRM API
 
+**Status (2026-11-29):** Fixed. `QuotaService` (`apps/api/src/common/quota/quota.service.ts`) checks leads, projects and users on create, import and invite.
+
 **Issue:** Only `maxStorageBytes` is enforced (`FilesService.validateTenantQuota`). `maxLeads`, `maxProjects`, and `maxUsers` are **reported** on admin `GET /tenants/:id/usage` but not checked on create/import paths.
 
 **Impact:** Any tenant can exceed contracted limits indefinitely; plans are commercially meaningless in production.
@@ -81,6 +85,8 @@ Only true production blockers.
 ---
 
 ### [CRITICAL] `featureFlags` are never enforced in CRM API
+
+**Status (2026-11-29):** Fixed. `PlanEntitlementGuard` and `@RequirePlanFeature` (`apps/api/src/common/entitlements/`) gate analytics and import/export.
 
 **Issue:** Plans store `featureFlags` (analytics, importExport, apiAccess, etc.). Zero references under `apps/api`.
 
@@ -96,6 +102,8 @@ Architecture debt / serious bugs.
 
 ### [HIGH] Dual source of truth: `Tenant.subscriptionPlanId` vs `TenantContract.planId`
 
+**Status (2026-11-29):** Fixed. `ContractEntitlementSyncService` (`apps/admin-api/src/modules/contracts/services/contract-entitlement-sync.service.ts`) keeps the tenant's plan aligned with its active contract, and a signed contract's plan can't change.
+
 **Issue:** Provisioning sets `Tenant.subscriptionPlanId` from contract once. Contract `planId` can later change on an ACTIVE contract via `PATCH /contracts/:id` without updating the tenant row. CRM reads entitlements from `tenant.subscriptionPlanId`.
 
 **Impact:** Admin contract layer can be bypassed silently; tenant runs on wrong plan limits/features.
@@ -105,6 +113,8 @@ Architecture debt / serious bugs.
 ---
 
 ### [HIGH] No "one ACTIVE contract per tenant" at database level
+
+**Status (2026-11-29):** Fixed. Partial unique index in migration `20260630180000_one_active_contract_per_tenant`.
 
 **Issue:** `assertTenantHasNoActiveContract()` only runs on activate when `tenantId` is already set; no partial unique index.
 
@@ -116,6 +126,8 @@ Architecture debt / serious bugs.
 
 ### [HIGH] Seed/dev tenants bypass contract layer
 
+**Status (2026-11-29):** Still open. `packages/database/prisma/seed.ts` still creates its tenants directly with `subscriptionPlanId`, not through provisioning.
+
 **Issue:** `seedTenants()` creates `prime-estates` / `sunrise-properties` with direct `subscriptionPlanId`. Contracts are seeded afterward and only one is linked.
 
 **Impact:** Dev/prod parity illusion; tests may pass while production invariants differ.
@@ -125,6 +137,8 @@ Architecture debt / serious bugs.
 ---
 
 ### [HIGH] Provisioning ↔ seed drift (operational templates)
+
+**Status (2026-11-29):** Fixed. Provisioning and the seed both use `packages/shared/src/bootstrap/tenant-bootstrap.constants.ts`; the seed only adds demo lead sources on top.
 
 | Area | Provisioning | Seed |
 |------|--------------|------|
@@ -142,6 +156,8 @@ Architecture debt / serious bugs.
 
 ### [HIGH] CRM refresh token reuse not handled like admin
 
+**Status (2026-11-29):** Fixed. A stale refresh secret presented after the rotation grace window revokes that session (`handleStaleRefreshSecret` in `apps/api/src/modules/auth/auth.service.ts`). It revokes the one session, not all of the user's sessions.
+
 **Issue:** Admin-api on hash mismatch → `TOKEN_REUSE` (CRITICAL) → revoke **all** admin sessions. CRM-api on mismatch → log + `401` only; sessions stay valid.
 
 **Impact:** Stolen refresh token remains usable until expiry if rotation races occur.
@@ -151,6 +167,8 @@ Architecture debt / serious bugs.
 ---
 
 ### [HIGH] Files module missing `PermissionsGuard`
+
+**Status (2026-11-29):** Fixed. `FilesController` uses `JwtAuthGuard` + `PermissionsGuard` with `@RequirePermission` per route.
 
 **Issue:** `FilesController` uses only `JwtAuthGuard`. No `file.upload` / `file.read` / `file.delete` checks.
 
@@ -162,6 +180,8 @@ Architecture debt / serious bugs.
 
 ### [HIGH] Tenant detail shows wrong "contract"
 
+**Status (2026-11-29):** Still open. `tenantDetailInclude` in `apps/admin-api/src/modules/tenants/tenants.service.ts` still takes the newest non-deleted contract whatever its status (the status is returned with it).
+
 **Issue:** `GET /tenants/:id` loads latest non-archived contract by `createdAt`, not `status === ACTIVE`. Mapper treats it as the tenant contract.
 
 **Impact:** Admin UI/API can show TERMINATED contract as current commercial agreement.
@@ -171,6 +191,8 @@ Architecture debt / serious bugs.
 ---
 
 ### [HIGH] `reactivateTenant` has no contract/plan gates
+
+**Status (2026-11-29):** Fixed. `assertTenantEligibleForReactivation` in `apps/admin-api/src/modules/tenants/tenants.service.ts` requires an active contract on an active plan.
 
 **Issue:** Any non-`ACTIVE` status (including `CANCELLED`, `TRIAL`) → `ACTIVE` with no check for active contract or plan validity.
 
@@ -182,6 +204,8 @@ Architecture debt / serious bugs.
 
 ### [HIGH] ACTIVE contracts are fully editable
 
+**Status (2026-11-29):** Fixed for commercial terms. Plan, price and currency of a signed contract can't change (`assertSignedTermsUnchanged` in `apps/admin-api/src/modules/contracts/contracts.service.ts`); dates and other fields still can.
+
 **Issue:** `assertEditable` blocks only TERMINATED/archived. Price, plan, dates can change on ACTIVE contracts.
 
 **Impact:** Commercial record mutability undermines audit trail; couples with plan drift above.
@@ -192,6 +216,8 @@ Architecture debt / serious bugs.
 
 ### [HIGH] Background jobs ignore tenant suspension
 
+**Status (2026-11-29):** Fixed. Import, export and notification delivery check `TenantAccessService` before processing.
+
 **Issue:** Import/export/notification processors (`import.processor.ts`, etc.) process jobs without re-checking `tenant.status`.
 
 **Impact:** Suspended tenant can still complete in-flight imports/exports/notifications after sessions revoked.
@@ -201,6 +227,8 @@ Architecture debt / serious bugs.
 ---
 
 ### [HIGH] No contract renewal / re-link API
+
+**Status (2026-11-29):** Still open. A contract gets its tenant only at provisioning; no endpoint attaches a new contract to an existing tenant.
 
 **Issue:** `tenantId` on contract is set only at provisioning. No flow to attach a new ACTIVE contract to an existing tenant after terminate.
 
@@ -219,15 +247,15 @@ Improvement opportunities.
 | **`EXPIRED` contract status unreachable** | Enum + terminate/archive branches exist; no cron/manual transition |
 | **`CANCELLED` tenant status unreachable** | CRM auth blocks it; admin-api never sets it |
 | **Plan archive doesn't affect existing tenants** | `isActive: false` blocks new contracts; live tenants keep old `subscriptionPlanId` |
-| **Terminate contract doesn't affect tenant** | Tenant stays ACTIVE; CRM access continues |
-| **No rate limiting / brute-force protection** | Neither API uses Throttler or similar on login |
-| **Admin `AUDIT_READ` permission with no read API** | `AuditModule` is empty scaffold; logs written but not queryable |
-| **`PlatformAnalyticsModule` empty** | Permission exists; no implementation |
+| **Terminate contract doesn't affect tenant** | Tenant stays ACTIVE; CRM access continues. **Fixed:** terminating takes a mode (`TerminateContractDto.mode`) that decides what the workspace keeps until access ends. |
+| **No rate limiting / brute-force protection** | Neither API uses Throttler or similar on login. **Fixed:** Redis-backed auth rate limits in both APIs (`@AuthRateLimit`). |
+| **Admin `AUDIT_READ` permission with no read API** | `AuditModule` is empty scaffold; logs written but not queryable. **Fixed:** `GET /audit` and `GET /security-events`. |
+| **`PlatformAnalyticsModule` empty** | Permission exists; no implementation. **Fixed:** `/platform-analytics` endpoints exist. |
 | **Global owner email uniqueness** | Provisioning rejects cross-tenant duplicate emails; schema allows `@@unique([tenantId, email])` only — product decision undocumented |
 | **Denormalized `tenantId` without FK** | `PipelineStage`, `LeadActivity`, `LeadNote`, `FileUploadIntent`, `NotificationPreference` — integrity is app-enforced only |
 | **No `(user.tenantId = role.tenantId)` DB constraint** | Wrong role assignment possible via bug/SQL |
 | **Slug immutability + soft-delete** | `Tenant.slug @unique` blocks reuse after soft delete (documented MVP tradeoff) |
-| **Suspend doesn't block workers** | Complements HIGH job issue; sessions revoked but queues keep running |
+| **Suspend doesn't block workers** | Complements HIGH job issue; sessions revoked but queues keep running. **Fixed** with the HIGH item above. |
 | **CRM auth tests missing suspension cases** | Enforcement exists in code but unverified by tests |
 
 ---

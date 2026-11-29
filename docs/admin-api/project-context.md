@@ -1,8 +1,8 @@
-# CRMPro Admin API — Project Context
+# Nomow Admin API — Project Context
 
 ## Overview
 
-CRMPro is a multi-tenant SaaS CRM for real estate companies.
+Nomow is a multi-tenant real-estate sales CRM for Egyptian brokerages.
 
 Current monorepo structure:
 
@@ -22,7 +22,7 @@ packages/
 
 # System Separation
 
-CRMPro has two backend APIs with different responsibilities.
+Nomow has two backend APIs with different responsibilities.
 
 ## Tenant API (`apps/api`)
 
@@ -59,7 +59,7 @@ where: {
 
 ## Admin API (`apps/admin-api`)
 
-Used internally by CRMPro platform staff.
+Used internally by Nomow platform staff.
 
 Responsible for platform-level management:
 
@@ -236,9 +236,12 @@ lead.create;
 pipeline.update;
 ```
 
-Admin permissions example:
+Admin permissions (`ADMIN_PERMISSIONS` in `packages/shared/src/auth/permissions.ts`, the
+source of truth):
 
 ```ts
+admin.manage;
+
 tenant.read;
 tenant.create;
 tenant.update;
@@ -249,11 +252,21 @@ plan.create;
 plan.update;
 plan.delete;
 
-platform - analytics.read;
+contract.read;
+contract.create;
+contract.update;
+contract.terminate;
+
+platform-analytics.read;
+audit.read;
 support.access;
-billing.manage;
-admin.manage;
 ```
+
+There is no admin `billing.manage`. (`billing.manage` is a tenant permission.)
+
+**Super admins.** `admin.manage` alone does not reach super admins. Only a super admin may
+change, deactivate, reset or sign out another super admin, or grant the super admin role
+(`apps/admin-api/src/modules/admins/admins.service.ts`).
 
 Implementation should mirror tenant API RBAC:
 
@@ -463,24 +476,21 @@ NEVER:
 
 # Current Status
 
-Admin API implementation has NOT started yet.
+The admin API is built. `apps/admin-api/src/modules` has 11 modules: auth, admins, plans,
+contracts, tenants (provisioning, notes), audit (audit log, security events),
+platform-analytics, search, system (health, monitoring), support and realtime.
 
-Completed:
+The "Planned Modules" sections above describe the original plan; check the code for what each
+module does now.
 
-- CRM tenant backend
-- shared database package
-- shared types package
+Facts worth knowing:
 
-Next step:
-
-Scaffold:
-
-```text
-apps/admin-api
-```
-
-Then implement:
-
-1. Auth module
-2. Admin RBAC
-3. Platform admin models
+- Runs on port 3100 with the global prefix `/api/v1`. No Swagger.
+- `GET /api/v1/health` is public: it reports only whether the database and Valkey answer. The
+  container health check and the deploy smoke test use it. The detailed view is
+  `GET /api/v1/system/health`, which needs `support.access`.
+- The refresh token is an httpOnly cookie. Admin refresh sessions last 12 hours by default
+  (`REFRESH_TOKEN_EXPIRATION`, default `12h`).
+- It has its own `JWT_ACCESS_SECRET`, so a workspace user's token never works here.
+- It reads the tenant API's monitoring data over the internal network with
+  `INTERNAL_MONITORING_KEY`.

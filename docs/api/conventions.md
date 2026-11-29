@@ -1,8 +1,8 @@
-# CRMPro API — Conventions
+# Nomow API — Conventions
 
 # Overview
 
-This document defines backend API conventions for CRMPro.
+This document defines backend API conventions for Nomow.
 
 Application path:
 
@@ -33,7 +33,7 @@ All backend implementations should follow these conventions unless explicitly ov
 
 # API Philosophy
 
-CRMPro APIs should be:
+Nomow APIs should be:
 
 - predictable
 - consistent
@@ -73,7 +73,7 @@ All important decisions happen server-side.
 
 # Base API Structure
 
-Recommended API prefix:
+Both APIs use the global prefix (`app.setGlobalPrefix('api/v1')` in each `main.ts`):
 
 ```text
 /api/v1
@@ -308,14 +308,18 @@ Recommended format:
 }
 ```
 
-Example list response:
+Example list response (unpaginated; `toListResponseData` in
+`packages/nest-common/src/http/list-response.ts`):
 
 ```json
 {
   "success": true,
-  "data": [{}]
+  "data": { "items": [{}] }
 }
 ```
+
+List data is always an object with `items`, never a bare array, so a list can gain
+`pagination` or other fields later without breaking clients.
 
 Example single resource:
 
@@ -336,13 +340,13 @@ Avoid mixing raw objects and wrapped responses.
 
 List endpoints should support pagination.
 
-Recommended query params:
+Query params (`PaginationQueryDto` in `packages/nest-common/src/pagination/pagination-query.dto.ts`): `page` (default 1) and `limit` (default 20, max 100).
 
 ```text
 ?page=1&limit=20
 ```
 
-Optional:
+Optional, where the endpoint supports sorting:
 
 ```text
 ?sortBy=createdAt
@@ -351,15 +355,22 @@ Optional:
 
 Response format:
 
+Response format (`PaginatedResponse` in
+`packages/nest-common/src/pagination/paginated-response.type.ts`):
+
 ```json
 {
   "success": true,
-  "data": [],
-  "meta": {
-    "page": 1,
-    "limit": 20,
-    "total": 523,
-    "totalPages": 27
+  "data": {
+    "items": [],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 523,
+      "totalPages": 27,
+      "hasNextPage": true,
+      "hasPreviousPage": false
+    }
   }
 }
 ```
@@ -415,27 +426,46 @@ Bad for debugging.
 
 ---
 
-Preferred:
+Both APIs send this shape. A global exception filter maps every error through
+`packages/shared/src/errors/error-mapper.ts`:
 
 ```json
 {
   "success": false,
   "error": {
-    "code": "PERMISSION_DENIED",
-    "message": "You do not have permission to assign leads."
+    "code": "FORBIDDEN",
+    "message": "Insufficient permissions",
+    "details": {}
   }
 }
 ```
 
-Errors should include:
+`details` is present only when there is something to add. Validation errors use code
+`VALIDATION_ERROR` and put field messages in `details` (`{ "phone": ["..."] }`). Unexpected
+errors become `INTERNAL_SERVER_ERROR` with a generic message; internals are never sent.
 
-- machine-readable code
-- human-readable message
+Error codes (`API_ERROR_CODES` in `packages/shared/src/errors/error-codes.ts`):
 
-Optional:
+| Code | Meaning |
+| --- | --- |
+| `VALIDATION_ERROR` | Request body or query failed validation |
+| `BAD_REQUEST` | Other 400 |
+| `UNAUTHORIZED` | Not signed in, or the token is invalid (401) |
+| `FORBIDDEN` | Signed in but not allowed (403) |
+| `NOT_FOUND` | Missing, or in another tenant (404) |
+| `CONFLICT` | Duplicate or state conflict (409) |
+| `RATE_LIMITED` | Too many requests (429) |
+| `FOLDER_LOCKED` | A password-protected Files folder this session has not unlocked |
+| `NEXT_STEP_REQUIRED` | Logging an interaction on an open lead must schedule the next step |
+| `LOST_REASON_REQUIRED` | Moving a lead to a Lost stage needs a lost reason |
+| `SNOOZE_REASON_REQUIRED` | Moving a task later needs a reason |
+| `DEAL_REQUIRED` | Moving a lead to a Won stage needs the deal details |
+| `DEAL_ACTIVE` | The lead has a live deal; cancel it before moving the lead out of Won |
+| `TENANT_READ_ONLY` | The contract was terminated in read-only mode |
+| `INTERNAL_SERVER_ERROR` | Unexpected failure (500) |
 
-- details
-- validation errors
+To send a domain code, throw a Nest exception with `{ code, message, details? }` as its
+response; the mapper keeps it. There is no `PERMISSION_DENIED` code.
 
 ---
 

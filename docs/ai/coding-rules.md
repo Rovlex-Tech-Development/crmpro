@@ -1,8 +1,8 @@
-# CRMPro — AI Coding Rules
+# Nomow — AI Coding Rules
 
 # Purpose
 
-This document defines coding rules and architectural constraints for all AI agents working on CRMPro.
+This document defines coding rules and architectural constraints for all AI agents working on Nomow. (The repo and package names still say `crmpro`; that is fine internally.)
 
 Examples of AI agents:
 
@@ -23,20 +23,29 @@ These rules are mandatory unless explicitly overridden by a human developer.
 
 # Project Overview
 
-CRMPro is a multi-tenant SaaS CRM for real estate marketing agencies.
+Nomow is a multi-tenant real-estate sales CRM for Egyptian brokerages.
 
 Monorepo structure:
 
 ```text
 /apps
-  /crm
-  /admin
-  /api
+  /api          tenant API (NestJS)
+  /admin-api    platform admin API (NestJS)
+  /web          tenant CRM app (Next.js)
+  /admin        platform admin app (Next.js)
+  /website      public marketing site (Next.js)
 
 /packages
-  /shared
-  /theme
+  /shared       @crmpro/shared: contracts shared by frontend and backend
+  /database     @crmpro/database: Prisma schema, migrations, client
+  /nest-common  @crmpro/nest-common: backend code shared by api and admin-api
+  /ui           @crmpro/ui: UI primitives shared by web and admin
 ```
+
+`packages/nest-common` holds the password service, pagination, list responses,
+the rate-limit service, the Redis socket adapter and validation pipe options.
+`packages/ui` holds the UI primitives (built on Base UI) that web and admin
+both use.
 
 Tech stack:
 
@@ -45,14 +54,14 @@ Frontend:
 - Next.js
 - React
 - Tailwind
-- shadcn/ui
+- shadcn/ui patterns on Base UI
 
 Backend:
 
 - NestJS
 - Prisma
 - PostgreSQL
-- Redis
+- Redis (Valkey in deployed environments)
 
 ---
 
@@ -83,9 +92,8 @@ Priority order:
 4. `/docs/product`
 5. Existing codebase patterns
 
-If documentation conflicts with generated assumptions:
-
-Documentation wins.
+Docs and code should agree. When they don't, check which one is right and fix
+the other. Docs here have been wrong before, so do not assume the doc wins.
 
 ---
 
@@ -448,11 +456,8 @@ Shared code belongs in:
 
 UI must follow project design system.
 
-Theme is centralized in:
-
-```text
-/packages/theme
-```
+Shared primitives live in `packages/ui`. Design tokens are CSS variables in
+each app's `src/app/globals.css`.
 
 Use existing:
 
@@ -624,7 +629,7 @@ Do not silently introduce major architectural changes.
 
 When in doubt, prefer code that a senior engineer can understand in 30 seconds.
 
-CRMPro values:
+Nomow values:
 
 - security
 - correctness

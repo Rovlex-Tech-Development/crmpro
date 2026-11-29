@@ -1,15 +1,16 @@
 # Inbound leads API
 
-Push leads into CRMPro from website forms, Zapier, Make, or ad platforms such as Meta Lead Ads.
+Push leads into Nomow from website forms, Zapier, Make, or ad platforms such as Meta Lead Ads.
 
-Nomow's own website uses it: demo requests from `nomow.app` arrive as leads in Nomow's workspace
+Nomow's own website will use it too: once production has Nomow's own workspace, demo requests
+from `nomow.app` arrive there as leads. Until then they are emailed to the team
 (`apps/website/src/features/demo/actions.ts`, see `docs/website/README.md`).
 
 - **Endpoint:** `POST https://<your-crm-host>/api/v1/inbound/leads`
 - **Auth:** an API key from **Settings → Integrations** (needs `settings.manage` and a plan with API access)
 - **Body:** JSON, `Content-Type: application/json`
 
-New leads land **unassigned** in the workspace's default pipeline, in its first stage. CRMPro does not assign them automatically. The workflow rules create the usual "assign new leads" task, and managers distribute the leads from there.
+New leads land **unassigned** in the workspace's default pipeline, in its first stage. Nomow does not assign them automatically. The workflow rules create the usual "assign new leads" task, and managers distribute the leads from there.
 
 ---
 
@@ -18,7 +19,7 @@ New leads land **unassigned** in the workspace's default pipeline, in its first 
 | | |
 |---|---|
 | Format | `crm_live_` followed by 43 random characters |
-| Storage | CRMPro keeps only a SHA-256 hash and the first characters (for example `crm_live_Ab3x…`) so you can tell keys apart. The full key is shown **once**, when you create it. |
+| Storage | Nomow keeps only a SHA-256 hash and the first characters (for example `crm_live_Ab3x…`) so you can tell keys apart. The full key is shown **once**, when you create it. |
 | Limit | 20 active keys per workspace |
 | Revoking | Takes effect immediately. A revoked key can't be restored, so create a new one instead. |
 | Lead source | You can pin a lead source to a key. Every lead sent with that key gets that source, whatever the request says. |
@@ -59,16 +60,16 @@ X-Api-Key: crm_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 ## 3. Request body
 
-Only `fullName` and `phone` are required. CRMPro drops fields it doesn't know and treats empty strings as "not sent", which suits no-code tools that send `""` for unmapped fields.
+Only `fullName` and `phone` are required. Nomow drops fields it doesn't know and treats empty strings as "not sent", which suits no-code tools that send `""` for unmapped fields.
 
 | Field | Type | Notes |
 |---|---|---|
 | `fullName` | string, 2–120 | **Required** |
-| `phone` | string or number, 5–32 | **Required**. Any common Egyptian or international format; CRMPro normalizes it for duplicate detection. |
+| `phone` | string or number, 5–32 | **Required**. Any common Egyptian or international format; Nomow normalizes it for duplicate detection. |
 | `secondaryPhone` | string, ≤ 32 | Must differ from `phone` |
 | `email` | email, ≤ 254 | |
 | `message` | string, ≤ 2000 | The form's free text. It appears on the lead's timeline. |
-| `projectIds` | UUID[] (≤ 10) or a comma-separated string | CRMPro project ids. An unknown id rejects the lead with `422`. |
+| `projectIds` | UUID[] (≤ 10) or a comma-separated string | Nomow project ids. An unknown id rejects the lead with `422`. |
 | `projectName` | string, ≤ 160 | Used when `projectIds` is absent. Matched case-insensitively. An unknown name is ignored and kept on the timeline. |
 | `source` | string, ≤ 80 | Lead source **name**, matched case-insensitively. Ignored if the key has a pinned source. An unknown name is ignored (kept on the timeline) and does not create a source. |
 | `externalId` | string, ≤ 200 | Your id for this lead, for example the Meta lead id. Makes retries safe (see §5). |
@@ -104,7 +105,7 @@ curl -X POST "https://crm.example.com/api/v1/inbound/leads" \
 
 ## 4. Responses
 
-Successful responses use CRMPro's usual envelope and return **only the lead id**. They never include another lead's data.
+Successful responses use Nomow's usual envelope and return **only the lead id**. They never include another lead's data.
 
 ```json
 { "success": true, "data": { "leadId": "7d0f…", "status": "created" } }
@@ -127,8 +128,8 @@ Errors look like this:
 
 ### Duplicate phones
 
-- **Open lead with the same phone** (primary or secondary). The client came back. CRMPro adds a **"Lead resubmitted"** entry to that lead's timeline, with the key name, message, and UTM values. It then notifies the lead's owner, or, if the lead is unassigned, the managers who distribute leads. These notifications go out at most once per lead per hour. The response is `200 resubmitted`.
-- **Only closed (won/lost) leads with that phone.** A returning client is a new opportunity, so CRMPro creates a new lead (`201 created`). The new lead's timeline links to the previous lead.
+- **Open lead with the same phone** (primary or secondary). The client came back. Nomow adds a **"Lead resubmitted"** entry to that lead's timeline, with the key name, message, and UTM values. It then notifies the lead's owner, or, if the lead is unassigned, the managers who distribute leads. These notifications go out at most once per lead per hour. The response is `200 resubmitted`.
+- **Only closed (won/lost) leads with that phone.** A returning client is a new opportunity, so Nomow creates a new lead (`201 created`). The new lead's timeline links to the previous lead.
 
 ---
 
@@ -140,7 +141,7 @@ Always send `externalId` when the source has one; for Meta Lead Ads, use the lea
 - This also covers resubmissions: a retried resubmission doesn't add a second timeline entry.
 - `externalId` is unique per workspace among live leads.
 
-Without `externalId`, CRMPro still never creates a second open lead for the same phone. A retry becomes a `resubmitted` entry instead. If the same key sends the same message for that lead again within an hour, the response is still `200 resubmitted`, but no second timeline entry is added.
+Without `externalId`, Nomow still never creates a second open lead for the same phone. A retry becomes a `resubmitted` entry instead. If the same key sends the same message for that lead again within an hour, the response is still `200 resubmitted`, but no second timeline entry is added.
 
 Retry on `429` (after `Retry-After`) and on `5xx`. Don't retry `400`, `401`, `403`, or `422` without changing something first.
 
@@ -157,9 +158,9 @@ If you need to backfill thousands of leads, use **Imports** (CSV) instead.
 
 ---
 
-## 7. Recipe: Meta (Facebook/Instagram) Lead Ads → CRMPro with Zapier or Make
+## 7. Recipe: Meta (Facebook/Instagram) Lead Ads → Nomow with Zapier or Make
 
-1. **In CRMPro:** go to Settings → Integrations → **New API key**. Name it "Zapier – Meta Lead Ads" and, optionally, pin the source "Facebook Ads". Copy the key.
+1. **In Nomow:** go to Settings → Integrations → **New API key**. Name it "Zapier – Meta Lead Ads" and, optionally, pin the source "Facebook Ads". Copy the key.
 2. **Trigger:**
    - *Zapier:* **Facebook Lead Ads → New Lead**. Pick the page and the form.
    - *Make:* **Facebook Lead Ads → Watch Leads**.
@@ -184,7 +185,7 @@ If you need to backfill thousands of leads, use **Imports** (CSV) instead.
    ```
 
    Map **Lead ID** to `externalId`. Zapier and Make retry failed steps, and this keeps those retries from creating duplicates.
-6. **Test:** send a test lead from Meta's Lead Ads Testing Tool. You should get `201` and see the lead in CRMPro, unassigned, in the first stage. Send it again and you should get `200 duplicate_request`.
+6. **Test:** send a test lead from Meta's Lead Ads Testing Tool. You should get `201` and see the lead in Nomow, unassigned, in the first stage. Send it again and you should get `200 duplicate_request`.
 7. **Errors:** in Zapier, turn on autoreplay for `429`/`5xx`. In Make, add a **Break** error handler on the HTTP module. A `422` response says why the lead was rejected; for example, the lead quota was reached.
 
 Website forms work the same way. Have the form's backend (or a serverless function) `POST` the fields above with the key in the header. Pass the page's `utm_*` query parameters as `utmSource`, `utmMedium`, `utmCampaign`, `utmTerm`, and `utmContent`.
