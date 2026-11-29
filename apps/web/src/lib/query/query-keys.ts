@@ -1,7 +1,3 @@
-import type {
-  AnalyticsDateParams,
-  DashboardQueryParams,
-} from "@/features/dashboard/types";
 import type { LeadsListParams } from "@/features/leads/types";
 import type { NotificationsListParams } from "@/features/notifications/types";
 import type { ListQueryParams } from "@/types/pagination";
@@ -28,10 +24,6 @@ export const queryKeys = {
 
   dashboard: {
     all: () => ["dashboard"] as const,
-    summary: (params?: DashboardQueryParams | AnalyticsDateParams) =>
-      ["dashboard", "summary", params ?? {}] as const,
-    analytics: (scope: string, params?: AnalyticsDateParams) =>
-      ["dashboard", "analytics", scope, params ?? {}] as const,
   },
 
   today: () => ["today"] as const,

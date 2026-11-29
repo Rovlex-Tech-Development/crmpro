@@ -1,25 +1,4 @@
 import type { CSSProperties } from "react";
-import type { AnalyticsDashboardData } from "@/features/dashboard/types";
-
-export function isDashboardEffectivelyEmpty(
-  data: AnalyticsDashboardData,
-): boolean {
-  const totalLeads = data.overview?.totalLeads ?? 0;
-  if (totalLeads > 0) {
-    return false;
-  }
-
-  const staleLeads = data.overview?.staleLeads ?? 0;
-  const unassignedLeads = data.overview?.unassignedLeads ?? 0;
-  if (staleLeads > 0 || unassignedLeads > 0) {
-    return false;
-  }
-
-  const pipelineTotal =
-    data.pipeline?.stages.reduce((sum, stage) => sum + stage.count, 0) ?? 0;
-
-  return pipelineTotal === 0;
-}
 
 export const DASHBOARD_CHART_HEIGHT = 176;
 
