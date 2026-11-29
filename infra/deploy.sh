@@ -106,6 +106,7 @@ check "find my workspace" "$apex" / 200 || failed=1
 check "workspace sign-in" "$workspace" /login 200 || failed=1
 check "workspace lookup" "$workspace" "/api/v1/public/workspaces/$(setting SMOKE_WORKSPACE)" 200 || failed=1
 check "admin app" "$admin" /login 200 || failed=1
+check "admin api health" "$admin" /api/v1/health 200 || failed=1
 check "admin api (signed out)" "$admin" /api/v1/auth/me 401 || failed=1
 check "website" "$site" /en 200 || failed=1
 check "website (Arabic)" "$site" /ar 200 || failed=1

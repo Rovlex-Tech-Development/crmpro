@@ -159,6 +159,18 @@ export class SystemService {
     };
   }
 
+  /** Just the dependencies this process needs, for the public /health. */
+  async getLiveness(): Promise<{
+    database: HealthStatus;
+    redis: HealthStatus;
+  }> {
+    const [database, redis] = await Promise.all([
+      this.checkDatabase(),
+      this.checkRedis(),
+    ]);
+    return { database, redis };
+  }
+
   private async checkDatabase(): Promise<HealthStatus> {
     try {
       await this.prisma.$queryRaw`SELECT 1`;
