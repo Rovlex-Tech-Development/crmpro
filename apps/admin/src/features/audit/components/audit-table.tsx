@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import type {
   AdminAuditLog,
   AdminSecurityEvent,

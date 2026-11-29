@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@crmpro/ui/card";
 import { TenantsEmptyState } from "@/features/tenants/components/tenants-empty-state";
 import { TenantsHeader } from "@/features/tenants/components/tenants-header";
 import { TenantsPagination } from "@/features/tenants/components/tenants-pagination";

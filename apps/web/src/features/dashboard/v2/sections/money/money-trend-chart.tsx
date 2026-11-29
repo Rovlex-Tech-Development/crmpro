@@ -10,7 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import { DashboardSectionCard } from "@/features/dashboard/components/dashboard-section-card";
 import { formatChartDate, formatCompactMoney, formatCompactNumber } from "@/lib/format";
 import type { DashboardMoney } from "./money-types";

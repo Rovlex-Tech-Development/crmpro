@@ -1,15 +1,15 @@
 "use client";
 
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@crmpro/ui/dropdown-menu";
 import type { Role } from "@/features/roles/types";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";

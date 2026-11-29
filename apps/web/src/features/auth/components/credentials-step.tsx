@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
 import { apexUrl } from "@/lib/workspace-host";
 import type { WorkspaceLookupResult } from "@/types/auth";
 

@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@crmpro/ui/skeleton";
 
 export function DashboardSkeleton() {
   return (

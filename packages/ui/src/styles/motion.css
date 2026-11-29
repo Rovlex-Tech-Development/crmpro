@@ -1,0 +1,44 @@
+/*
+ * Motion tokens the primitives use (duration-*, ease-*). Import it in an app's
+ * globals.css after `@import "tailwindcss"`, together with
+ * `@source "<path to>/packages/ui/src";` so Tailwind sees the primitives' classes.
+ *
+ * Calm, short, no bounce:
+ *   fast 120ms   hover / press / colour changes
+ *   base 200ms   menus, selects, popovers
+ *   slow 280ms   dialogs, sheets, sliding highlights
+ *   gentle 360ms folding things (sidebar, folder tree)
+ * Enter with ease-enter, leave with ease-exit, fold/settle with ease-smooth.
+ */
+:root {
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-smooth: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Legacy names still used by a few components. */
+  --ease-spring: var(--ease-enter);
+  --duration-fast: 120ms;
+  --duration-medium: 200ms;
+  --duration-large: 280ms;
+}
+
+@theme inline {
+  --ease-enter: var(--ease-enter);
+  --ease-exit: var(--ease-exit);
+  --ease-smooth: var(--ease-smooth);
+}
+
+@utility duration-fast {
+  transition-duration: 120ms;
+}
+
+@utility duration-base {
+  transition-duration: 200ms;
+}
+
+@utility duration-slow {
+  transition-duration: 280ms;
+}
+
+@utility duration-gentle {
+  transition-duration: 360ms;
+}

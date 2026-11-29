@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@crmpro/ui/skeleton";
 
 /** Copied to /public by scripts/copy-pdf-worker.mjs (same pdfjs version). */
 const WORKER_SRC = "/pdf.worker.min.mjs";

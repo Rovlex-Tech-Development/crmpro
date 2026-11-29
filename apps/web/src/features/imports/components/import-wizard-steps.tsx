@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Label } from "@/components/ui/label";
+import { Label } from "@crmpro/ui/label";
 import {
   Select,
   SelectContent,
@@ -12,7 +12,7 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import { formatFileSize } from "@/features/files/utils/file-formatters";
 import type {
   ImportDefaults,

@@ -12,8 +12,8 @@ import {
   YAxis,
 } from "recharts";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
 import type {
   PlatformFailedImportItem,
   PlatformImportActivity,

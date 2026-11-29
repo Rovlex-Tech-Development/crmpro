@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,9 +9,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@crmpro/ui/dialog";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
 import { toDateTimeLocalValue } from "@/features/leads/components/workflow-visuals";
 import { useCompleteTask, useRescheduleTask } from "@/features/leads/mutations";
 import { useLeadUiStore } from "@/features/leads/stores/lead-ui-store";

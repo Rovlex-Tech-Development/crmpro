@@ -1,14 +1,14 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/sheet";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { useAuditLog, useSecurityEvent } from "@/features/audit/hooks";
 import type { AuditTab } from "@/features/audit/types";
 import { formatRelativeTime } from "@/lib/format";

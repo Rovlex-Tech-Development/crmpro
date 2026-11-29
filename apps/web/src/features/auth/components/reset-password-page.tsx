@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import { resetPassword } from "@/features/auth/recovery-api";
 import { isValidPassword } from "@/features/users/utils/password";
 import { ApiError } from "@/lib/api/client";

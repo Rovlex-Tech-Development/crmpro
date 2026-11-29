@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
 import { computeTerminationAccessEndsAt } from "@crmpro/shared/billing";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,8 +11,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+} from "@crmpro/ui/dialog";
+import { Label } from "@crmpro/ui/label";
 import { useTerminateContract } from "@/features/contracts/mutations";
 import {
   CONTRACT_TERMINATION_MODES,

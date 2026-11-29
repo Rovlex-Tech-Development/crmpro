@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import type { AdminDetail } from "@/features/admins/types";
 import { useReactivateAdmin } from "@/features/admins/mutations";
 import { useAdminUiStore } from "@/features/admins/stores/admin-ui-store";

@@ -1,8 +1,8 @@
 "use client";
 
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
 import { SettingsSection } from "@/components/crm/settings-section";
 import { useSessions } from "@/features/account/hooks";
 import { useLogoutAllSessions } from "@/features/account/mutations";

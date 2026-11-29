@@ -5,10 +5,10 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import {
   useAdminSupportConversation,
   useAdminSupportConversations,

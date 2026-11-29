@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
 import { FindWorkspace } from "@/features/auth/components/find-workspace";
 import { useHostWorkspace } from "@/features/auth/hooks/use-host-workspace";
 import { requestPasswordReset } from "@/features/auth/recovery-api";

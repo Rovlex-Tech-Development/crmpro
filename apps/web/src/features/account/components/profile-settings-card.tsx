@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
 import { SettingsSection } from "@/components/crm/settings-section";
 import { useUpdateMe } from "@/features/account/mutations";
 import { useCurrentUser } from "@/features/auth/hooks";

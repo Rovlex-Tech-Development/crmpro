@@ -1,5 +1,5 @@
 import type { LeadAssigneeSummary } from "@/features/leads/types";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
 import { getInitials } from "@/lib/format";
 
 interface LeadAssigneeCellProps {

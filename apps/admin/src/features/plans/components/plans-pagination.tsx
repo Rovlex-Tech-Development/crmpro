@@ -1,7 +1,7 @@
 "use client";
 
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import type { PaginationMeta } from "@/types/pagination";
 import { paginationRangeLabel } from "@/lib/format";
 

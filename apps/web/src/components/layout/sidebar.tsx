@@ -11,12 +11,12 @@ import {
 } from "react";
 import { PRODUCT_NAME, ProductWordmark } from "@/components/brand/product-logo";
 import { AppIcons, type AppIcon } from "@/components/icons/app-icons";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@crmpro/ui/sheet";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@crmpro/ui/tooltip";
 import { navGroups, utilityRoutes } from "@/config/routes";
 import { useOrganization } from "@/features/organization/hooks";
 import { useOrganizationSettingsNav } from "@/features/organization/hooks/use-organization-settings-nav";

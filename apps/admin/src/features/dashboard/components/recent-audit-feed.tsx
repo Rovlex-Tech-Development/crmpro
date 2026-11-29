@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@crmpro/ui/badge";
+import { ScrollArea } from "@crmpro/ui/scroll-area";
 import type { PlatformRecentAuditItem } from "@/features/dashboard/types";
 import {
   formatAuditAction,

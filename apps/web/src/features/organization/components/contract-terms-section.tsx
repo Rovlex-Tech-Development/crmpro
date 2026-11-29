@@ -1,7 +1,7 @@
 "use client";
 
 import { SettingsSection } from "@/components/crm/settings-section";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import type {
   ContractTerminationMode,
   OrganizationContract,

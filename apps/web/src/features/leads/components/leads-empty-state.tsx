@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import { useLeadUiStore } from "@/features/leads/stores/lead-ui-store";
 import { usePermissions } from "@/hooks/use-permissions";
 

@@ -4,10 +4,10 @@ import { useState } from "react";
 import { addWorkingMinutes, type WorkSchedule } from "@crmpro/shared";
 import { SettingsSection } from "@/components/crm/settings-section";
 import { SettingsPageBody } from "@/components/crm/settings-shell";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import {
   useOrganization,
   useUpdateOrganizationSettings,

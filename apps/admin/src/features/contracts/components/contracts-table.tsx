@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ContractRowActions, ContractRowContextMenu } from "@/features/contracts/components/contract-row-actions";
-import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import { ContractStatusBadge } from "@/features/contracts/components/contract-status-badge";
 import type { ContractListItem } from "@/features/contracts/types";
 import {

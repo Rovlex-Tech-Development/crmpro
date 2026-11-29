@@ -3,17 +3,17 @@
 import { useRef, useState } from "react";
 import { SettingsSection } from "@/components/crm/settings-section";
 import { SettingsPageBody } from "@/components/crm/settings-shell";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/select";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import {
   LOGO_CONTENT_TYPES,
   LOGO_MAX_BYTES,

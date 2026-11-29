@@ -2,15 +2,15 @@
 
 import { useEffect, useMemo } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/card";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { CreatePipelineDialog } from "@/features/pipelines/components/create-pipeline-dialog";
 import { CreateStageDialog } from "@/features/pipelines/components/create-stage-dialog";
 import { DeletePipelineDialog } from "@/features/pipelines/components/delete-pipeline-dialog";

@@ -12,7 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CONTACT_FIELD_LABELS, toAsciiDigits } from "@crmpro/shared";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@crmpro/ui/tooltip";
 import { accessLeadContact } from "@/features/leads/api";
 import type { ContactAccessAction, ContactField } from "@/features/leads/types";
 import { queryKeys } from "@/lib/query/query-keys";

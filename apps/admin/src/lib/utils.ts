@@ -1,10 +1,2 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-/**
- * Merge Tailwind class names while resolving conflicts.
- * Combines clsx (conditional classes) with tailwind-merge (dedupe/override).
- */
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+// The class-name helper is shared with the UI primitives (@crmpro/ui).
+export { cn } from "@crmpro/ui/utils";

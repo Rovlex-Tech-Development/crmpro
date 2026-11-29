@@ -1,0 +1,36 @@
+{
+  "name": "@crmpro/ui",
+  "version": "0.0.1",
+  "private": true,
+  "description": "UI primitives shared by the tenant app (web) and the platform admin (admin), on Base UI",
+  "exports": {
+    "./base": "./src/components/base.ts",
+    "./utils": "./src/lib/utils.ts",
+    "./use-document-theme": "./src/hooks/use-document-theme.ts",
+    "./motion.css": "./src/styles/motion.css",
+    "./*": "./src/components/*.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@tabler/icons-react": "^3.44.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.6.0"
+  },
+  "peerDependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "typescript": "^5"
+  }
+}

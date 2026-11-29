@@ -3,15 +3,15 @@
 import { useEffect, useId, useRef } from "react";
 import { IconCheck } from "@tabler/icons-react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Command,
   CommandEmpty,
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/components/ui/command";
-import { Label } from "@/components/ui/label";
+} from "@crmpro/ui/command";
+import { Label } from "@crmpro/ui/label";
 import { cn } from "@/lib/utils";
 import { StageColorDot } from "@/features/leads/utils/stage-color";
 

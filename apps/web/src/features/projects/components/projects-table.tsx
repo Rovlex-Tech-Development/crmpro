@@ -2,7 +2,7 @@
 
 import { DataTable } from "@/components/data-table/data-table";
 import { useDataTable } from "@/components/data-table/use-data-table";
-import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import { ProjectRowContextMenu } from "@/features/projects/components/project-row-actions";
 import { projectColumns } from "@/features/projects/table/columns";
 import type { Project, ProjectsSortField } from "@/features/projects/types";

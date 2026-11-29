@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { IconFileText, IconPhoto } from "@tabler/icons-react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@crmpro/ui/button";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { getFileDownloadUrl } from "@/features/files/api";
 import { FilePreviewDialog } from "@/features/files/components/gallery/file-preview-dialog";
 import type { FileAsset, FileAssetCategory } from "@/features/files/types";

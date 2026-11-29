@@ -3,15 +3,15 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/sheet";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import {
   useReactivateUser,
 } from "@/features/users/mutations";

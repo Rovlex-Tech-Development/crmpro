@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@crmpro/ui/card";
 import { DASHBOARD_ENTER_CLASS, dashboardEnterStyle } from "../utils";
 
 export function EmptyDashboard() {

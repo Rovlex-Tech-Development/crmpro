@@ -12,8 +12,8 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import { StageBadge } from "@/components/crm/stage-visuals";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -21,8 +21,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/dialog";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import {
   getTeamWorkload,
   previewTransfer,

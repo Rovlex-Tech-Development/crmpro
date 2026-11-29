@@ -23,15 +23,15 @@ import {
   stageTint,
 } from "@/components/crm/stage-visuals";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/select";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { DEAL_STATUS_LABELS } from "@/features/deals/utils/deal-format";
 import { useLeadFilterOptions, useLeads } from "@/features/leads/hooks";
 import { useMoveLeadStage } from "@/features/leads/mutations";

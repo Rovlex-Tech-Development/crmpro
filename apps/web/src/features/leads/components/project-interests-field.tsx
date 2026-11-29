@@ -1,15 +1,15 @@
 "use client";
 
 import { IconPlus, IconX } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@crmpro/ui/button";
+import { Label } from "@crmpro/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import type { FilterOption } from "@/features/leads/api";
 import type { InterestLevel } from "@/features/leads/types";
 import { INTEREST_LEVEL_OPTIONS } from "@/features/leads/utils/lead-filters";

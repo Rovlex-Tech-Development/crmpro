@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@crmpro/ui/card";
 import { CreateExportDialog } from "@/features/exports/components/create-export-dialog";
 import { ExportJobDetailDrawer } from "@/features/exports/components/export-job-detail-drawer";
 import { ExportsEmptyState } from "@/features/exports/components/exports-empty-state";

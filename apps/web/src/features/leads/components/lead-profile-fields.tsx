@@ -11,16 +11,16 @@ import {
   PURCHASE_PURPOSE_LABELS,
   PURCHASE_PURPOSES,
 } from "@crmpro/shared";
-import { Input } from "@/components/ui/input";
-import { AmountInput } from "@/components/ui/amount-input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@crmpro/ui/input";
+import { AmountInput } from "@crmpro/ui/amount-input";
+import { Label } from "@crmpro/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import type { Lead, LeadProfile } from "@/features/leads/types";
 
 /** Form state: text inputs as strings, selects as "" for none. */

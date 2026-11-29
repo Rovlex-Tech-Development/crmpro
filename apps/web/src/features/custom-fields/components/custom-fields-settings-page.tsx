@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
+import { Checkbox } from "@crmpro/ui/checkbox";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useApiMutation } from "@/lib/query/use-api-mutation";
 import { cn } from "@/lib/utils";

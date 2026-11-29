@@ -1,14 +1,14 @@
 "use client";
 
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@crmpro/ui/card";
 import { useDashboardSummary } from "@/features/dashboard/hooks";
 import { isDashboardEffectivelyEmpty } from "@/features/dashboard/utils";
 import { usePermissions } from "@/hooks/use-permissions";

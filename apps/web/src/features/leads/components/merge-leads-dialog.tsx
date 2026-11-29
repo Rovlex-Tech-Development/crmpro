@@ -4,7 +4,7 @@ import { useWorkspaceCurrency } from "@/features/organization/hooks";
 import { useState } from "react";
 import type { LeadMergeField, LeadMergeFieldChoice } from "@crmpro/shared";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@crmpro/ui/dialog";
 import { LeadStageBadge } from "@/features/leads/components/lead-status-badge";
 import { useMergeLeads } from "@/features/leads/mutations";
 import type { Lead, LeadDuplicate, LeadMergeCounts } from "@/features/leads/types";

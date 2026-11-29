@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import { ProjectUpdateTypeBadge } from "@/features/project-updates/components/project-update-type-badge";
 import { useProjectUpdatesFeed } from "@/features/project-updates/hooks";
 import type { ProjectUpdatesFeedParams } from "@/features/project-updates/types";

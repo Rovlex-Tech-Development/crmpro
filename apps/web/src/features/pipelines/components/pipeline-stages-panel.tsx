@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@crmpro/ui/dropdown-menu";
 import type { Pipeline, PipelineStage } from "@/features/pipelines/types";
 import { PipelineBoard } from "@/features/pipelines/components/pipeline-board";
 import { usePipelineUiStore } from "@/features/pipelines/stores/pipeline-ui-store";

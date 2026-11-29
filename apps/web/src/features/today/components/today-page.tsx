@@ -19,8 +19,8 @@ import {
 } from "@tabler/icons-react";
 import { OUTCOME_LABELS, type InteractionOutcome } from "@crmpro/shared";
 import { StageBadge } from "@/components/crm/stage-visuals";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@crmpro/ui/button";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { LogInteractionDialog } from "@/features/leads/components/log-interaction-dialog";
 import { runContactAction } from "@/features/leads/components/masked-contact";
 import { MoveStageDialog } from "@/features/leads/components/move-stage-dialog";

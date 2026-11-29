@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {

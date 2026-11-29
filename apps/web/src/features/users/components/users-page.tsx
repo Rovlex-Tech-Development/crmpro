@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@crmpro/ui/card";
 import { ChangeUserRoleDialog } from "@/features/users/components/change-user-role-dialog";
 import { ConfirmUserActionDialog } from "@/features/users/components/confirm-user-action-dialog";
 import { InviteUserDialog } from "@/features/users/components/invite-user-dialog";

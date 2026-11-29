@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/sheet";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { useAuditLog } from "@/features/audit/hooks";
 import { useAuditUiStore } from "@/features/audit/stores/audit-ui-store";
 import {

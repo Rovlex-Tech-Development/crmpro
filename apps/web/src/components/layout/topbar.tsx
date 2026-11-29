@@ -6,9 +6,9 @@ import { useClientValue } from "@/hooks/use-client-value";
 import { usePathname, useRouter } from "next/navigation";
 import { ProductWordmark } from "@/components/brand/product-logo";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@crmpro/ui/button";
+import { Separator } from "@crmpro/ui/separator";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +18,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@crmpro/ui/dropdown-menu";
 import {
   applyThemePreference,
   readThemePreference,

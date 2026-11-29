@@ -18,17 +18,17 @@ import {
   IconUpload,
   IconX,
 } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/dropdown-menu";
+import { Input } from "@crmpro/ui/input";
+import { Sheet, SheetContent, SheetTitle } from "@crmpro/ui/sheet";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { getFileDownloadUrl } from "@/features/files/api";
 import { useFiles, useFolders } from "@/features/files/hooks";
 import { useLockFolder, useUploadToFolder } from "@/features/files/mutations";

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@crmpro/ui/checkbox";
 import type { Lead } from "@/features/leads/types";
 import {
   formatLastContacted,

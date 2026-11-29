@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@crmpro/ui/dialog";
 import { useArchivePlan } from "@/features/plans/mutations";
 import type { PlanListItem } from "@/features/plans/types";
 import { usePermissions } from "@/hooks/use-permissions";

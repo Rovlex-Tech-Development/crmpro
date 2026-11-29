@@ -11,8 +11,8 @@ import {
   IconLockOpen,
   IconTrash,
 } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@crmpro/ui/button";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { useFilesStats } from "@/features/files/hooks";
 import type {
   FileAsset,

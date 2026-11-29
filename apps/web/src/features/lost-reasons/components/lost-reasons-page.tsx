@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { IconRefresh } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@crmpro/ui/button";
+import { Checkbox } from "@crmpro/ui/checkbox";
+import { Input } from "@crmpro/ui/input";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { useLostReasons } from "@/features/leads/hooks";
 import type { LostReason } from "@/features/leads/types";
 import {

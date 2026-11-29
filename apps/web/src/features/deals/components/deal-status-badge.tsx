@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import type { DealStatus } from "@/features/deals/types";
 import { DEAL_STATUS_LABELS } from "@/features/deals/utils/deal-format";
 import { cn } from "@/lib/utils";

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { IconChevronLeft, IconChevronRight, IconNotes } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,10 +11,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { AmountInput } from "@/components/ui/amount-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/dialog";
+import { AmountInput } from "@crmpro/ui/amount-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@crmpro/ui/select";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { useSaveSourceSpend, useSourceSpend } from "@/features/source-spend/hooks";
 import type { SaveSourceSpendInput, SourceSpendGrid, SpendCell } from "@/features/source-spend/types";
 import {

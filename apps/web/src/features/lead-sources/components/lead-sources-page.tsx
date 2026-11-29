@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { IconCheck, IconPencil, IconTrash, IconX } from "@tabler/icons-react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,9 +11,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/dialog";
+import { Input } from "@crmpro/ui/input";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import type { LeadSource } from "@/features/lead-sources/api";
 import {
   useCreateLeadSource,

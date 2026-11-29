@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { SettingsSection } from "@/components/crm/settings-section";
 import { SettingsPageBody } from "@/components/crm/settings-shell";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { formatFileSize } from "@/features/files/utils/file-formatters";
 import { ContractTermsSection } from "@/features/organization/components/contract-terms-section";
 import { useOrganizationUsage } from "@/features/organization/hooks";

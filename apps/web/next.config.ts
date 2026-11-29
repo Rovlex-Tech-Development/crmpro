@@ -8,6 +8,8 @@ const apiProxyTarget =
 const MOVED_TO_SETTINGS = ["users", "roles", "pipelines", "lead-sources", "audit"];
 
 const nextConfig: NextConfig = {
+  // The shared UI primitives ship as TypeScript source.
+  transpilePackages: ["@crmpro/ui"],
   // Docker images (apps/web/Dockerfile) set NEXT_OUTPUT=standalone: a self-contained server
   // with only the files it needs. The monorepo root is traced so workspace packages are included.
   ...(process.env.NEXT_OUTPUT === "standalone" && {

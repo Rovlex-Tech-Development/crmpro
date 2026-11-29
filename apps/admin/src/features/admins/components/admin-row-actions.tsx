@@ -3,19 +3,19 @@
 import Link from "next/link";
 import type { AdminListItem } from "@/features/admins/types";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@crmpro/ui/dropdown-menu";
 import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
-} from "@/components/ui/context-menu";
+} from "@crmpro/ui/context-menu";
 import { useReactivateAdmin } from "@/features/admins/mutations";
 import { useAdminUiStore } from "@/features/admins/stores/admin-ui-store";
 import { usePermissions } from "@/hooks/use-permissions";
