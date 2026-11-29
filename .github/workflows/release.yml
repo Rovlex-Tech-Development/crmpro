@@ -153,6 +153,9 @@ jobs:
           file: apps/${{ matrix.image }}/Dockerfile
           build-args: ${{ matrix.build_args }}
           push: true
+          # Build provenance and an SBOM travel with each image (`docker buildx imagetools inspect`).
+          provenance: mode=max
+          sbom: true
           tags: |
             ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ steps.tree.outputs.hash }}${{ matrix.suffix }}
             ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.sha }}${{ matrix.suffix }}

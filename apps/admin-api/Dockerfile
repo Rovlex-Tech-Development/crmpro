@@ -1,6 +1,6 @@
 # The platform admin API image (docs/infrastructure/deployment-plan.md §4).
 # Build from the repository root: docker build -f apps/admin-api/Dockerfile -t crmpro-admin-api .
-FROM node:24-trixie-slim AS base
+FROM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS base
 RUN npm install --global pnpm@11.22.0
 WORKDIR /repo
 
@@ -18,7 +18,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 
 FROM base AS run
 ENV NODE_ENV=production
-COPY --from=build --chown=node:node /repo /repo
+COPY --from=build /repo /repo
 USER node
 WORKDIR /repo/apps/admin-api
 EXPOSE 3100
