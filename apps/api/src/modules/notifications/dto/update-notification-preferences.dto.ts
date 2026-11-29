@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { NotificationPreferenceCategory } from '@crmpro/database';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
@@ -30,6 +31,7 @@ export class UpdateNotificationPreferencesDto {
   @ApiProperty({ type: [UpdateNotificationPreferenceItemDto] })
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => UpdateNotificationPreferenceItemDto)
   preferences!: UpdateNotificationPreferenceItemDto[];

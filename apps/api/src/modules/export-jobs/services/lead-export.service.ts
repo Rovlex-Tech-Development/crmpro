@@ -15,7 +15,10 @@ import {
   PAYMENT_PREFERENCE_LABELS,
   PURCHASE_PURPOSE_LABELS,
 } from '@crmpro/shared/leads';
-import { EXPORT_PROGRESS_BATCH_SIZE } from '../export-jobs.constants';
+import {
+  EXPORT_PROGRESS_BATCH_SIZE,
+  MAX_EXPORT_ROWS,
+} from '../export-jobs.constants';
 import { type LeadScope, leadScopeWhere } from '../../../common/auth';
 
 const leadExportSelect = {
@@ -122,6 +125,12 @@ export class LeadExportService {
     const where = await this.buildWhereInput(tenantId, params, scope);
     const orderBy = this.buildOrderBy(params);
     const totalRows = await this.prisma.lead.count({ where });
+    // Checked when the job is created too; leads may have been added since.
+    if (totalRows > MAX_EXPORT_ROWS) {
+      throw new BadRequestException(
+        `Export exceeds ${MAX_EXPORT_ROWS} leads; narrow the filters`,
+      );
+    }
     const rows: LeadExportRow[] = [];
     let processedRows = 0;
 
