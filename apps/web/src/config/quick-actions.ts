@@ -1,3 +1,4 @@
+import type { PermissionKey } from "@crmpro/shared/auth";
 import { AppIcons, type AppIcon } from "@/components/icons/app-icons";
 
 /**
@@ -11,7 +12,7 @@ export interface QuickAction {
   label: string;
   href: string;
   icon: AppIcon;
-  requiredPermissions: string[];
+  requiredPermissions: PermissionKey[];
 }
 
 export const quickActions: QuickAction[] = [
