@@ -14,6 +14,12 @@ import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { TenantAccessService } from '../../common/tenant-access/tenant-access.service';
 import { AccessTokenPayload } from '../auth/types/jwt-payload.type';
+import {
+  ADMIN_BROADCAST_ROOM,
+  REALTIME_EVENTS,
+  tenantRoom,
+  userRoom,
+} from '@crmpro/shared/realtime';
 
 interface SocketAuth {
   userId: string;
@@ -58,10 +64,10 @@ export class RealtimeGateway
       const auth = await this.authenticate(client);
 
       (client.data as SocketData).auth = auth;
-      await client.join(`user:${auth.userId}`);
+      await client.join(userRoom(auth.userId));
       // Tenant room only ever receives data-free "invalidate" hints, so it is
       // safe regardless of each member's lead scope (data is refetched via API).
-      await client.join(`tenant:${auth.tenantId}`);
+      await client.join(tenantRoom(auth.tenantId));
       this.logger.debug(`User ${auth.userId} connected to websocket`);
     } catch (error) {
       this.logger.warn(
@@ -118,7 +124,7 @@ export class RealtimeGateway
     this.logger.debug('Client disconnected');
   }
 
-  @SubscribeMessage('typing')
+  @SubscribeMessage(REALTIME_EVENTS.TYPING)
   async handleTyping(
     @ConnectedSocket() client: Socket,
     @MessageBody() payload: { conversationId: string; isTyping: boolean },
@@ -150,7 +156,7 @@ export class RealtimeGateway
       return;
     }
 
-    this.server.to('admin-broadcast').emit('typing', {
+    this.server.to(ADMIN_BROADCAST_ROOM).emit(REALTIME_EVENTS.TYPING, {
       conversationId: conversation.id,
       actorType: 'USER',
       isTyping: payload.isTyping,

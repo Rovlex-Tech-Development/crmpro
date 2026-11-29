@@ -34,6 +34,7 @@ import { useRealtimeStore } from "@/stores/realtime-store";
 import { formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { supportDraftKey } from "@/lib/support-drafts";
+import { REALTIME_EVENTS } from "@crmpro/shared/realtime";
 
 const STATUS_LABEL: Record<SupportConversationStatus, string> = {
   OPEN: "Open",
@@ -218,8 +219,8 @@ function ThreadPane({
         setIsSupportTyping(payload.isTyping);
       }
     };
-    socket.on('typing', onTyping);
-    return () => { socket.off('typing', onTyping); };
+    socket.on(REALTIME_EVENTS.TYPING, onTyping);
+    return () => { socket.off(REALTIME_EVENTS.TYPING, onTyping); };
   }, [socket, conversationId]);
 
   useEffect(() => {
@@ -234,10 +235,10 @@ function ThreadPane({
   const handleDraftChange = (val: string) => {
     setDraft(val);
     if (socket) {
-      socket.emit('typing', { conversationId, isTyping: true });
+      socket.emit(REALTIME_EVENTS.TYPING, { conversationId, isTyping: true });
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       typingTimeoutRef.current = setTimeout(() => {
-        socket.emit('typing', { conversationId, isTyping: false });
+        socket.emit(REALTIME_EVENTS.TYPING, { conversationId, isTyping: false });
       }, 2000);
     }
   };

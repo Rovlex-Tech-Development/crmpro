@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { queryKeys } from "@/lib/query/query-keys";
 import { useRealtimeStore } from "@/stores/realtime-store";
 import { resolveSocketOrigin } from "@/lib/realtime/resolve-socket-origin";
+import { REALTIME_EVENTS } from "@crmpro/shared/realtime";
 
 const playNotificationSound = () => {
   const audio = new Audio("/sounds/notification.mp3");
@@ -70,7 +71,7 @@ export function useRealtimeStream() {
       void queryClientRef.current.invalidateQueries({ refetchType: "active" });
     });
 
-    socket.on("invalidate", (payload) => {
+    socket.on(REALTIME_EVENTS.INVALIDATE, (payload) => {
       const qc = queryClientRef.current;
       if (!payload || !payload.entity) return;
 

@@ -7,6 +7,12 @@ import {
   SupportMessageCreatedEvent,
 } from '../../common/events/domain-event.types';
 import { RealtimeGateway } from './realtime.gateway';
+import {
+  ADMIN_BROADCAST_ROOM,
+  REALTIME_EVENTS,
+  tenantRoom,
+  userRoom,
+} from '@crmpro/shared/realtime';
 
 type RealtimePayload = { event: string; data: unknown };
 
@@ -31,7 +37,7 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
     for (const type of LEAD_INVALIDATION_EVENTS) {
       this.eventBus.subscribe(type, (event: DomainEvent) => {
         this.notifyTenant(event.tenantId, {
-          event: 'invalidate',
+          event: REALTIME_EVENTS.INVALIDATE,
           data: { entity: 'leads' },
         });
       });
@@ -40,7 +46,7 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
       DOMAIN_EVENT_TYPES.TASKS_CHANGED,
       (event: DomainEvent) => {
         this.notifyTenant(event.tenantId, {
-          event: 'invalidate',
+          event: REALTIME_EVENTS.INVALIDATE,
           data: { entity: 'tasks' },
         });
       },
@@ -50,7 +56,7 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
       DOMAIN_EVENT_TYPES.NOTIFICATION_CREATED,
       (event: NotificationCreatedEvent) => {
         this.notifyUser(event.userId, {
-          event: 'invalidate',
+          event: REALTIME_EVENTS.INVALIDATE,
           data: { entity: 'notifications', actorId: event.actorId },
         });
       },
@@ -60,7 +66,7 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
       DOMAIN_EVENT_TYPES.SUPPORT_MESSAGE_CREATED,
       (event: SupportMessageCreatedEvent) => {
         this.notifyUser(event.userId, {
-          event: 'invalidate',
+          event: REALTIME_EVENTS.INVALIDATE,
           data: {
             entity: 'support-messages',
             conversationId: event.conversationId,
@@ -70,7 +76,7 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
 
         // Notify admins
         this.notifyAdmins({
-          event: 'invalidate',
+          event: REALTIME_EVENTS.INVALIDATE,
           data: {
             entity: 'support-messages',
             conversationId: event.conversationId,
@@ -87,15 +93,17 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
 
   notifyTenant(tenantId: string, payload: RealtimePayload) {
     this.gateway.server
-      .to(`tenant:${tenantId}`)
+      .to(tenantRoom(tenantId))
       .emit(payload.event, payload.data);
   }
 
   notifyUser(userId: string, payload: RealtimePayload) {
-    this.gateway.server.to(`user:${userId}`).emit(payload.event, payload.data);
+    this.gateway.server.to(userRoom(userId)).emit(payload.event, payload.data);
   }
 
   notifyAdmins(payload: RealtimePayload) {
-    this.gateway.server.to('admin-broadcast').emit(payload.event, payload.data);
+    this.gateway.server
+      .to(ADMIN_BROADCAST_ROOM)
+      .emit(payload.event, payload.data);
   }
 }

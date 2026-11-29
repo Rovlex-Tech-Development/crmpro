@@ -13,6 +13,12 @@ import { JwtService } from '@nestjs/jwt';
 import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AccessTokenPayload } from '../auth/auth.types';
+import {
+  ADMIN_BROADCAST_ROOM,
+  REALTIME_EVENTS,
+  adminRoom,
+  userRoom,
+} from '@crmpro/shared/realtime';
 
 interface SocketAuth {
   adminId: string;
@@ -55,8 +61,8 @@ export class RealtimeGateway
       const auth = await this.authenticate(client);
 
       (client.data as SocketData).auth = auth;
-      await client.join(`admin:${auth.adminId}`);
-      await client.join('admin-broadcast');
+      await client.join(adminRoom(auth.adminId));
+      await client.join(ADMIN_BROADCAST_ROOM);
       this.logger.debug(`Admin ${auth.adminId} connected to websocket`);
     } catch (error) {
       this.logger.warn(
@@ -113,7 +119,7 @@ export class RealtimeGateway
     this.logger.debug('Client disconnected');
   }
 
-  @SubscribeMessage('typing')
+  @SubscribeMessage(REALTIME_EVENTS.TYPING)
   async handleTyping(
     @ConnectedSocket() client: Socket,
     @MessageBody()
@@ -142,11 +148,13 @@ export class RealtimeGateway
       return;
     }
 
-    this.server.to(`user:${conversation.createdByUserId}`).emit('typing', {
-      conversationId: conversation.id,
-      actorType: 'ADMIN',
-      isTyping: payload.isTyping,
-    });
+    this.server
+      .to(userRoom(conversation.createdByUserId))
+      .emit(REALTIME_EVENTS.TYPING, {
+        conversationId: conversation.id,
+        actorType: 'ADMIN',
+        isTyping: payload.isTyping,
+      });
   }
 
   /**

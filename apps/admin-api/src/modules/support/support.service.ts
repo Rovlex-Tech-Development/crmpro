@@ -24,6 +24,7 @@ import {
   GetAdminSupportConversationsQueryDto,
   UpdateAdminSupportStatusDto,
 } from './dto/support.dto';
+import { REALTIME_EVENTS } from '@crmpro/shared/realtime';
 
 function previewOf(body: string): string {
   const trimmed = body.trim();
@@ -196,15 +197,15 @@ export class AdminSupportService {
     });
 
     this.realtimeService.notifyUser(conversation.createdByUserId, {
-      event: 'invalidate',
+      event: REALTIME_EVENTS.INVALIDATE,
       data: { entity: 'support-messages', conversationId, actorId: adminId },
     });
     this.realtimeService.notifyUser(conversation.createdByUserId, {
-      event: 'invalidate',
+      event: REALTIME_EVENTS.INVALIDATE,
       data: { entity: 'notifications' },
     });
     this.realtimeService.notifyAdmins({
-      event: 'invalidate',
+      event: REALTIME_EVENTS.INVALIDATE,
       data: { entity: 'support-messages', conversationId, actorId: adminId },
     });
     return toMessageItem(message);
@@ -247,11 +248,11 @@ export class AdminSupportService {
     });
 
     this.realtimeService.notifyUser(updated.createdByUserId, {
-      event: 'invalidate',
+      event: REALTIME_EVENTS.INVALIDATE,
       data: { entity: 'support-messages', conversationId, actorId: 'system' },
     });
     this.realtimeService.notifyAdmins({
-      event: 'invalidate',
+      event: REALTIME_EVENTS.INVALIDATE,
       data: { entity: 'support-messages', conversationId, actorId: 'system' },
     });
 
