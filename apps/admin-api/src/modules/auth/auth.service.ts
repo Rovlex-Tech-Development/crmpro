@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { LoginDto } from './dto/login.dto';
 import { TokenService } from './token.service';
 import type {

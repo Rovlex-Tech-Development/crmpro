@@ -8,7 +8,7 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../common/pagination';
+} from '@crmpro/nest-common';
 import { buildOrderBy, normalizeSearch, SortOrder } from '../../common/query';
 import { CacheService } from '../../common/cache/cache.service';
 import { LoggingService } from '../../common/logging/logging.service';

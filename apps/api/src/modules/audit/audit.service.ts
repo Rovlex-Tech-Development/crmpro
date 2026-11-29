@@ -8,7 +8,7 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../common/pagination';
+} from '@crmpro/nest-common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { GetAuditQueryDto } from './dto/get-audit-query.dto';
 import type { AuditLogResponse } from './types/audit.types';

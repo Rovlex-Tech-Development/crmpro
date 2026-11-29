@@ -4,7 +4,7 @@ import { Reflector } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { RateLimitGuard } from './rate-limit.guard';
-import { RateLimitService } from './rate-limit.service';
+import { RateLimitService } from '@crmpro/nest-common';
 import { AUTH_RATE_LIMIT_METADATA_KEY } from './rate-limit.constants';
 
 function buildContext(request: { ip?: string; body?: unknown }): {

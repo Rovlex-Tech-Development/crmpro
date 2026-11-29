@@ -16,7 +16,7 @@ import {
   AdminPermissionsGuard,
   RequireAnyAdminPermission,
 } from '../../common/auth';
-import { toListResponseData } from '../../common/http/list-response';
+import { toListResponseData } from '@crmpro/nest-common';
 import { CurrentAdmin } from '../auth/decorators/current-admin.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { AuthenticatedAdmin } from '../auth/auth.types';

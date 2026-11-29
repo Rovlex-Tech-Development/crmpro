@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import type { RequestSecurityMetadata } from '../auth/auth.types';
 import { AdminSecurityService } from '../auth/services/admin-security.service';
 import { AdminSessionService } from '../auth/services/admin-session.service';

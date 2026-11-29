@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { PasswordService } from './password.service';
+import { PasswordService } from '@crmpro/nest-common';
 
 @Module({
   providers: [PasswordService],

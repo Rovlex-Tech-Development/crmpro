@@ -6,13 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@crmpro/database';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
   buildPaginatedResponse,
   getPaginationParams,
-} from '../../common/pagination/utils/pagination.util';
-import type { PaginatedResponse } from '../../common/pagination/types/paginated-response.type';
+} from '@crmpro/nest-common';
+import type { PaginatedResponse } from '@crmpro/nest-common';
 import type { RequestSecurityMetadata } from '../auth/auth.types';
 import { AdminSecurityService } from '../auth/services/admin-security.service';
 import { AdminSessionService } from '../auth/services/admin-session.service';

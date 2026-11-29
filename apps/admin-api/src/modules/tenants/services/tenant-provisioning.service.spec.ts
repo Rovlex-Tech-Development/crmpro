@@ -2,7 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ContractStatus, Prisma } from '@crmpro/database';
 import { PERMISSIONS } from '@crmpro/shared';
-import { PasswordService } from '../../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { TenantsAuditService } from './tenants-audit.service';
 import { TenantProvisioningService } from './tenant-provisioning.service';

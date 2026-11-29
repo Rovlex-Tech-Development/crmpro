@@ -8,7 +8,7 @@ import { Prisma, UserTokenType } from '@crmpro/database';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { QuotaService } from '../../../common/quota/quota.service';
-import { PasswordService } from '../../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { UserTokensService } from '../../../common/security/user-tokens.service';
 import { AuditWriterService } from '../../audit/audit-writer.service';
 import { AUDIT_ENTITY_TYPES } from '../../audit/audit.constants';

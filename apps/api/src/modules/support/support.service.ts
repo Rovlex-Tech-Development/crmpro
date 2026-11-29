@@ -14,8 +14,8 @@ import { SupportMessageCreatedEvent } from '../../common/events/domain-event.typ
 import {
   buildPaginatedResponse,
   getPaginationParams,
-} from '../../common/pagination/utils/pagination.util';
-import type { PaginatedResponse } from '../../common/pagination/types/paginated-response.type';
+} from '@crmpro/nest-common';
+import type { PaginatedResponse } from '@crmpro/nest-common';
 import {
   CreateSupportConversationDto,
   CreateSupportMessageDto,

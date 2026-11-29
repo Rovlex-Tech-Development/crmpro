@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@crmpro/database';
-import { PasswordService } from '../../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { RequestSecurityMetadata } from '../../auth/auth.types';
 import { TENANT_ROLE_NAMES } from '../constants/tenant-provisioning.constants';

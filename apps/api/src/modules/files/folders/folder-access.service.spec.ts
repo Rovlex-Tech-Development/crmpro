@@ -3,7 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { createHash } from 'crypto';
 import { CacheService } from '../../../common/cache/cache.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { PasswordService } from '../../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { AuditWriterService } from '../../audit/audit-writer.service';
 import { FolderAccessService } from './folder-access.service';
 

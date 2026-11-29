@@ -6,8 +6,14 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { createValidationPipeOptions } from './common/filters/validation-pipe.config';
-import { RedisIoAdapter } from './common/adapters/redis-io.adapter';
+import {
+  createValidationPipeOptions,
+  RedisIoAdapter,
+} from '@crmpro/nest-common';
+import {
+  isAllowedSocketOrigin,
+  workspaceUrlTemplate,
+} from './common/http/workspace-origin';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -51,7 +57,11 @@ async function bootstrap() {
 
   const port = configService.getOrThrow<number>('app.port');
 
-  const redisIoAdapter = new RedisIoAdapter(app);
+  // The socket accepts the exact CORS origins plus every workspace host.
+  const socketTemplate = workspaceUrlTemplate(configService);
+  const redisIoAdapter = new RedisIoAdapter(app, (origin) =>
+    isAllowedSocketOrigin(origin, corsOrigins ?? [], socketTemplate),
+  );
   await redisIoAdapter.connectToRedis();
   app.useWebSocketAdapter(redisIoAdapter);
 

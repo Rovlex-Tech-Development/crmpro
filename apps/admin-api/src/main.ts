@@ -5,8 +5,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { createValidationPipeOptions } from './common/filters/validation-pipe.config';
-import { RedisIoAdapter } from './common/adapters/redis-io.adapter';
+import {
+  createValidationPipeOptions,
+  exactOriginCheck,
+  RedisIoAdapter,
+} from '@crmpro/nest-common';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -29,11 +32,20 @@ async function bootstrap() {
     credentials: true,
   });
 
-  app.useGlobalPipes(new ValidationPipe(createValidationPipeOptions()));
+  // Unknown fields are rejected here, not only stripped.
+  app.useGlobalPipes(
+    new ValidationPipe(
+      createValidationPipeOptions({ forbidNonWhitelisted: true }),
+    ),
+  );
 
   const port = configService.getOrThrow<number>('app.port');
 
-  const redisIoAdapter = new RedisIoAdapter(app);
+  // The socket handshake gets the same exact allowlist as HTTP CORS.
+  const redisIoAdapter = new RedisIoAdapter(
+    app,
+    exactOriginCheck(corsOrigins ?? []),
+  );
   await redisIoAdapter.connectToRedis();
   app.useWebSocketAdapter(redisIoAdapter);
 

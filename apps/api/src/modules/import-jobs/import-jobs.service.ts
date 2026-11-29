@@ -17,7 +17,7 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../common/pagination';
+} from '@crmpro/nest-common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { TenantAccessService } from '../../common/tenant-access/tenant-access.service';
 import { TenantInactiveException } from '../../common/tenant-access/tenant-access.exception';

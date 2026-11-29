@@ -19,7 +19,7 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../../common/pagination';
+} from '@crmpro/nest-common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { AuthenticatedUser } from '../../auth/types/jwt-payload.type';
 import { LeadActivityService } from '../../leads/services/lead-activity.service';

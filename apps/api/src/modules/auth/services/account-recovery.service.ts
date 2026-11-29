@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Prisma, UserTokenType } from '@crmpro/database';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { PasswordService } from '../../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { UserTokensService } from '../../../common/security/user-tokens.service';
 import { TenantAccessService } from '../../../common/tenant-access/tenant-access.service';
 import { AuditWriterService } from '../../audit/audit-writer.service';

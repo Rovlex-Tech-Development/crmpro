@@ -1,3 +1,3 @@
-import { PaginationQueryDto } from '../../../common/pagination/dto/pagination-query.dto';
+import { PaginationQueryDto } from '@crmpro/nest-common';
 
 export class GetImportJobsQueryDto extends PaginationQueryDto {}

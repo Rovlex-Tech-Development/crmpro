@@ -7,10 +7,20 @@ import {
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { resolveRedisConnectionConfig } from '@crmpro/shared';
-import {
-  CONSUME_SCRIPT,
-  RATE_LIMIT_COMMAND_TIMEOUT_MS,
-} from './rate-limit.constants';
+
+// This client sits in the request path of sign-in, so a wedged Redis must
+// cost milliseconds, not the client's own timeout.
+export const RATE_LIMIT_COMMAND_TIMEOUT_MS = 500;
+
+// INCR and PEXPIRE must be atomic. A key left without a TTL would block that
+// client permanently, and these keys contain IP addresses and emails.
+export const CONSUME_SCRIPT = `
+local current = redis.call('INCR', KEYS[1])
+if current == 1 then
+  redis.call('PEXPIRE', KEYS[1], ARGV[1])
+end
+return {current, redis.call('PTTL', KEYS[1])}
+`;
 
 export interface RateLimitDecision {
   allowed: boolean;
@@ -22,6 +32,10 @@ type RateLimitRedis = Redis & {
   consumeRateLimit(key: string, windowMs: number): Promise<[number, number]>;
 };
 
+/**
+ * Fixed-window counters in Redis for the rate-limit guards of both APIs.
+ * Fails open: when Redis is unreachable, requests are allowed.
+ */
 @Injectable()
 export class RateLimitService implements OnModuleInit, OnModuleDestroy {
   private redis?: RateLimitRedis;

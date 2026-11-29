@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { QuotaService } from '../../common/quota/quota.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { PermissionsService } from '../../common/auth/services/permissions.service';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { UserGuardService } from './services/user-guard.service';
 import { UserSessionService } from './services/user-session.service';
 import { UsersAuditService } from './services/users-audit.service';

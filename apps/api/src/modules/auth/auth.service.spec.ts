@@ -3,7 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { TenantStatus } from '@crmpro/database';
 import { AuthLoggingService } from '../../common/logging/auth-logging.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { TENANT_ACCESS_MESSAGES } from '../../common/tenant-access/tenant-access.constants';
 import { TenantAccessService } from '../../common/tenant-access/tenant-access.service';
 import { UsersService } from '../users/users.service';

@@ -21,7 +21,7 @@ import {
   buildPaginationMeta,
   getPaginationParams,
   type PaginationMeta,
-} from '../../common/pagination';
+} from '@crmpro/nest-common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { SortOrder } from '../../common/query/enums/sort-order.enum';
 import { validateSortField } from '../../common/query/utils/sort.util';

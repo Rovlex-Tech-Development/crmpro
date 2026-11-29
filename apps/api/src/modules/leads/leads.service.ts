@@ -12,7 +12,7 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../common/pagination';
+} from '@crmpro/nest-common';
 import {
   type LeadScope,
   SYSTEM_LEAD_SCOPE,

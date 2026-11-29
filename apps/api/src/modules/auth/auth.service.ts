@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserSession } from '@crmpro/database';
 import { AuthLoggingService } from '../../common/logging/auth-logging.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { TenantAccessService } from '../../common/tenant-access/tenant-access.service';
 import { UsersService, UserWithRoleAndTenant } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';

@@ -1,13 +1,13 @@
-import { PaginationQueryDto } from '../dto/pagination-query.dto';
-import {
-  PaginatedResponse,
-  PaginationMeta,
-  PaginationParams,
-} from '../types/paginated-response.type';
 import {
   PAGINATION_DEFAULT_LIMIT,
   PAGINATION_DEFAULT_PAGE,
-} from '../dto/pagination-query.dto';
+  PaginationQueryDto,
+} from './pagination-query.dto';
+import type {
+  PaginatedResponse,
+  PaginationMeta,
+  PaginationParams,
+} from './paginated-response.type';
 
 export function getPaginationParams(dto: PaginationQueryDto): PaginationParams {
   const page = dto.page ?? PAGINATION_DEFAULT_PAGE;

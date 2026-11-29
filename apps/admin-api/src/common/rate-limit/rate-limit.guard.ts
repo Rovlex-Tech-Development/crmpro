@@ -8,7 +8,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
-import { RateLimitService } from './rate-limit.service';
+import { RateLimitService } from '@crmpro/nest-common';
 import {
   AUTH_RATE_LIMIT_METADATA_KEY,
   AuthRateLimitKind,

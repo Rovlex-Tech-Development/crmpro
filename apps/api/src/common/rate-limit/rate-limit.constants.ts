@@ -54,17 +54,3 @@ export const DEFAULT_RATE_LIMIT_PLANE = 'default';
 export const MAX_EMAIL_KEY_LENGTH = 254;
 
 export const RATE_LIMIT_MESSAGE = 'Too many requests. Please try again later.';
-
-// This client sits in the request path of login, so a wedged Redis must cost
-// milliseconds, not the client's own timeout.
-export const RATE_LIMIT_COMMAND_TIMEOUT_MS = 500;
-
-// INCR and PEXPIRE must be atomic. A key left without a TTL would block that
-// client permanently, and these keys contain IP addresses and emails.
-export const CONSUME_SCRIPT = `
-local current = redis.call('INCR', KEYS[1])
-if current == 1 then
-  redis.call('PEXPIRE', KEYS[1], ARGV[1])
-end
-return {current, redis.call('PTTL', KEYS[1])}
-`;
