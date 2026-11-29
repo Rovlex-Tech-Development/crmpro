@@ -173,7 +173,7 @@ Source of truth: `brand/nomow/kit/A` (set A, "Rising Arcade") and its guidelines
      screenshots; real browsers use the GPU.
    - **Hero scroll** (`ScrollProgress` `pass`, `components/site/scroll-progress.tsx`): the photo
      dollies in (scale +20%) and dusk falls over it, the silk drifts up and away, the message
-     blurs out upward; the photo's lower edge fades into the page.
+     fades out upward (opacity and position only); the photo's lower edge fades into the page.
    - **Entrance** (on load): the photo settles from a close, dim frame into its light (2.6s);
      the header drifts down (0.3s); the label, both headline lines, the sentence and the buttons
      rise one after another from a soft blur (0.5s → 1.2s, `hero-in` with `--in` delays); the silk
@@ -189,12 +189,15 @@ Source of truth: `brand/nomow/kit/A` (set A, "Rising Arcade") and its guidelines
      nudge in one click (nudges and toast run here), deals that stopped moving, money against
      target; from 0.92 the whole dashboard again. **Everything is continuous, never stepped**:
      each frame ProductTour eases its own position toward the scroll (light inertia, so a jumpy
-     wheel still glides) and writes CSS variables on the scene: `--tour` (how much to dim the
-     rest), `--f0…--f3` (each step's focus, a plateau that cross-fades with its neighbours, so
-     something is always in focus), and `--zx/--zy/--zs` (the zoom, which holds on each step and
-     pans to the next with a slight pull-back, like a camera). The dashboard's zoom, dimming and
-     emerald ring and the captions' cross-fade all read those variables. No `will-change` on the
-     zoom, so text re-renders crisply at each scale.
+     wheel still glides) and writes the results straight onto the elements that use them:
+     `--e` (tilt to flat) on the frame, `--q` (sliding into place) on each assembling part,
+     `--tour` (how much to dim the rest) and `--focus` (each step's focus, a plateau that
+     cross-fades with its neighbours, so something is always in focus) on each spotlit region,
+     `--f` on each caption, and `--zx/--zy/--zs` (the zoom, which holds on each step and pans to
+     the next with a slight pull-back, like a camera) on the zoom and the scene's glow. These are
+     registered as non-inherited properties (`@property` in `globals.css`), so a frame restyles
+     only those few elements (see the performance budget). The spotlit region keeps full
+     strength and gains an emerald ring (an inset ring on `::after`, faded by opacity).
    - **Scene background** (`SceneBackground` in `hero.tsx`): the brand's 12-column grid and a dot
      pattern, both faint and masked to the centre, a soft emerald glow that follows the zoom point
      and a slowly breathing gold glow; fades in only once the scene is under way.
@@ -259,18 +262,49 @@ The hero is the heaviest part of the page; these rules keep it light (measured 2
   2560 and 3200 so wide screens are not pushed straight to 3840. Measured transfer: 182 KB at
   1440×900, 374 KB at 1440×900 on a 2× screen, 310 KB at 2000px, 85 KB on a phone (the towers'
   facades are detailed; the balloons photo was about half that).
-- **No blur filters on anything that moves:** the scene's glows are radial gradients moved with
-  `transform`; the captions and buttons over animated content have no `backdrop-filter`.
+- **While scrolling, only opacity and transform change:** no blur, `filter` or shadow is driven
+  by scroll (the hero message used to blur out and the tour's spotlight animated `saturate()`
+  and a box-shadow; each repainted large areas every frame, which is what made the hero and the
+  product scene lag on phones and slower laptops). The scene's glows are radial gradients moved
+  with `transform`; the captions and buttons over animated content have no `backdrop-filter`.
+  Keyframes end on `filter: none`, never `blur(0)` (a filter left in place keeps costing).
+- **One scroll loop, no layout reads per frame:** `components/site/scroll-frame.ts` reads the
+  scroll position once per frame and then lets ScrollProgress and ProductTour write, in order.
+  ScrollProgress measures its element only when layout changes (ResizeObserver). Separate loops
+  each read layout after another had written styles, forcing several style passes per frame.
+- **Small restyles:** the scene's values are non-inherited properties written onto the few
+  elements that read them; set on the scene (inherited), every frame restyled the whole
+  dashboard (about 660 elements; now about 60).
+- **GPU layers only while moving:** ProductTour sets `data-moving` on the scene while its eased
+  position moves; `globals.css` then promotes the zoom, the spotlit regions, their rings and the
+  captions (`will-change`). Once settled they drop back into the page and re-render crisply.
+- **No per-frame React renders:** the attention numbers count up in their own `CountUp`
+  component (the whole dashboard used to re-render every frame for 1.3s).
 - **Loops sleep:** the tour's smoothing loop runs only while its eased position is moving and
   writes nothing when nothing changed; it wakes on scroll and resize. ScrollProgress works only on
   scroll. The nudge timer runs only while its step is in focus.
-- **Static shadows:** no shadows whose size depends on a per-frame variable.
+- **Static shadows:** no shadows whose size or colour depends on a per-frame variable.
 - **Layering:** the scene background is an absolute layer spanning exactly the scene, with a
   sticky screen-sized child, so it can never paint past the scene (a negative-margin sticky
   version overlapped the next section).
-- To re-measure: CDP `Performance.getMetrics` over 5s idle windows (TaskDuration,
-  RecalcStyleDuration) and a `requestAnimationFrame` counter; headless Chrome needs
-  `--use-angle=swiftshader --enable-unsafe-swiftshader` for WebGL.
+- Scrolling the hero and the whole product scene in 6s (production build, measured 2026-11-29 on
+  an Apple-silicon Mac, Chrome trace, totals over the run; slower phones and laptops pay several
+  times these):
+
+  | 1440×900 at 2× | Before | After |
+  | --- | --- | --- |
+  | Elements restyled per frame | 659 | 62 |
+  | Style | 1,036 ms | 356 ms |
+  | Script (scroll handlers) | 1,058 ms | 171 ms |
+  | Raster | 131 ms | 5 ms |
+  | Repaints of the hero layer / one dashboard row (phone) | 30 / 60 | 1 / 0 |
+
+- To re-measure: idle, CDP `Performance.getMetrics` over 5s windows (TaskDuration,
+  RecalcStyleDuration) and a `requestAnimationFrame` counter; while scrolling, a Chrome trace
+  (`devtools.timeline`) of a scripted scroll, summing `UpdateLayoutTree` (with its
+  `elementCount`), `Paint` and `RasterTask`, and the layer tree (`LayerTree.layerTreeDidChange`,
+  each layer's `paintCount`). Headless Chrome needs `--use-angle=swiftshader
+  --enable-unsafe-swiftshader` for WebGL.
 
 ### Theme
 

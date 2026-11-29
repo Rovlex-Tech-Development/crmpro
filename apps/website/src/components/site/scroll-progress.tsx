@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { requestScrollFrame, subscribeScrollFrame } from "./scroll-frame";
 
 /**
  * Sets `--p` (0 → 1) on its element as the page scrolls, once per animation
- * frame, without re-rendering React. Children animate from it in CSS, e.g.
+ * frame (the shared loop in scroll-frame.ts), without re-rendering React. Children animate from it in CSS, e.g.
  * `[transform:translateY(calc(var(--p)*-40px))]`.
  *
  * - `pass`: how far the element has scrolled up past the top of the screen
@@ -38,48 +39,64 @@ export function ScrollProgress({
   initial?: number;
   reduced: number;
   as?: "div" | "section";
-  /** Marks the element as a scroll scene, so children can read its `--p` (see ProductTour). */
+  /**
+   * Marks the element as a scroll scene for ProductTour. Its progress is then written as
+   * `--scene-p`, a non-inherited property (globals.css) that only ProductTour reads, so a
+   * scroll frame doesn't restyle everything inside the scene.
+   */
   scene?: boolean;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLElement | null>(null);
+  const variable = scene ? "--scene-p" : "--p";
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      element.style.setProperty("--p", String(reduced));
+      element.style.setProperty(variable, String(reduced));
       return;
     }
 
-    let frame = 0;
-    const update = () => {
-      frame = 0;
+    // Performance: where the element sits on the page is measured only when layout changes
+    // (ResizeObserver callbacks run after layout, so measuring there is free); each frame works
+    // from the scroll position that the shared loop reads once (scroll-frame.ts). No layout
+    // reads on the scroll path.
+    let top = 0;
+    let height = 1;
+    let written = "";
+    const measure = () => {
       const rect = element.getBoundingClientRect();
-      const viewport = window.innerHeight;
+      top = rect.top + window.scrollY;
+      height = Math.max(rect.height, 1);
+      requestScrollFrame();
+    };
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(element);
+    resizeObserver.observe(document.documentElement); // content above it moved
+    measure();
+
+    const unsubscribe = subscribeScrollFrame(0, (scrollY, viewport) => {
+      const offset = top - scrollY; // the element's top relative to the screen
       const raw =
         mode === "pass"
-          ? -rect.top / Math.max(rect.height, 1)
+          ? -offset / height
           : mode === "track"
-            ? (viewport * start - rect.top) / Math.max(rect.height - viewport * hold, 1)
-            : (viewport - rect.top) / Math.max(viewport * (1 - end), 1);
-      element.style.setProperty("--p", Math.min(1, Math.max(0, raw)).toFixed(4));
-    };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+            ? (viewport * start - offset) / Math.max(height - viewport * hold, 1)
+            : (viewport - offset) / Math.max(viewport * (1 - end), 1);
+      const value = Math.min(1, Math.max(0, raw)).toFixed(4);
+      if (value !== written) {
+        written = value;
+        element.style.setProperty(variable, value);
+      }
+    });
     return () => {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      if (frame) window.cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+      unsubscribe();
     };
-  }, [mode, end, start, hold, reduced]);
+  }, [mode, end, start, hold, reduced, variable]);
 
   return (
     <Tag
@@ -88,7 +105,7 @@ export function ScrollProgress({
       }}
       data-scroll-scene={scene ? "" : undefined}
       className={className}
-      style={{ "--p": initial, ...style } as CSSProperties}
+      style={{ [variable]: initial, ...style } as CSSProperties}
     >
       {children}
     </Tag>

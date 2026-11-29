@@ -266,6 +266,34 @@ html:not(.js) .arch-grow {
   animation: glow-breathe 9s ease-in-out infinite;
 }
 
+/* Scroll-scene values (product-tour.tsx). Registered as non-inherited: ProductTour writes each one
+   straight onto the few elements that use it, so a scroll frame restyles those elements only,
+   not every element inside the scene. Initial values are the server-rendered (start) state. */
+@property --scene-p { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --e { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --q { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --f { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --tour { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --focus { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --zx { syntax: "<number>"; inherits: false; initial-value: 50; }
+@property --zy { syntax: "<number>"; inherits: false; initial-value: 50; }
+@property --zs { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+/* Product tour (product-tour.tsx, dashboard-mock.tsx): while it moves, the zoom, the spotlit
+   regions, their rings and the captions are GPU layers, so a frame only re-composites them (no
+   repaint). Once it settles they drop back into the page and re-render crisply at their size. */
+[data-moving] .tour-zoom {
+  will-change: transform;
+}
+[data-moving] [data-spot],
+[data-moving] [data-spot]::after,
+[data-moving] [data-dim] {
+  will-change: opacity;
+}
+[data-moving] [data-caption] {
+  will-change: transform, opacity;
+}
+
 /* Hero entrance (hero.tsx): the photo settles into its light, the text arrives line by line
    from a soft blur, the header drifts down, the product rises last. Off with reduced motion. */
 @keyframes hero-photo-in {
@@ -290,7 +318,7 @@ html:not(.js) .arch-grow {
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
+    filter: none; /* not blur(0): a filter left in place keeps costing on every frame */
   }
 }
 .hero-in {

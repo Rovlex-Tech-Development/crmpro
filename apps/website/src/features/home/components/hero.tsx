@@ -18,7 +18,7 @@ import { ProductTour } from "./product-tour";
  *
  * Scrolling is one continuous, cinematic move (driven by `--p` from ScrollProgress):
  * the photo dollies in and dusk falls over it, the ribbon twists away, the message
- * blurs out upward; the coded dashboard, already in view under the buttons, pins
+ * fades out upward; the coded dashboard, already in view under the buttons, pins
  * below the header, tilts from 3D to flat as it grows, and assembles piece by piece.
  *
  * Photo: Zoshua Colah, Unsplash License (unsplash.com/photos/F-sU9hFWBV8). Kept at 4800px so
@@ -82,14 +82,14 @@ export function Hero({
           className="absolute inset-0 bg-linear-to-b from-[#0b0d14]/70 via-[#0b0d14]/25 via-45% to-[#0b0d14]/10"
         />
         {/* Dusk falls as you scroll: the photo darkens behind the rising product. */}
-        <div aria-hidden="true" className="absolute inset-0 bg-[#070a12] [opacity:calc(var(--p)*0.7)]" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[#070a12] will-change-[opacity] [opacity:calc(var(--p)*0.7)]" />
         {/* The photo's lower edge fades into the page. Layered after the dusk, so the blend always
             ends in the page's own colour (no grey band behind the pinned product). */}
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[30%] bg-linear-to-t from-background to-transparent" />
 
         <HeroRibbon />
 
-        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pt-[calc(4.5rem+5svh)] text-center text-white [filter:blur(calc(var(--p)*10px))] [opacity:calc(1-var(--p)*2.2)] [transform:translate3d(0,calc(var(--p)*-90px),0)_scale(calc(1-var(--p)*0.06))] sm:pt-[calc(4.5rem+6svh)]">
+        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pt-[calc(4.5rem+5svh)] text-center text-white will-change-[transform,opacity] [opacity:calc(1-var(--p)*3.2)] [transform:translate3d(0,calc(var(--p)*-90px),0)_scale(calc(1-var(--p)*0.06))] sm:pt-[calc(4.5rem+6svh)]">
           <span className="eyebrow hero-in inline-flex items-center gap-2 text-white/85 [--in:500ms]">
             <span className="relative size-1.5 rounded-full bg-[#6de6b2]">
               <span className="pulse-ring absolute -inset-1 rounded-full border border-[#6de6b2]" />
@@ -163,7 +163,7 @@ export function Hero({
 /**
  * Behind the pinned dashboard: the brand's 12-column grid, faint, and two soft glows
  * (emerald and the photo's gold). The emerald glow follows the tour's zoom point
- * (--zx/--zy from ProductTour). Fades in only once the scene is under way, so it never
+ * (--zx/--zy, which ProductTour writes onto it). Fades in only once the scene is under way, so it never
  * covers the hero photo.
  */
 function SceneBackground() {
@@ -172,12 +172,12 @@ function SceneBackground() {
     // background can never reach past the scene into the next section.
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
-      <div className="absolute inset-0 [opacity:clamp(0,calc((var(--p,0)-0.12)*5),1)]">
+      <div data-scene-fade className="absolute inset-0 opacity-0 will-change-[opacity]">
         <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,var(--line)_0_1px,transparent_1px_calc(100%/12))] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle,var(--border)_1px,transparent_1.5px)] bg-[length:28px_28px] opacity-50 [mask-image:radial-gradient(ellipse_at_center,black_10%,transparent_65%)]" />
         {/* Performance: soft glows are radial gradients (no blur filter), moved with transform, so
             following the zoom point never re-renders a blur. */}
-        <div className="absolute top-0 left-0 size-[60vmax] rounded-full bg-[radial-gradient(closest-side,rgb(0_132_91/0.2),transparent)] will-change-transform [transform:translate3d(calc((var(--zx,50)*0.6+20)*1vw-50%),calc((var(--zy,50)*0.5+25)*1vh-50%),0)] dark:bg-[radial-gradient(closest-side,rgb(54_185_135/0.2),transparent)]" />
+        <div data-scene-glow className="absolute top-0 left-0 size-[60vmax] rounded-full bg-[radial-gradient(closest-side,rgb(0_132_91/0.2),transparent)] will-change-transform [transform:translate3d(calc((var(--zx)*0.6+20)*1vw-50%),calc((var(--zy)*0.5+25)*1vh-50%),0)] dark:bg-[radial-gradient(closest-side,rgb(54_185_135/0.2),transparent)]" />
         <div className="ribbon-glow absolute right-[-18vmax] bottom-[-20vmax] size-[52vmax] rounded-full bg-[radial-gradient(closest-side,rgb(232_168_90/0.18),transparent)] will-change-transform" />
       </div>
       </div>

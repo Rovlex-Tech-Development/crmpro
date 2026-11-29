@@ -112,7 +112,8 @@ function assembled(on: boolean, from: number, to: number, className: string, axi
         : "[transform:translate3d(calc((var(--q)-1)*40px),0,0)]",
       "[opacity:calc(0.4+var(--q)*0.6)]",
     ),
-    style: { "--q": `clamp(0, calc((var(--p, 1) - ${from}) / ${to - from}), 1)` } as CSSProperties,
+    // ProductTour writes --q (0 → 1, a non-inherited property) onto this element each frame.
+    "data-assemble": `${from},${to}`,
   };
 }
 
@@ -146,20 +147,25 @@ export function DashboardMock({
   const tour = focus !== undefined;
   // Spotlight in tour mode: the part in focus keeps full strength and gains an emerald ring;
   // everything else fades with --tour. All continuous (CSS variables), no class switching.
-  const spot = (area: DashboardFocus | null): { className: string; style?: CSSProperties } => {
+  // Performance: only opacity changes while scrolling, and while the tour moves each region is
+  // its own GPU layer (globals.css, [data-moving]), so it never repaints the dashboard (no
+  // animated filter, shadow or ring width). The ring reads --focus from its region (inherit).
+  // ProductTour writes --tour and --focus (non-inherited properties) onto each region, so a
+  // frame restyles these few elements, not the whole dashboard.
+  const spot = (area: DashboardFocus | null): { className: string; style?: CSSProperties; "data-spot"?: string } => {
     if (!tour) return { className: "" };
-    const f = area === null ? "0" : `var(--f${FOCUS_INDEX[area]}, 0)`;
     return {
+      "data-spot": area === null ? "none" : String(FOCUS_INDEX[area]),
       className:
-        "relative [opacity:calc(1-var(--tour,0)*0.68*(1-var(--focus)))] [filter:saturate(calc(1-var(--tour,0)*0.5*(1-var(--focus))))] [box-shadow:0_0_0_calc(var(--focus)*2px)_rgb(0_132_91/var(--focus)),0_0_0_calc(var(--focus)*8px)_rgb(0_132_91/calc(var(--focus)*0.14)),0_18px_40px_-12px_rgb(0_0_0/calc(var(--focus)*0.25))]",
-      style: { "--focus": f, zIndex: area ? 10 : undefined } as CSSProperties,
+        "relative [opacity:calc(1-var(--tour)*0.68*(1-var(--focus)))] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:[--focus:inherit] after:[box-shadow:inset_0_0_0_2px_rgb(0_132_91),inset_0_0_0_6px_rgb(0_132_91/0.12)] after:[opacity:var(--focus)]",
+      style: area ? { zIndex: 10 } : undefined,
     };
   };
-  const dim = tour ? "[opacity:calc(1-var(--tour,0)*0.6)]" : "";
+  const dim = tour ? "[opacity:calc(1-var(--tour)*0.6)]" : "";
   const outer = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [started, setStarted] = useState(false);
-  const [counter, setCounter] = useState(0); // 0..1 count-up progress
+  const [count, setCount] = useState<CountState>("idle");
   const [nudged, setNudged] = useState<number[]>([]);
   const [current, setCurrent] = useState<number | null>(null);
 
@@ -181,28 +187,17 @@ export function DashboardMock({
       ([entry]) => {
         if (!entry.isIntersecting) return;
         observer.disconnect();
-        if (reduced) setCounter(1);
-        else setStarted(true);
+        if (reduced) setCount("done");
+        else {
+          setStarted(true);
+          setCount("run");
+        }
       },
       { threshold: 0.35 },
     );
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-
-  // Count the attention numbers up.
-  useEffect(() => {
-    if (!started) return;
-    let frame = 0;
-    const begin = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - begin) / 1300);
-      setCounter(1 - Math.pow(1 - t, 3));
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [started]);
 
   // Nudge the agents with overdue tasks, one at a time, then start over. In tour mode this
   // runs only while the overdue list is in focus, starting afresh each time it gets focus.
@@ -239,16 +234,18 @@ export function DashboardMock({
         style={{ width: WIDTH, height: HEIGHT, transform: `scale(${scale})` }}
       >
         <div
-          // No will-change here: the zoom must re-render crisply at each scale, not stretch a bitmap.
-          className="grid size-full grid-cols-[208px_1fr]"
+          // A GPU layer only while the tour moves (ProductTour sets data-moving on the scene), so
+          // panning never repaints the dashboard; once it settles the text re-renders crisply.
+          className="tour-zoom grid size-full grid-cols-[208px_1fr]"
+          data-zoom={tour ? "" : undefined}
           style={
             tour
-              ? { transformOrigin: "calc(var(--zx, 50) * 1%) calc(var(--zy, 50) * 1%)", transform: "scale(var(--zs, 1))" }
+              ? { transformOrigin: "calc(var(--zx) * 1%) calc(var(--zy) * 1%)", transform: "scale(var(--zs))" }
               : undefined
           }
         >
         {/* Sidebar */}
-        <aside className={cn("flex flex-col bg-navy px-3 py-3 text-[12.5px] text-[#c3c9d6]", dim)}>
+        <aside data-dim={tour ? "" : undefined} className={cn("flex flex-col bg-navy px-3 py-3 text-[12.5px] text-[#c3c9d6]", dim)}>
           <div className="flex items-center gap-2.5 px-1.5 pb-4">
             <span className="grid size-8 place-items-center rounded-lg bg-[#00845b] font-display text-[13px] font-semibold text-white">P</span>
             <span className="leading-tight">
@@ -348,7 +345,7 @@ export function DashboardMock({
                       <kpi.Icon className={cn("size-3.5 shrink-0", kpi.alert ? "text-[#cf8925]" : "text-subtle-foreground")} stroke={1.7} />
                     </div>
                     <div className={cn("mt-1.5 font-display text-[22px] font-semibold tabular-nums", kpi.alert ? "text-[#c2410c] dark:text-[#f3bd7f]" : "mt-4")}>
-                      {Math.round(kpi.value * counter)}
+                      <CountUp value={kpi.value} state={count} />
                     </div>
                     <div className="text-[10px] text-muted-foreground">{kpi.sub}</div>
                     {kpi.alert ? (
@@ -450,16 +447,18 @@ function Card({
   Icon,
   className,
   style,
+  "data-spot": spot,
   children,
 }: {
   title: string;
   Icon: typeof IconActivity;
   className?: string;
   style?: CSSProperties;
+  "data-spot"?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("overflow-hidden rounded-xl border border-line bg-card", className)} style={style}>
+    <div className={cn("overflow-hidden rounded-xl border border-line bg-card", className)} style={style} data-spot={spot}>
       <div className="flex items-center gap-2 border-b border-line px-3 py-2.5 text-[11.5px] font-semibold">
         <Icon className="size-3.5 text-muted-foreground" stroke={1.7} />
         {title}
@@ -510,4 +509,24 @@ function Chips({ items }: { items: readonly (readonly [string, string, number])[
       ))}
     </div>
   );
+}
+
+type CountState = "idle" | "run" | "done";
+
+/** One attention number counting up (its own component, so only this text re-renders). */
+function CountUp({ value, state }: { value: number; state: CountState }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (state !== "run") return;
+    let frame = 0;
+    const begin = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - begin) / 1300);
+      setShown(Math.round(value * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [state, value]);
+  return state === "done" ? value : shown;
 }

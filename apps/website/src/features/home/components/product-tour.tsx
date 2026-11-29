@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BrowserFrame } from "@/components/site/product-shot";
+import { requestScrollFrame, subscribeScrollFrame } from "@/components/site/scroll-frame";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
 import { DashboardMock, TOUR_ZOOM, type DashboardFocus } from "./dashboard-mock";
@@ -12,13 +13,16 @@ import { DashboardMock, TOUR_ZOOM, type DashboardFocus } from "./dashboard-mock"
  *
  * Everything is continuous, not stepped: each animation frame this component
  * eases its own position toward the scene's scroll progress (light inertia, so a
- * jumpy wheel still glides) and writes CSS variables on the scene element:
- *   --p          smoothed scene progress (overrides the raw one for children)
- *   --tour       0 → 1 → 0, how much "tour mode" is on (dimming the rest)
- *   --f0 … --f3  how much each step is in focus (plateau with soft shoulders)
- *   --zx --zy --zs  where the view zooms (origin in %, scale), panning between
- *                   steps with a slight pull-back in the middle, like a camera.
- * The dashboard, the captions and the scene background read those variables.
+ * jumpy wheel still glides) and writes the results straight onto the elements that use
+ * them (non-inherited properties, so a frame restyles only those):
+ *   --e            on the dashboard frame: 0 → 1, tilted to flat
+ *   --q            on each assembling part ([data-assemble]): 0 → 1, sliding into place
+ *   --tour --focus on each spotlit region ([data-spot]): how much "tour mode" is on
+ *                  (dimming the rest), and how much that region is in focus
+ *   --f            on each caption: its step's focus (plateau with soft shoulders)
+ *   --zx --zy --zs on the zoom ([data-zoom]) and the scene glow: where the view zooms
+ *                  (origin in %, scale), panning between steps with a slight pull-back
+ *                  in the middle, like a camera.
  *
  * Timeline (p): 0 → 0.28 flatten and assemble; tour from 0.32, four steps of 0.15;
  * whole dashboard again from 0.92. Reduced motion: no tour, everything in place.
@@ -75,70 +79,104 @@ export function ProductTour({ copy, label }: { copy: Dictionary["hero"]["tour"];
   useEffect(() => {
     const element = ref.current;
     const scene = element?.closest<HTMLElement>("[data-scroll-scene]");
-    if (!element || !scene || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!element || !scene) return;
 
-    let frame = 0;
+    // Everything this scene animates, each written directly (non-inherited properties, see
+    // globals.css): a frame restyles these few elements instead of the whole dashboard.
+    const all = (selector: string) => [...scene.querySelectorAll<HTMLElement>(selector)];
+    const tilt = element.querySelector<HTMLElement>("[data-tilt]");
+    const parts = all("[data-assemble]").map((part) => {
+      const [from, to] = (part.dataset.assemble ?? "0,1").split(",").map(Number);
+      return { part, from, to };
+    });
+    const spots = all("[data-spot]").map((spot) => ({ spot, index: spot.dataset.spot === "none" ? -1 : Number(spot.dataset.spot) }));
+    const dims = all("[data-dim]");
+    const zoomed = all("[data-zoom], [data-scene-glow]");
+    const captions = all("[data-caption]");
+    const fade = scene.querySelector<HTMLElement>("[data-scene-fade]");
+    const last = new Map<string, string>();
+    const write = (target: HTMLElement | null, name: string, value: string, key: string) => {
+      if (!target || last.get(key) === value) return;
+      last.set(key, value);
+      target.style.setProperty(name, value);
+    };
+
+    // Reduced motion: no tour, everything in place.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      write(tilt, "--e", "1", "e");
+      parts.forEach(({ part }, i) => write(part, "--q", "1", `q${i}`));
+      write(fade, "opacity", "1", "fade");
+      return;
+    }
+
     let running = false;
     let current = Number.NaN;
     let written = Number.NaN;
+    let moving = false;
 
-    // Performance: runs only while the eased position is still moving toward the scroll
-    // position; once settled it sleeps until the next scroll or resize.
+    // Performance: runs in the page's shared scroll loop (scroll-frame.ts), after ScrollProgress
+    // has written the scene's --scene-p, and only while the eased position is still moving toward
+    // the scroll position; once settled it sleeps until the next scroll or resize.
     const tick = () => {
-      frame = 0;
-      const target = Number.parseFloat(scene.style.getPropertyValue("--p")) || 0;
+      if (!running) return false;
+      const target = Number.parseFloat(scene.style.getPropertyValue("--scene-p")) || 0;
       current = Number.isNaN(current) ? target : current + (target - current) * SMOOTHING;
       const settled = Math.abs(target - current) < 0.0004;
       if (settled) current = target;
-      if (current === written) return; // nothing changed: write nothing, schedule nothing
+      // While moving, the zoom is a GPU layer (no repaint per frame); settled, it re-renders crisply.
+      if (moving === settled) {
+        moving = !settled;
+        scene.toggleAttribute("data-moving", moving);
+      }
+      if (current === written) return false; // nothing changed: write nothing, schedule nothing
       written = current;
 
       const t = (current - TOUR_START) / STEP_LENGTH; // tour position, steps 0..4
-      const tour = smooth((t + 0.35) / 0.55) * (1 - smooth((t - STEPS.length + 0.2) / 0.55));
+      const tour = (smooth((t + 0.35) / 0.55) * (1 - smooth((t - STEPS.length + 0.2) / 0.55))).toFixed(3);
+      // Each step holds full focus in its middle and cross-fades with its neighbours at the
+      // boundary (both at half strength there), so there is never a moment with nothing in focus.
+      const focus = STEPS.map((_, index) => smooth(clamp01((0.62 - Math.abs(t - (index + 0.5))) / 0.24)).toFixed(3));
       const zoom = zoomAt(t);
-      element.style.setProperty("--p", current.toFixed(4));
-      scene.style.setProperty("--tour", tour.toFixed(3));
-      STEPS.forEach((_, index) => {
-        // Each step holds full focus in its middle and cross-fades with its neighbours at the
-        // boundary (both at half strength there), so there is never a moment with nothing in focus.
-        const focus = clamp01((0.62 - Math.abs(t - (index + 0.5))) / 0.24);
-        scene.style.setProperty(`--f${index}`, smooth(focus).toFixed(3));
+
+      write(tilt, "--e", clamp01(current / 0.28).toFixed(4), "e");
+      parts.forEach(({ part, from, to }, i) => write(part, "--q", clamp01((current - from) / (to - from)).toFixed(4), `q${i}`));
+      write(fade, "opacity", clamp01((current - 0.12) * 5).toFixed(3), "fade");
+      spots.forEach(({ spot, index }, i) => {
+        write(spot, "--tour", tour, `t${i}`);
+        write(spot, "--focus", index < 0 ? "0" : focus[index], `s${i}`);
       });
-      scene.style.setProperty("--zx", zoom.x.toFixed(2));
-      scene.style.setProperty("--zy", zoom.y.toFixed(2));
-      scene.style.setProperty("--zs", zoom.s.toFixed(4));
+      dims.forEach((dim, i) => write(dim, "--tour", tour, `d${i}`));
+      zoomed.forEach((target, i) => {
+        write(target, "--zx", zoom.x.toFixed(2), `x${i}`);
+        write(target, "--zy", zoom.y.toFixed(2), `y${i}`);
+        write(target, "--zs", zoom.s.toFixed(4), `z${i}`);
+      });
+      captions.forEach((caption, i) => write(caption, "--f", focus[Number(caption.dataset.caption)] ?? "0", `c${i}`));
 
       const index = Math.round(t - 0.5);
       const next = t > 0 && t < STEPS.length && index >= 0 && index < STEPS.length ? index : null;
       setActive((previous) => (previous === next ? previous : next));
 
-      if (running && !settled) frame = requestAnimationFrame(tick);
+      return !settled;
     };
-    const wake = () => {
-      if (running && !frame) frame = requestAnimationFrame(tick);
-    };
-
     const observer = new IntersectionObserver(([entry]) => {
       running = entry.isIntersecting;
-      wake();
+      requestScrollFrame();
     });
     observer.observe(scene);
-    window.addEventListener("scroll", wake, { passive: true });
-    window.addEventListener("resize", wake);
+    const unsubscribe = subscribeScrollFrame(1, tick);
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", wake);
-      window.removeEventListener("resize", wake);
+      unsubscribe();
       running = false;
-      if (frame) cancelAnimationFrame(frame);
     };
   }, []);
 
   return (
     <div ref={ref} className="hero-rise-in relative">
       <div
+        data-tilt
         className="origin-top will-change-transform [transform:rotateX(calc((1-var(--e))*30deg))_scale(calc(0.84+var(--e)*0.16))]"
-        style={{ "--e": "clamp(0, calc(var(--p) / 0.28), 1)" } as CSSProperties}
       >
         <BrowserFrame className="[box-shadow:0_-30px_90px_-30px_rgb(0_0_0/0.55),0_30px_110px_-10px_rgb(0_132_91/0.26)]">
           <DashboardMock label={label} assemble focus={active === null ? null : STEPS[active]} />
@@ -150,6 +188,7 @@ export function ProductTour({ copy, label }: { copy: Dictionary["hero"]["tour"];
         {copy.steps.map((caption, step) => (
           <div
             key={caption.title}
+            data-caption={step}
             aria-hidden={active !== step}
             className={cn(
               "z-20 [grid-area:1/1] rounded-2xl border border-white/50 bg-card/95 p-5 shadow-frame sm:absolute sm:w-[min(360px,34%)] dark:border-white/10",
@@ -157,7 +196,6 @@ export function ProductTour({ copy, label }: { copy: Dictionary["hero"]["tour"];
               active !== step && "pointer-events-none",
               CAPTION_PLACE[step],
             )}
-            style={{ "--f": `var(--f${step}, 0)` } as CSSProperties}
           >
             <div className="eyebrow flex items-center gap-2 text-primary">
               <span className="tabular-nums" dir="ltr">
