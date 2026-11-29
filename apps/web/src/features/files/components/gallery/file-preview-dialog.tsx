@@ -167,9 +167,12 @@ function PreviewBody({
       return <PdfViewer url={url} title={file.originalFilename} />;
     case "text":
       return (
+        // The API already forces text/plain; the empty sandbox also stops
+        // scripts and navigation should an uploaded file ever render as HTML.
         <iframe
           src={url}
           title={file.originalFilename}
+          sandbox=""
           className="size-full border-0 bg-white"
         />
       );
