@@ -93,7 +93,7 @@ const SUBSCRIPTION_PLANS = [
   {
     id: PLAN_IDS.starter,
     name: 'Starter',
-    description: 'For small agencies getting started with CRMPro.',
+    description: 'For small agencies getting started with Nomow.',
     isActive: true,
     defaultPrice: 3000,
     currency: 'EGP',
@@ -1922,7 +1922,7 @@ function seedCredentials() {
 
 async function main(): Promise<void> {
   initFaker();
-  console.log('Seeding CRMPro database...\n');
+  console.log('Seeding the Nomow database...\n');
 
   const credentials = seedCredentials();
   const passwordHash = await argon2.hash(credentials.userPassword);
