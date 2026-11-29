@@ -342,8 +342,11 @@ export class AuthService {
   ): Promise<UserWithRoleAndTenant> {
     const { tenantSlug, email, password } = loginDto;
 
+    // Every failure costs one password check, so timing doesn't tell an
+    // unknown workspace or email apart from a wrong password.
     const tenant = await this.usersService.findTenantBySlug(tenantSlug);
     if (!tenant) {
+      await this.passwordService.verifyNothing(password);
       this.authLoggingService.loginFailure({
         email,
         tenantSlug,
@@ -358,6 +361,7 @@ export class AuthService {
       email,
     );
     if (!user || user.deletedAt !== null || !user.isActive) {
+      await this.passwordService.verifyNothing(password);
       this.authLoggingService.loginFailure({
         email,
         tenantSlug,

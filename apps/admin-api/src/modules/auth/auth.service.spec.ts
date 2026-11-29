@@ -1,4 +1,4 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { TokenService } from './token.service';
@@ -61,6 +61,7 @@ describe('AuthService', () => {
 
   const passwordService = {
     verify: jest.fn(),
+    verifyNothing: jest.fn().mockResolvedValue(false),
   };
 
   const tokenService = {
@@ -134,15 +135,30 @@ describe('AuthService', () => {
     expect(adminSecurityService.logLoginFailed).toHaveBeenCalled();
   });
 
-  it('rejects login for inactive admin', async () => {
+  it('rejects an inactive admin with the same 401 as a wrong password', async () => {
     prisma.platformAdmin.findUnique.mockResolvedValue({
       ...admin,
       isActive: false,
     });
+    passwordService.verify.mockResolvedValue(true);
 
     await expect(
       service.login({ email: admin.email, password: 'Admin123!' }, metadata),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toThrow(new UnauthorizedException('Invalid credentials'));
+    expect(adminSecurityService.logLoginFailed).toHaveBeenCalledWith(
+      admin.id,
+      metadata,
+      'inactive',
+    );
+  });
+
+  it('spends a password check on an unknown email', async () => {
+    prisma.platformAdmin.findUnique.mockResolvedValue(null);
+
+    await expect(
+      service.login({ email: 'nobody@example.com', password: 'x' }, metadata),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(passwordService.verifyNothing).toHaveBeenCalledWith('x');
   });
 
   it('revokes all sessions on refresh token reuse', async () => {

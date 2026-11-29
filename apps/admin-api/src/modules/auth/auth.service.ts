@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { PasswordService } from '../../common/security/password.service';
 import { LoginDto } from './dto/login.dto';
@@ -38,22 +34,17 @@ export class AuthService {
       where: { email: loginDto.email.toLowerCase() },
     });
 
+    // Every failure gets the same 401 after one password check, so neither
+    // the status code nor the timing tells which admin emails exist or which
+    // accounts are inactive. The reason is only in the security log.
     if (!admin) {
+      await this.passwordService.verifyNothing(loginDto.password);
       await this.adminSecurityService.logLoginFailed(
         null,
         metadata,
         'not_found',
       );
       throw new UnauthorizedException('Invalid credentials');
-    }
-
-    if (!admin.isActive) {
-      await this.adminSecurityService.logLoginFailed(
-        admin.id,
-        metadata,
-        'inactive',
-      );
-      throw new ForbiddenException('Admin account is inactive');
     }
 
     const passwordValid = await this.passwordService.verify(
@@ -66,6 +57,15 @@ export class AuthService {
         admin.id,
         metadata,
         'invalid_password',
+      );
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (!admin.isActive) {
+      await this.adminSecurityService.logLoginFailed(
+        admin.id,
+        metadata,
+        'inactive',
       );
       throw new UnauthorizedException('Invalid credentials');
     }

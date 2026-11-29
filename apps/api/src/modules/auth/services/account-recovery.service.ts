@@ -34,6 +34,19 @@ export class AccountRecoveryService {
     private readonly auditWriter: AuditWriterService,
   ) {}
 
+  /**
+   * `requestPasswordReset` in the background; failures are logged, never
+   * thrown. The lookup, token and SMTP send only happen for real accounts,
+   * so awaiting them would let response time reveal which emails exist.
+   */
+  queuePasswordReset(tenantSlug: string, email: string): void {
+    this.requestPasswordReset(tenantSlug, email).catch((error: unknown) => {
+      this.logger.error(
+        `Password reset failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
+  }
+
   /** Always resolves; emails a link only to active, reachable accounts. */
   async requestPasswordReset(tenantSlug: string, email: string): Promise<void> {
     const user = await this.prisma.user.findFirst({

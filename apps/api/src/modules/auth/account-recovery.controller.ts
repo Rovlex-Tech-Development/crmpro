@@ -31,14 +31,14 @@ export class AccountRecoveryController {
   @Post('forgot-password')
   @HttpCode(200)
   @AuthRateLimit('password-reset')
-  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request) {
+  forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request) {
     assertRequestFromWorkspace(
       req.headers,
       workspaceUrlTemplate(this.config),
       dto.tenantSlug,
     );
-    await this.recovery.requestPasswordReset(dto.tenantSlug, dto.email);
-    // Same answer whether or not the account exists.
+    this.recovery.queuePasswordReset(dto.tenantSlug, dto.email);
+    // Same answer, in the same time, whether or not the account exists.
     return {
       success: true,
       message: 'If the account exists, a reset link has been sent',
