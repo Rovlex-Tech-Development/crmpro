@@ -14,6 +14,7 @@ import {
   CurrentLeadScope,
   type LeadScope,
   PermissionsGuard,
+  PermissionsService,
   RequirePermission,
 } from '../../common/auth';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -49,6 +50,7 @@ export class LeadsController {
     private readonly leadAttachmentService: LeadAttachmentService,
     private readonly contactAccess: LeadContactAccessService,
     private readonly leadMergeService: LeadMergeService,
+    private readonly permissions: PermissionsService,
   ) {}
 
   @Get()
@@ -70,11 +72,16 @@ export class LeadsController {
     @CurrentLeadScope() scope: LeadScope,
     @Body() dto: CreateLeadDto,
   ) {
+    const keys = await this.permissions.getPermissionKeysForUser(
+      user.id,
+      user.tenantId,
+    );
     const data = await this.leadsService.createLead(
       user.tenantId,
       user.id,
       dto,
       scope,
+      { canAssign: keys.has(PERMISSIONS.LEAD_ASSIGN) },
     );
 
     return { success: true, data };

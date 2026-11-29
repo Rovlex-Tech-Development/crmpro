@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -188,6 +189,7 @@ export class LeadsService {
     actorUserId: string,
     dto: CreateLeadDto,
     scope: LeadScope,
+    options: { canAssign: boolean },
   ): Promise<LeadMutationResult> {
     await this.validateSource(dto.sourceId, tenantId);
     await this.validatePipelineAndStage(
@@ -195,6 +197,7 @@ export class LeadsService {
       dto.pipelineStageId,
       tenantId,
     );
+    this.assertCanAssignNewLead(dto.assignedUserId, actorUserId, scope, options);
     const assignee = await this.resolveAssignee(dto.assignedUserId, tenantId);
     await this.validateProjects(dto.projectInterests, tenantId);
 
@@ -1363,6 +1366,32 @@ export class LeadsService {
 
     if (!source) {
       throw new BadRequestException('Lead source not found');
+    }
+  }
+
+  /**
+   * Assignment is a manager's call (lead.assign), on create as on reassign:
+   * without it a new lead may only go to its creator or stay in the pool.
+   * The assignee must also be inside the creator's lead scope, or a team
+   * leader could hand leads to another team.
+   */
+  private assertCanAssignNewLead(
+    assignedUserId: string | null | undefined,
+    actorUserId: string,
+    scope: LeadScope,
+    options: { canAssign: boolean },
+  ): void {
+    if (assignedUserId === undefined || assignedUserId === null) {
+      return;
+    }
+    if (assignedUserId !== actorUserId && !options.canAssign) {
+      throw new ForbiddenException(
+        'Only managers can assign a lead to someone else',
+      );
+    }
+    if (!isAssigneeInScope(scope, assignedUserId)) {
+      // Out of scope behaves exactly like missing.
+      throw new BadRequestException('Assigned user not found');
     }
   }
 

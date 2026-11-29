@@ -13,7 +13,11 @@ import { DomainEventBus } from '../../../common/events/domain-event-bus.service'
 import { LeadAssignedEvent } from '../../../common/events/domain-event.types';
 import { NotificationTriggerService } from '../../notifications/notification-trigger.service';
 import { TaskLifecycleService } from '../../workflow/common/task-lifecycle.service';
-import { type LeadScope, leadScopeWhere } from '../../../common/auth';
+import {
+  type LeadScope,
+  isAssigneeInScope,
+  leadScopeWhere,
+} from '../../../common/auth';
 
 const workflowLeadSelect = {
   id: true,
@@ -66,7 +70,7 @@ export class LeadAssignmentService {
     let newUser: { id: string; name: string } | null = null;
 
     if (newUserId !== null) {
-      newUser = await this.validateAssignee(newUserId, tenantId);
+      newUser = await this.validateAssignee(newUserId, tenantId, scope);
     }
 
     const { eventType, metadata } = this.resolveAssignmentEvent(
@@ -176,10 +180,20 @@ export class LeadAssignmentService {
     throw new BadRequestException('Invalid assignment transition');
   }
 
+  /**
+   * The new owner must be an active user inside the actor's lead scope: a
+   * team leader assigns within their team, as bulk transfer already enforces.
+   */
   private async validateAssignee(
     userId: string,
     tenantId: string,
+    scope: LeadScope,
   ): Promise<{ id: string; name: string }> {
+    if (!isAssigneeInScope(scope, userId)) {
+      // Out of scope behaves exactly like missing.
+      throw new BadRequestException('Assigned user not found');
+    }
+
     const user = await this.prisma.user.findFirst({
       where: {
         id: userId,

@@ -261,13 +261,16 @@ export function CreateLeadDialog() {
               placeholder="Optional"
               onChange={setSourceId}
             />
-            <SelectField
-              label="Agent"
-              value={assignedUserId}
-              options={users.data ?? []}
-              placeholder="Unassigned"
-              onChange={setAssignedUserId}
-            />
+            {/* Assigning to someone else is a manager's call (lead.assign). */}
+            {can("lead.assign") ? (
+              <SelectField
+                label="Agent"
+                value={assignedUserId}
+                options={users.data ?? []}
+                placeholder="Unassigned"
+                onChange={setAssignedUserId}
+              />
+            ) : null}
           </div>
 
           <ProjectInterestsField
