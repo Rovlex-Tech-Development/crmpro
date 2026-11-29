@@ -31,7 +31,10 @@ export const envValidationSchema = Joi.object({
   /** Reverse-proxy hops in front of the app; client IPs come from X-Forwarded-For only that deep. */
   TRUST_PROXY_HOPS: Joi.number().integer().min(0).max(10).default(1),
   JWT_ACCESS_EXPIRATION: Joi.string().default('15m'),
-  JWT_REFRESH_EXPIRATION: Joi.string().default('30d'),
+  // Admins control every tenant, so their sessions are short: 12 hours.
+  REFRESH_TOKEN_EXPIRATION: Joi.string().default('12h'),
+  // Older name, still read when REFRESH_TOKEN_EXPIRATION is unset.
+  JWT_REFRESH_EXPIRATION: Joi.string().optional(),
   REFRESH_COOKIE_CROSS_ORIGIN: Joi.string().valid('true', 'false').optional(),
   CORS_ORIGINS: Joi.string().min(1).required(),
   // Links to each workspace's own host. Required in production: without it

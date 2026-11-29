@@ -71,7 +71,7 @@ export class TokenService {
     );
 
     if (duration === undefined) {
-      throw new Error('Invalid JWT_REFRESH_EXPIRATION');
+      throw new Error('Invalid REFRESH_TOKEN_EXPIRATION');
     }
 
     return new Date(Date.now() + duration);

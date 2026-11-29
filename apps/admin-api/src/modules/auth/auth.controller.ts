@@ -42,7 +42,7 @@ export class AuthController {
     return {
       nodeEnv: this.configService.get<string>('app.nodeEnv') ?? 'development',
       refreshExpiration:
-        this.configService.get<string>('auth.refreshExpiration') ?? '30d',
+        this.configService.get<string>('auth.refreshExpiration') ?? '12h',
       refreshCookieCrossOrigin:
         this.configService.get<boolean>('auth.refreshCookieCrossOrigin') ??
         false,
