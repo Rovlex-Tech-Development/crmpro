@@ -102,6 +102,9 @@ expect "platform admin signs in with the secrets file's password" 201 \
 expect "a workspace token is refused by the admin API" 401 \
   "$(curl -s -o "$body_file" -w '%{http_code}' --max-time 20 --connect-to "::127.0.0.1:8080" \
     -H "Authorization: Bearer $token" "http://$admin:8080/api/v1/auth/me")"
+expect "pages forbid framing (CSP)" yes \
+  "$(curl -s -D - -o /dev/null --max-time 20 --connect-to "::127.0.0.1:8080" "http://$ws:8080/login" \
+    | tr -d '\r' | grep -qi "^content-security-policy:.*frame-ancestors 'none'" && echo yes || echo no)"
 expect "staging is never indexed" "noindex, nofollow" \
   "$(curl -s -D - -o /dev/null --max-time 20 --connect-to "::127.0.0.1:8080" "http://staging.localhost:8080/" \
     | tr -d '\r' | awk -F': ' 'tolower($1)=="x-robots-tag"{print $2}')"

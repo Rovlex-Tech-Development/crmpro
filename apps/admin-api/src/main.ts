@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { createValidationPipeOptions } from './common/filters/validation-pipe.config';
 import { RedisIoAdapter } from './common/adapters/redis-io.adapter';
@@ -15,6 +16,9 @@ async function bootstrap() {
   app.use(cookieParser());
 
   const configService = app.get(ConfigService);
+  // Security headers on every response, also without the project Caddy.
+  app.disable('x-powered-by');
+  app.use(helmet());
   // Trust only the configured number of proxy hops (see apps/api main.ts).
   app.set('trust proxy', configService.get<number>('app.trustProxyHops') ?? 1);
   const corsOrigins = configService.get<string[]>('cors.origins');

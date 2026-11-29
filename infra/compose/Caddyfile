@@ -38,6 +38,12 @@
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "DENY"
+		# The directives no page here relies on: no framing, no plugins, no <base> or form posts
+		# to other sites. Scripts are not restricted yet: Next.js inlines its bootstrap scripts, so
+		# a script policy needs per-request nonces in the apps first.
+		Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		# Browser features none of the apps use (clipboard stays allowed: copy buttons).
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
 		-Server
 		-X-Powered-By
 	}
