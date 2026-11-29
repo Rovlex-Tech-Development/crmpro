@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
-import { StringValue } from 'ms';
+import { accessTokenJwtOptions } from './constants/jwt.constants';
 import { AuthRbacModule } from '../../common/auth/auth-rbac.module';
 import { RateLimitModule } from '../../common/rate-limit/rate-limit.module';
 import { TenantAccessModule } from '../../common/tenant-access/tenant-access.module';
@@ -26,14 +26,7 @@ import { AccountRecoveryService } from './services/account-recovery.service';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.getOrThrow<string>('auth.accessSecret'),
-        signOptions: {
-          expiresIn: configService.getOrThrow<string>(
-            'auth.accessExpiration',
-          ) as StringValue,
-        },
-      }),
+      useFactory: accessTokenJwtOptions,
     }),
   ],
   controllers: [AuthController, AccountRecoveryController],
