@@ -23,7 +23,7 @@ add() { # name value
 }
 random() { openssl rand -base64 48 | tr -d '\n/+=' | cut -c1-"$1"; }
 
-for name in POSTGRES_PASSWORD API_JWT_ACCESS_SECRET ADMIN_JWT_ACCESS_SECRET INTERNAL_MONITORING_KEY; do
+for name in POSTGRES_PASSWORD VALKEY_PASSWORD API_JWT_ACCESS_SECRET ADMIN_JWT_ACCESS_SECRET INTERNAL_MONITORING_KEY; do
   has "$name" || add "$name" "$(random 48)"
 done
 for name in SEED_USER_PASSWORD SEED_ADMIN_PASSWORD; do

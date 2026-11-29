@@ -6,6 +6,8 @@ services:
   mailpit:
     image: axllent/mailpit:v1.33
     restart: unless-stopped
+    # On the apps' network, so the API and the website reach it as they reach Resend.
+    networks: [edge]
     ports: ["127.0.0.1:18025:8025"]
   api:
     depends_on:
