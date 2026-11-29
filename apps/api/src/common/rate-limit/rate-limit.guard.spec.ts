@@ -7,7 +7,11 @@ import { RateLimitGuard } from './rate-limit.guard';
 import { RateLimitService } from './rate-limit.service';
 import { AUTH_RATE_LIMIT_METADATA_KEY } from './rate-limit.constants';
 
-function buildContext(request: { ip?: string; body?: unknown }): {
+function buildContext(request: {
+  ip?: string;
+  body?: unknown;
+  user?: { id: string };
+}): {
   context: ExecutionContext;
   setHeader: jest.Mock;
 } {
@@ -150,6 +154,41 @@ describe('RateLimitGuard', () => {
     expect((error as HttpException).getStatus()).toBe(429);
     expect(setHeader).toHaveBeenCalledWith('Retry-After', '420');
     expect(setHeader).toHaveBeenCalledWith('X-RateLimit-Remaining', '0');
+  });
+
+  it('limits password changes per signed-in user', async () => {
+    reflector.getAllAndOverride.mockReturnValue('password-change');
+    const { context } = buildContext({
+      ip: '10.0.0.1',
+      body: {},
+      user: { id: 'user-1' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+
+    expect(rateLimitService.consume).toHaveBeenCalledTimes(1);
+    expect(rateLimitService.consume).toHaveBeenCalledWith(
+      'rate-limit:api:password-change:user:user-1',
+      5,
+      900,
+    );
+  });
+
+  it('keys the email bucket on the workspace when the body names one', async () => {
+    reflector.getAllAndOverride.mockReturnValue('login');
+    const { context } = buildContext({
+      ip: '10.0.0.1',
+      body: { email: 'owner@primeestates.com', tenantSlug: ' Prime ' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+
+    expect(rateLimitService.consume).toHaveBeenNthCalledWith(
+      1,
+      'rate-limit:api:login:email:prime:owner@primeestates.com',
+      5,
+      900,
+    );
   });
 
   it('applies separate email and ip buckets to login', async () => {

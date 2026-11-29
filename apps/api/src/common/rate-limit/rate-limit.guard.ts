@@ -18,6 +18,7 @@ import {
   DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
   DEFAULT_REFRESH_PER_IP_LIMIT,
   DEFAULT_ACCOUNT_TOKEN_PER_IP_LIMIT,
+  DEFAULT_PASSWORD_CHANGE_PER_USER_LIMIT,
   DEFAULT_PASSWORD_RESET_PER_EMAIL_LIMIT,
   DEFAULT_PASSWORD_RESET_PER_IP_LIMIT,
   DEFAULT_WORKSPACE_FIND_PER_EMAIL_LIMIT,
@@ -69,6 +70,7 @@ export class RateLimitGuard implements CanActivate {
       keyPrefix,
       clientIp,
       request.body,
+      signedInUserId(request),
     )) {
       const decision = await this.rateLimitService.consume(
         bucket.key,
@@ -100,7 +102,24 @@ export class RateLimitGuard implements CanActivate {
     keyPrefix: string,
     clientIp: string,
     body: unknown,
+    userId: string | undefined,
   ): RateLimitBucket[] {
+    if (kind === 'password-change') {
+      // Runs after JwtAuthGuard, so the user is known; the IP bucket covers
+      // a misconfigured route that has no user.
+      return [
+        userId
+          ? {
+              key: `${keyPrefix}:password-change:user:${userId}`,
+              limit: DEFAULT_PASSWORD_CHANGE_PER_USER_LIMIT,
+            }
+          : {
+              key: `${keyPrefix}:password-change:ip:${clientIp}`,
+              limit: DEFAULT_PASSWORD_CHANGE_PER_USER_LIMIT,
+            },
+      ];
+    }
+
     if (kind === 'account-token') {
       return [
         {
@@ -160,10 +179,16 @@ export class RateLimitGuard implements CanActivate {
       },
     ];
 
+    // The same address can belong to several workspaces. Keying on the
+    // workspace too means failed attempts against one workspace can't lock
+    // that person out of the others; the per-IP bucket still caps spraying.
     const email = normalizeEmail(body);
     if (email) {
+      const workspace = normalizeWorkspaceSlug(body);
       buckets.unshift({
-        key: `${keyPrefix}:login:email:${email}`,
+        key: workspace
+          ? `${keyPrefix}:login:email:${workspace}:${email}`
+          : `${keyPrefix}:login:email:${email}`,
         limit:
           this.configService.get<number>(
             RATE_LIMIT_CONFIG_KEYS.loginPerEmail,
@@ -173,6 +198,25 @@ export class RateLimitGuard implements CanActivate {
 
     return buckets;
   }
+}
+
+/** Set by JwtAuthGuard on authenticated routes; absent on public ones. */
+function signedInUserId(request: Request): string | undefined {
+  const user: unknown = request.user;
+  if (typeof user === 'object' && user !== null && 'id' in user) {
+    return typeof user.id === 'string' ? user.id : undefined;
+  }
+  return undefined;
+}
+
+/** The workspace slug from a tenant sign-in body, if it is a valid one. */
+function normalizeWorkspaceSlug(body: unknown): string | null {
+  const candidate = (body as { tenantSlug?: unknown } | undefined)?.tenantSlug;
+  if (typeof candidate !== 'string') {
+    return null;
+  }
+  const slug = candidate.trim().toLowerCase();
+  return /^[a-z0-9-]{1,100}$/.test(slug) ? slug : null;
 }
 
 function normalizeEmail(body: unknown): string | null {

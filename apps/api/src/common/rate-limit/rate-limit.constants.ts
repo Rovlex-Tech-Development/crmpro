@@ -6,7 +6,9 @@ export const AUTH_RATE_LIMIT_METADATA_KEY = 'authRateLimit';
  * workspace-lookup: a workspace host asking whether it exists (slugs are
  * meant to be hard to guess, so this is capped per IP). workspace-find:
  * "find my workspace" (sends email); its own buckets, so it never uses up an
- * address's password resets.
+ * address's password resets. password-change: a signed-in user changing
+ * their own password, which checks the current one; keyed per user so a
+ * stolen access token can't guess it without limit.
  */
 export type AuthRateLimitKind =
   | 'login'
@@ -14,7 +16,8 @@ export type AuthRateLimitKind =
   | 'password-reset'
   | 'account-token'
   | 'workspace-lookup'
-  | 'workspace-find';
+  | 'workspace-find'
+  | 'password-change';
 
 export const RATE_LIMIT_CONFIG_KEYS = {
   plane: 'app.name',
@@ -31,6 +34,7 @@ export const DEFAULT_REFRESH_PER_IP_LIMIT = 60;
 export const DEFAULT_PASSWORD_RESET_PER_EMAIL_LIMIT = 3;
 export const DEFAULT_PASSWORD_RESET_PER_IP_LIMIT = 10;
 export const DEFAULT_ACCOUNT_TOKEN_PER_IP_LIMIT = 20;
+export const DEFAULT_PASSWORD_CHANGE_PER_USER_LIMIT = 5;
 // One office often shares an IP: each sign-in page asks once (then caches for
 // 5 minutes), so 60 covers a busy team while keeping a guesser at ~6k hosts a day.
 export const DEFAULT_WORKSPACE_LOOKUP_PER_IP_LIMIT = 60;
