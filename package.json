@@ -10,7 +10,7 @@
     "dev:admin-api": "pnpm --filter admin-api start:dev",
     "dev:web-stack": "turbo run dev --filter=web --filter=api",
     "dev:admin-stack": "turbo run dev --filter=admin --filter=api --filter=admin-api",
-    "dev:admin-api-stack": "concurrently -n admin,admin-api \"pnpm dev:admin\" \"pnpm dev:admin-api\"",
+    "dev:admin-api-stack": "turbo run dev --filter=admin --filter=admin-api",
     "dev:all": "turbo run dev",
     "db:generate": "pnpm --filter @crmpro/database prisma:generate",
     "db:migrate": "pnpm --filter @crmpro/database prisma:migrate:dev",
@@ -29,8 +29,10 @@
     "test": "turbo run test"
   },
   "devDependencies": {
-    "color": "^5.0.1",
     "turbo": "^2.10.11"
   },
-  "packageManager": "pnpm@11.22.0+sha512.1ff870c4c6133dfd88fb2afc46dd13d47f09c9794b438c6fdb47ca98caf3bc16381ee0be93a091b8e3824cf01f889f46d7d9e20910fb0be1ab0fb5baa80dd621"
+  "packageManager": "pnpm@11.22.0+sha512.1ff870c4c6133dfd88fb2afc46dd13d47f09c9794b438c6fdb47ca98caf3bc16381ee0be93a091b8e3824cf01f889f46d7d9e20910fb0be1ab0fb5baa80dd621",
+  "engines": {
+    "node": ">=24 <25"
+  }
 }
