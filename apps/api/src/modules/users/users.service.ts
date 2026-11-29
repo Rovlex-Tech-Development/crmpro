@@ -339,6 +339,8 @@ export class UsersService {
     }
 
     const user = await this.prisma.$transaction(async (tx) => {
+      // A reactivated user takes a seat again, like a new one.
+      await this.quotaService.assertCanCreateUserInTransaction(tx, tenantId);
       const updated = await tx.user.update({
         where: { id },
         data: { isActive: true },
