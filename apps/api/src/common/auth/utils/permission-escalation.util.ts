@@ -24,6 +24,22 @@ export function assertCanGrantPermissions(
   );
 }
 
+/**
+ * Editing a role replaces its whole permission set, so the actor must hold
+ * what it has now as well as what it will have: otherwise they could strip
+ * permissions they were never trusted with.
+ */
+export function assertCanEditRolePermissions(
+  actorPermissionKeys: Set<PermissionKey>,
+  currentRolePermissionKeys: PermissionKey[],
+): void {
+  assertPermissionSubset(
+    actorPermissionKeys,
+    currentRolePermissionKeys,
+    'Cannot change a role that has permissions you do not have',
+  );
+}
+
 export function assertActorCanManageUser(
   actorPermissionKeys: Set<PermissionKey>,
   targetPermissionKeys: PermissionKey[],

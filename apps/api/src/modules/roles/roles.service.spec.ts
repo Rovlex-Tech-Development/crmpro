@@ -143,5 +143,29 @@ describe('RolesService', () => {
         }),
       ).rejects.toThrow(ForbiddenException);
     });
+
+    it('rejects removing permissions the actor does not have', async () => {
+      prisma.role.findFirst.mockResolvedValue(customRole);
+      prisma.permission.findMany.mockResolvedValue([
+        { id: 'perm-user-read', key: PERMISSIONS.USER_READ },
+      ]);
+      // The role currently holds billing.manage; the actor does not.
+      prisma.rolePermission.findMany.mockResolvedValue([
+        { permission: { key: PERMISSIONS.BILLING_MANAGE } },
+        { permission: { key: PERMISSIONS.USER_READ } },
+      ]);
+      permissionsService.getPermissionKeysForUser.mockResolvedValue(
+        new Set([PERMISSIONS.USER_READ, PERMISSIONS.ROLE_MANAGE]),
+      );
+
+      await expect(
+        service.updateRolePermissions('tenant-1', 'actor-1', 'role-custom', {
+          permissionKeys: [PERMISSIONS.USER_READ],
+        }),
+      ).rejects.toThrow(
+        'Cannot change a role that has permissions you do not have',
+      );
+      expect(prisma.rolePermission.deleteMany).not.toHaveBeenCalled();
+    });
   });
 });
