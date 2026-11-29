@@ -11,6 +11,10 @@
 #
 # Rollback: run the deploy of an older release, e.g.
 #   ~/app/releases/<older tag>/infra/deploy.sh staging <older tag> --local
+# A deploy whose smoke tests fail does that itself, to the last release that passed. It does not
+# undo migrations: the older code runs on the newer schema, so migrations must stay backward
+# compatible (add first, remove in a later release). Each deploy dumps the database before
+# migrating (~/app/backups) for the case where that isn't enough.
 set -euo pipefail
 
 env=${1:?environment (staging | production)}
@@ -57,13 +61,28 @@ else
   registry=$(setting IMAGE_PREFIX | cut -d/ -f1)
   if [[ -n ${REGISTRY_TOKEN:-} ]]; then
     printf '%s' "$REGISTRY_TOKEN" | docker login "$registry" -u deploy --password-stdin >/dev/null
+    # Logged out however the pull ends, so the token never stays in the Docker config.
+    trap 'docker logout "$registry" >/dev/null 2>&1 || true' EXIT
   fi
   compose --profile tools pull --quiet
-  [[ -n ${REGISTRY_TOKEN:-} ]] && docker logout "$registry" >/dev/null
+  if [[ -n ${REGISTRY_TOKEN:-} ]]; then
+    docker logout "$registry" >/dev/null
+    trap - EXIT
+  fi
 fi
 
 log "Starting data services"
 compose up -d --wait postgres valkey
+
+# A dump before every migration, readable only by the project user; the newest seven are kept.
+# Restore one with: pg_restore --clean --if-exists -U crmpro -d crmpro < <file>
+log "Backing up the database"
+backups=$state/backups
+mkdir -p "$backups" && chmod 700 "$backups"
+backup=$backups/$(date -u +%Y%m%dT%H%M%SZ)-$tag.dump
+(umask 077 && compose exec -T postgres pg_dump -U crmpro -d crmpro -Fc </dev/null >"$backup")
+printf '  %s (%s)\n' "$backup" "$(du -h "$backup" | cut -f1)"
+ls -1t "$backups"/*.dump 2>/dev/null | tail -n +8 | xargs -r rm -f
 
 log "Migrating the database"
 tool node_modules/.bin/prisma migrate deploy
@@ -136,6 +155,21 @@ fi
 printf '%s %s %s %s\n' "$(date -u +%FT%TZ)" "$env" "$tag" "$([[ $failed == 0 ]] && echo ok || echo smoke-failed)" \
   >>"$state/releases.log"
 
+# A failed release doesn't stay live: deploy the last one that passed, from its own release folder
+# (its images are still here; old ones are pruned only after a good deploy). Not from a rollback.
+if [[ $failed != 0 ]]; then
+  previous=$(awk -v env="$env" -v tag="$tag" '$2 == env && $4 == "ok" && $3 != tag { t = $3 } END { print t }' \
+    "$state/releases.log")
+  if [[ -z ${DEPLOY_ROLLBACK:-} && -n $previous && -x $HOME/app/releases/$previous/infra/deploy.sh ]]; then
+    log "Smoke tests failed: rolling back to $previous"
+    DEPLOY_ROLLBACK=1 "$HOME/app/releases/$previous/infra/deploy.sh" "$env" "$previous" --local ||
+      echo "rollback to $previous failed too" >&2
+  else
+    echo "smoke tests failed and there is no earlier good release to roll back to" >&2
+  fi
+  exit 1
+fi
+
 # Keep the five newest releases, and only their images, so a rollback to any of them works
 # without a pull and old images don't fill the disk. Images in use can't be removed anyway.
 if [[ -d $HOME/app/releases ]]; then
@@ -150,5 +184,4 @@ if [[ -d $HOME/app/releases ]]; then
   docker image prune -f >/dev/null
 fi
 
-[[ $failed == 0 ]] || { echo "smoke tests failed" >&2; exit 1; }
 log "Deployed $env $tag"
