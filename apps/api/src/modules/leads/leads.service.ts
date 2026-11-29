@@ -197,7 +197,12 @@ export class LeadsService {
       dto.pipelineStageId,
       tenantId,
     );
-    this.assertCanAssignNewLead(dto.assignedUserId, actorUserId, scope, options);
+    this.assertCanAssignNewLead(
+      dto.assignedUserId,
+      actorUserId,
+      scope,
+      options,
+    );
     const assignee = await this.resolveAssignee(dto.assignedUserId, tenantId);
     await this.validateProjects(dto.projectInterests, tenantId);
 
