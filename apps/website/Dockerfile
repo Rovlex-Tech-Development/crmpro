@@ -5,7 +5,7 @@
 #   docker build -f apps/website/Dockerfile \
 #     --build-arg NEXT_PUBLIC_SITE_URL=https://nomow.app \
 #     --build-arg NEXT_PUBLIC_FIND_WORKSPACE_URL= -t crmpro-website .
-FROM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS base
+FROM node:26-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS base
 RUN npm install --global pnpm@11.22.0
 WORKDIR /repo
 
@@ -28,7 +28,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
   && pnpm --filter @crmpro/shared build \
   && pnpm --filter website build
 
-FROM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS run
+FROM node:26-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS run
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3003
 WORKDIR /app
 COPY --from=build /repo/apps/website/.next/standalone ./
