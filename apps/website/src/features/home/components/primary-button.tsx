@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * - a light that sweeps across it every few seconds while it's on screen (inside a <Live>),
  * - on hover, the label rolls up to a fresh copy and the arrow slides out as a new one slides in,
  * - a small press when clicked.
- * Only transform and opacity change (redesign.css, "Primary button").
+ * Only transform and opacity change (app/site.css, "Primary button").
  */
 export function PrimaryButton({ href, label, className }: { href: string; label: string; className?: string }) {
   return (

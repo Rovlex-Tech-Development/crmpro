@@ -14,7 +14,7 @@ import {
   IconTarget,
   IconUsers,
 } from "@tabler/icons-react";
-import type { RedesignCopy } from "../copy";
+import type { HomeCopy } from "@/features/home/copy";
 
 const TAB_ICONS = [IconCalendarCheck, IconUsers, IconBriefcase, IconTarget];
 
@@ -24,7 +24,7 @@ const TAB_ICONS = [IconCalendarCheck, IconUsers, IconBriefcase, IconTarget];
  * screenshot so it stays sharp at phone size and reads in Arabic on the Arabic page. A new lead
  * drops in as a notification, then gets an owner (the same loop as the desktop toasts).
  */
-export function PhoneToday({ copy, notify }: { copy: RedesignCopy["phone"]; notify: RedesignCopy["hero"] }) {
+export function PhoneToday({ copy, notify }: { copy: HomeCopy["phone"]; notify: HomeCopy["hero"] }) {
   return (
     <div className="relative mx-auto w-[min(300px,82vw)]">
       {/* Frame: a navy bezel around a white screen. */}

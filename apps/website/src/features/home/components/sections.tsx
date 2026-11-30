@@ -17,12 +17,12 @@ import nextShot from "@/assets/product/light/crop-today-next.jpg";
 import dashboardShot from "@/assets/product/light/dashboard.jpg";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
-import type { RedesignCopy } from "../copy";
-import type { SectionsCopy } from "../sections-copy";
+import type { HomeCopy } from "@/features/home/copy";
+import type { SectionsCopy } from "@/features/home/sections-copy";
 import { Live } from "./live";
 import { PhoneToday } from "./phone-today";
-import { Card } from "./preview-bento";
-import { FaqList } from "./preview-faq-list";
+import { Card } from "./how-it-works";
+import { FaqList } from "./faq-list";
 import { SectionHeading } from "./section-heading";
 
 /* ---------------------------------------------------------------- The problem */
@@ -36,7 +36,7 @@ const SCATTER = [
 ];
 
 /** Why Nomow: leads scattered across a sheet, chats and a notebook, against one next step. */
-export function PreviewProblem({ copy, extra }: { copy: Dictionary["problem"]; extra: SectionsCopy["problem"] }) {
+export function Problem({ copy, extra }: { copy: Dictionary["problem"]; extra: SectionsCopy["problem"] }) {
   return (
     <section className="nm-band relative overflow-clip py-24 sm:py-28">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
@@ -97,7 +97,7 @@ export function PreviewProblem({ copy, extra }: { copy: Dictionary["problem"]; e
 /* ---------------------------------------------------------------- Features */
 
 /** What's inside: three real screen crops and three small coded pieces. */
-export function PreviewFeatures({ copy, extra }: { copy: Dictionary["features"]; extra: SectionsCopy["features"] }) {
+export function Features({ copy, extra }: { copy: Dictionary["features"]; extra: SectionsCopy["features"] }) {
   const shot = (src: typeof attentionShot, alt: string, sizes: string) => (
     <div className="w-full overflow-hidden rounded-xl bg-white shadow-[0_16px_40px_-18px_rgb(15_23_42/0.35)] ring-1 ring-black/5">
       <Image src={src} alt={alt} sizes={sizes} quality={85} className="nm-shot h-auto w-full" />
@@ -181,14 +181,14 @@ export function PreviewFeatures({ copy, extra }: { copy: Dictionary["features"];
 /* ---------------------------------------------------------------- Audiences */
 
 /** For agents (the phone) and for managers (the dashboard). */
-export function PreviewAudiences({
+export function Audiences({
   copy,
   phone,
   notify,
 }: {
   copy: SectionsCopy["audiences"];
-  phone: RedesignCopy["phone"];
-  notify: RedesignCopy["hero"];
+  phone: HomeCopy["phone"];
+  notify: HomeCopy["hero"];
 }) {
   const points = (items: string[], dark: boolean) => (
     <ul className="mt-5 space-y-3">
@@ -249,7 +249,7 @@ export function PreviewAudiences({
 /* ---------------------------------------------------------------- FAQ */
 
 /** Questions: the heading stays beside the list on large screens; answers open in place. */
-export function PreviewFaq({ copy }: { copy: SectionsCopy["faq"] }) {
+export function Faq({ copy }: { copy: SectionsCopy["faq"] }) {
   return (
     <section id="faq" className="relative scroll-mt-24 py-24 sm:py-28">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr]">

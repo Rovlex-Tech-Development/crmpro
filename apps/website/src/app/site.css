@@ -1,5 +1,5 @@
 /*
- * Redesign prototype (/[locale]/preview). Light only, the full brand palette.
+ * The site's look (apps/website): light only, the full brand palette. Imported by the layout.
  *
  * Motion rules (docs/website/README.md, performance budget): only opacity and transform
  * animate, each loop runs only while its block is on screen (<Live> sets data-live), and the

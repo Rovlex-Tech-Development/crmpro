@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { IconBell, IconBrandFacebook, IconCalendarClock, IconCheck, IconFlame, IconLanguage, IconUserCheck } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import type { RedesignCopy } from "../copy";
+import type { HomeCopy } from "@/features/home/copy";
 import { Live } from "./live";
 import { SectionHeading } from "./section-heading";
 
@@ -9,9 +9,9 @@ import { SectionHeading } from "./section-heading";
  * One bento row (reference: cal.com's feature cards): each card is a small, real piece of
  * the product that plays on its own loop while on screen, then a title and one sentence.
  * Colours: white cards, one navy card, one warm gold card. On pointer devices each card
- * lifts on hover and its visual reacts (redesign.css, "Bento hover").
+ * lifts on hover and its visual reacts (app/site.css, "Bento hover").
  */
-export function PreviewBento({ copy }: { copy: RedesignCopy["bento"] }) {
+export function HowItWorks({ copy }: { copy: HomeCopy["bento"] }) {
   return (
     <section id="how" className="relative scroll-mt-20 overflow-clip py-24 sm:py-28">
       {/* Decoration: a dot field and two soft washes behind the heading (static). */}
@@ -92,7 +92,7 @@ export function Card({
 }
 
 /** A lead from an ad, its owner, its next step, joined by lines that draw in turn. */
-function Flow({ steps }: { steps: RedesignCopy["bento"]["flow"]["steps"] }) {
+function Flow({ steps }: { steps: HomeCopy["bento"]["flow"]["steps"] }) {
   const icons = [IconBrandFacebook, IconUserCheck, IconCalendarClock];
   const tones = [
     "bg-[var(--nm-gold-soft)] text-[var(--nm-gold-ink)]",
@@ -138,7 +138,7 @@ function Flow({ steps }: { steps: RedesignCopy["bento"]["flow"]["steps"] }) {
 }
 
 /** Three agents with overdue work; a nudge goes to each in turn, then a toast confirms. */
-function Nudges({ copy }: { copy: RedesignCopy["bento"]["nudge"] }) {
+function Nudges({ copy }: { copy: HomeCopy["bento"]["nudge"] }) {
   return (
     <div className="relative w-full max-w-[300px]">
       <div className="divide-y divide-[var(--nm-line)] overflow-hidden rounded-2xl border border-[var(--nm-line)] bg-white">
@@ -178,7 +178,7 @@ function Nudges({ copy }: { copy: RedesignCopy["bento"]["nudge"] }) {
 }
 
 /** This month's money against target: bars fill once as the card comes into view. */
-function Targets({ copy }: { copy: RedesignCopy["bento"]["target"] }) {
+function Targets({ copy }: { copy: HomeCopy["bento"]["target"] }) {
   return (
     <div className="w-full max-w-[420px] space-y-3">
       {copy.rows.map((row, index) => (
@@ -208,7 +208,7 @@ function Targets({ copy }: { copy: RedesignCopy["bento"]["target"] }) {
 }
 
 /** The same follow-up card in both languages: hover flips it to the page's own language. */
-function OtherLanguage({ copy }: { copy: RedesignCopy["bento"]["arabic"] }) {
+function OtherLanguage({ copy }: { copy: HomeCopy["bento"]["arabic"] }) {
   const isArabic = (text: string) => /[؀-ۿ]/.test(text);
   const sample = (title: string, meta: string, className: string) => (
     <div

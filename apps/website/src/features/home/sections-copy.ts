@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/config";
 
 /**
- * Copy for the redesign's further sections (the rest comes from the site dictionaries:
+ * Copy for the home page's further sections (the rest comes from the site dictionaries:
  * problem, features, product, demo). Claims only what the product does today.
  */
 const en = {

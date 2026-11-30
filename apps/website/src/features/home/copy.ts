@@ -1,11 +1,11 @@
 import type { Locale } from "@/i18n/config";
 
 /**
- * Copy for the redesign prototype (/[locale]/preview). Moves into the dictionaries once the
- * design is approved. Claims only what the product does today (docs/website/README.md).
+ * Copy for the home page sections (English and Arabic). Claims only what the product does today
+ * (docs/website/README.md). The rest comes from the site dictionaries (i18n/dictionaries).
  */
 const en = {
-  nav: { product: "Product", how: "How it works", features: "Features", demo: "Book a demo", signIn: "Sign in", menu: "Menu" },
+  nav: { skip: "Skip to content", product: "Product", how: "How it works", features: "Features", demo: "Book a demo", signIn: "Sign in", menu: "Menu" },
   hero: {
     badge: "Coming soon",
     badgeText: "The CRM for real-estate sales teams in Egypt",
@@ -123,7 +123,7 @@ const en = {
 };
 
 const ar: typeof en = {
-  nav: { product: "المنتج", how: "طريقة العمل", features: "المزايا", demo: "اطلب عرضًا", signIn: "تسجيل الدخول", menu: "القائمة" },
+  nav: { skip: "الانتقال إلى المحتوى", product: "المنتج", how: "طريقة العمل", features: "المزايا", demo: "اطلب عرضًا", signIn: "تسجيل الدخول", menu: "القائمة" },
   hero: {
     badge: "قريبًا",
     badgeText: "نظام إدارة العملاء لفرق مبيعات العقارات في مصر",
@@ -239,5 +239,5 @@ const ar: typeof en = {
   },
 };
 
-export type RedesignCopy = typeof en;
-export const REDESIGN_COPY: Record<Locale, RedesignCopy> = { en, ar };
+export type HomeCopy = typeof en;
+export const HOME_COPY: Record<Locale, HomeCopy> = { en, ar };

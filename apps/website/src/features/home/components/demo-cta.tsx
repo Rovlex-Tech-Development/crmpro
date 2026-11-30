@@ -3,7 +3,7 @@ import { IconCheck, IconCoins, IconHomeCheck } from "@tabler/icons-react";
 import { DemoForm } from "@/features/demo/components/demo-form";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
-import type { RedesignCopy } from "../copy";
+import type { HomeCopy } from "@/features/home/copy";
 import { Live } from "./live";
 
 /**
@@ -12,12 +12,12 @@ import { Live } from "./live";
  * card on the other, with two small product cards (a reservation, this month's commission)
  * drifting at its corners. Moving parts are transform only, and only while on screen.
  */
-export function PreviewCta({
+export function DemoCta({
   copy,
   form,
   locale,
 }: {
-  copy: RedesignCopy["cta"];
+  copy: HomeCopy["cta"];
   form: Dictionary["demo"]["form"];
   locale: Locale;
 }) {

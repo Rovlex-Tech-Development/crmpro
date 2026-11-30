@@ -4,7 +4,7 @@
  *
  *   pnpm docker:up && pnpm db:seed        # once
  *   pnpm dev:api & pnpm dev:web           # http://prime-estates.localhost:3001
- *   pnpm --filter website capture         # writes src/assets/product/{light,dark}/*.jpg
+ *   pnpm --filter website capture         # writes src/assets/product/light/*.jpg (the site is light only)
  *
  * Captures as the seeded manager and agent (never the owner, whose seed name is
  * a real person's). Uses an installed Chrome (CHROME_PATH to override).
@@ -53,8 +53,8 @@ const USERS = { manager: "manager@primeestates.com", agent: "agent@primeestates.
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 
-// THEMES=dark USERS=agent re-runs part of the set (sign-in is rate limited).
-const themes = (process.env.THEMES ?? "light,dark").split(",");
+// USERS=agent re-runs part of the set (sign-in is rate limited).
+const themes = (process.env.THEMES ?? "light").split(",");
 const onlyUsers = process.env.USERS?.split(",");
 
 for (const theme of themes) {

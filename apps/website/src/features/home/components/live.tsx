@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Plays its children's CSS animations only while they're on screen: sets `data-live` when
- * the element is in view, and `redesign.css` pauses every `.nm-anim` inside it otherwise.
+ * the element is in view, and `app/site.css` pauses every `.nm-anim` inside it otherwise.
  * No per-frame JavaScript; the browser runs the animations (opacity and transform only).
  */
 export function Live({ className, children }: { className?: string; children: ReactNode }) {

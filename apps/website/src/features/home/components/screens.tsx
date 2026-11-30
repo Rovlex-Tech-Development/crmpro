@@ -26,7 +26,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
  * a phone (captured by scripts/capture-phone-screenshots.mjs), in a phone frame; each device
  * downloads only its own picture.
  */
-export function PreviewScreens({ copy }: { copy: Dictionary["product"] }) {
+export function Screens({ copy }: { copy: Dictionary["product"] }) {
   const [active, setActive] = useState(0);
   const tabs = copy.tabs;
   const id = useId();
