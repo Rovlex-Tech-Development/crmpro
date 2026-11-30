@@ -145,7 +145,7 @@ workspace" lives on production's apex is still open (docs/website/README.md).
 | Service     | Image                                   | Notes                                                             |
 | ----------- | --------------------------------------- | ----------------------------------------------------------------- |
 | `caddy`     | `caddy:2.11-alpine` + `infra/compose/Caddyfile` | Listens on the unix socket; routes by host and path               |
-| `web`       | `ghcr.io/build8-developments/crmpro-web` | Next.js standalone                                                |
+| `web`       | `ghcr.io/rovlex-tech-development/crmpro-web` | Next.js standalone                                                |
 | `admin`     | `…/crmpro-admin`                        | Next.js standalone                                                |
 | `website`   | `…/crmpro-website`                      | Next.js standalone; the public site on `SITE_HOST`                |
 | `api`       | `…/crmpro-api`                          | NestJS; BullMQ workers and the scheduler run in-process           |
