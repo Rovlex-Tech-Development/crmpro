@@ -1,7 +1,7 @@
 "use client";
 
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import { ProjectUpdateTypeBadge } from "@/features/project-updates/components/project-update-type-badge";
 import type { ProjectUpdate } from "@/features/project-updates/types";
 import {

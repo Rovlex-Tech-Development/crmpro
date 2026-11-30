@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AppIcons, type AppIcon } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import { formatNumber } from "@/lib/format";
 import { useNudgeAgent } from "./attention-hooks";
 import {

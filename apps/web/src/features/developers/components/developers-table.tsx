@@ -2,7 +2,7 @@
 
 import { DataTable } from "@/components/data-table/data-table";
 import { useDataTable } from "@/components/data-table/use-data-table";
-import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import { DeveloperRowContextMenu } from "@/features/developers/components/developer-row-actions";
 import { developerColumns } from "@/features/developers/table/columns";
 import type { Developer, DevelopersSortField } from "@/features/developers/types";

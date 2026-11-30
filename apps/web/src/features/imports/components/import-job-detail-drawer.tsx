@@ -2,16 +2,16 @@
 
 import { useState, type ReactNode } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/sheet";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { getFileDownloadUrl } from "@/features/files/api";
 import { useImportJob } from "@/features/imports/hooks";
 import type { ImportJobErrorEntry } from "@/features/imports/types";

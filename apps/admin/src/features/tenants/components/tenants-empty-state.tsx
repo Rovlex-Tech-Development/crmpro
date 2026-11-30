@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import { usePermissions } from "@/hooks/use-permissions";
 
 interface TenantsEmptyStateProps {

@@ -8,7 +8,7 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../common/pagination';
+} from '@crmpro/nest-common';
 import { buildOrderBy, normalizeSearch, SortOrder } from '../../common/query';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {

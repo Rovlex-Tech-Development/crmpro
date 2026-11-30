@@ -1,17 +1,18 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@crmpro/database';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
   buildPaginatedResponse,
   getPaginationParams,
-} from '../../common/pagination/utils/pagination.util';
-import type { PaginatedResponse } from '../../common/pagination/types/paginated-response.type';
+} from '@crmpro/nest-common';
+import type { PaginatedResponse } from '@crmpro/nest-common';
 import type { RequestSecurityMetadata } from '../auth/auth.types';
 import { AdminSecurityService } from '../auth/services/admin-security.service';
 import { AdminSessionService } from '../auth/services/admin-session.service';
@@ -100,7 +101,8 @@ export class AdminsService {
     metadata: RequestSecurityMetadata,
   ): Promise<AdminDetail> {
     await this.assertEmailAvailable(dto.email);
-    await this.assertRoleExists(dto.roleId);
+    const role = await this.assertRoleExists(dto.roleId);
+    await this.assertCanGrantRole(actorAdminId, role.name);
 
     const passwordHash = await this.passwordService.hash(dto.password);
 
@@ -130,13 +132,25 @@ export class AdminsService {
     metadata: RequestSecurityMetadata,
   ): Promise<AdminDetail> {
     const existing = await this.findAdminOrThrow(id);
+    await this.assertActorCanManageAdmin(actorAdminId, existing);
 
     if (dto.email && dto.email !== existing.email) {
       await this.assertEmailAvailable(dto.email, id);
     }
 
-    if (dto.roleId) {
-      await this.assertRoleExists(dto.roleId);
+    if (dto.roleId && dto.roleId !== existing.roleId) {
+      if (id === actorAdminId) {
+        throw new BadRequestException('You cannot change your own role');
+      }
+      const role = await this.assertRoleExists(dto.roleId);
+      await this.assertCanGrantRole(actorAdminId, role.name);
+      if (
+        existing.isActive &&
+        existing.role.name === SUPER_ADMIN_ROLE_NAME &&
+        role.name !== SUPER_ADMIN_ROLE_NAME
+      ) {
+        await this.assertNotLastActiveSuperAdmin(id);
+      }
     }
 
     const admin = await this.prisma.platformAdmin.update({
@@ -181,6 +195,7 @@ export class AdminsService {
     }
 
     const admin = await this.findAdminOrThrow(id);
+    await this.assertActorCanManageAdmin(actorAdminId, admin);
 
     if (!admin.isActive) {
       throw new BadRequestException('Admin is already inactive');
@@ -228,6 +243,7 @@ export class AdminsService {
     metadata: RequestSecurityMetadata,
   ): Promise<AdminDetail> {
     const admin = await this.findAdminOrThrow(id);
+    await this.assertActorCanManageAdmin(actorAdminId, admin);
 
     if (admin.isActive) {
       throw new BadRequestException('Admin is already active');
@@ -282,7 +298,8 @@ export class AdminsService {
     actorAdminId: string,
     metadata: RequestSecurityMetadata,
   ): Promise<{ revokedCount: number }> {
-    await this.findAdminOrThrow(id);
+    const target = await this.findAdminOrThrow(id);
+    await this.assertActorCanManageAdmin(actorAdminId, target);
 
     const revokedCount = await this.sessionService.revokeAllSessions(id);
 
@@ -309,7 +326,8 @@ export class AdminsService {
     actorAdminId: string,
     metadata: RequestSecurityMetadata,
   ): Promise<{ success: true }> {
-    await this.findAdminOrThrow(id);
+    const target = await this.findAdminOrThrow(id);
+    await this.assertActorCanManageAdmin(actorAdminId, target);
 
     const passwordHash = await this.passwordService.hash(dto.newPassword);
 
@@ -362,15 +380,63 @@ export class AdminsService {
     }
   }
 
-  private async assertRoleExists(roleId: string): Promise<void> {
+  private async assertRoleExists(
+    roleId: string,
+  ): Promise<{ id: string; name: string }> {
     const role = await this.prisma.adminRole.findUnique({
       where: { id: roleId },
-      select: { id: true },
+      select: { id: true, name: true },
     });
 
     if (!role) {
       throw new NotFoundException('Role not found');
     }
+
+    return role;
+  }
+
+  /**
+   * admin.manage alone must not reach the super admins: only a super admin
+   * may change, deactivate, reset or sign out another super admin.
+   */
+  private async assertActorCanManageAdmin(
+    actorAdminId: string,
+    target: { id: string; role: { name: string } },
+  ): Promise<void> {
+    if (
+      target.id === actorAdminId ||
+      target.role.name !== SUPER_ADMIN_ROLE_NAME
+    ) {
+      return;
+    }
+    if (!(await this.isSuperAdmin(actorAdminId))) {
+      throw new ForbiddenException(
+        'Only a super admin can manage another super admin',
+      );
+    }
+  }
+
+  /** Only a super admin may hand out the super admin role. */
+  private async assertCanGrantRole(
+    actorAdminId: string,
+    roleName: string,
+  ): Promise<void> {
+    if (
+      roleName === SUPER_ADMIN_ROLE_NAME &&
+      !(await this.isSuperAdmin(actorAdminId))
+    ) {
+      throw new ForbiddenException(
+        'Only a super admin can grant the super admin role',
+      );
+    }
+  }
+
+  private async isSuperAdmin(adminId: string): Promise<boolean> {
+    const actor = await this.prisma.platformAdmin.findFirst({
+      where: { id: adminId, isActive: true },
+      select: { role: { select: { name: true } } },
+    });
+    return actor?.role.name === SUPER_ADMIN_ROLE_NAME;
   }
 
   private async assertNotLastActiveSuperAdmin(adminId: string): Promise<void> {
@@ -384,7 +450,7 @@ export class AdminsService {
 
     if (count === 0) {
       throw new BadRequestException(
-        'Cannot deactivate the last active super admin',
+        'The platform must keep at least one active super admin',
       );
     }
   }

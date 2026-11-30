@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,15 +11,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+} from "@crmpro/ui/dialog";
+import { Input } from "@crmpro/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import { useCreateLeadExport } from "@/features/exports/mutations";
 import { useExportUiStore } from "@/features/exports/stores/export-ui-store";
 import type { ExportFormat } from "@/features/exports/types";

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { LeadActivityEventType, Prisma } from '@crmpro/database';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { CreateLeadNoteDto } from '../dto/create-lead-note.dto';
@@ -107,6 +111,7 @@ export class LeadNotesService {
     scope: LeadScope,
   ): Promise<LeadNoteResponse> {
     const existing = await this.getNoteOrThrow(noteId, tenantId, scope);
+    this.assertCanChangeNote(existing, actorUserId, scope);
     const content = dto.content.trim();
     const previousPreview = this.buildNotePreview(existing.content);
     const newPreview = this.buildNotePreview(content);
@@ -146,6 +151,7 @@ export class LeadNotesService {
     scope: LeadScope,
   ): Promise<{ id: string }> {
     const existing = await this.getNoteOrThrow(noteId, tenantId, scope);
+    this.assertCanChangeNote(existing, actorUserId, scope);
 
     await this.prisma.$transaction(async (tx) => {
       await tx.leadNote.update({
@@ -168,11 +174,32 @@ export class LeadNotesService {
     return { id: existing.id };
   }
 
+  /**
+   * A user who only sees their own leads (an Agent by default) may edit or
+   * delete only the notes they wrote, so one agent can't rewrite another's
+   * record of a call. Team leaders and managers keep editing any note on
+   * the leads they can see.
+   */
+  private assertCanChangeNote(
+    note: { authorId: string },
+    actorUserId: string,
+    scope: LeadScope,
+  ): void {
+    if (scope.kind === 'own' && note.authorId !== actorUserId) {
+      throw new ForbiddenException('You can only change notes you wrote');
+    }
+  }
+
   private async getNoteOrThrow(
     noteId: string,
     tenantId: string,
     scope: LeadScope,
-  ): Promise<{ id: string; leadId: string; content: string }> {
+  ): Promise<{
+    id: string;
+    leadId: string;
+    content: string;
+    authorId: string;
+  }> {
     const note = await this.prisma.leadNote.findFirst({
       where: {
         id: noteId,
@@ -180,7 +207,7 @@ export class LeadNotesService {
         deletedAt: null,
         lead: leadScopeWhere(scope),
       },
-      select: { id: true, leadId: true, content: true },
+      select: { id: true, leadId: true, content: true, authorId: true },
     });
 
     if (!note) {

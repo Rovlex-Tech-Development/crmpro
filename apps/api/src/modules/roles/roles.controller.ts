@@ -24,14 +24,25 @@ export class RolesController {
   constructor(private readonly rolesService: RolesService) {}
 
   @Get()
-  @RequirePermission(PERMISSIONS.USER_READ)
+  @RequirePermission(PERMISSIONS.ROLE_READ)
   async listRoles(@CurrentUser() user: AuthenticatedUser) {
     const data = await this.rolesService.listRoles(user.tenantId);
     return { success: true, data };
   }
 
-  @Get(':id')
+  /**
+   * The same list, for the user screens: choosing a role when inviting a user
+   * or changing theirs needs the roles without the right to manage them.
+   */
+  @Get('options')
   @RequirePermission(PERMISSIONS.USER_READ)
+  async listRoleOptions(@CurrentUser() user: AuthenticatedUser) {
+    const data = await this.rolesService.listRoles(user.tenantId);
+    return { success: true, data };
+  }
+
+  @Get(':id')
+  @RequirePermission(PERMISSIONS.ROLE_READ)
   async getRole(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,

@@ -15,7 +15,7 @@ import { AppIcons } from "@/components/icons/app-icons";
 import type { PipelineAnalyticsData } from "@/features/dashboard/types";
 import { dashboardLeadLinks } from "@/features/dashboard/dashboard-links";
 import { formatDays, formatNumber } from "@/lib/format";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import { cn } from "@/lib/utils";
 import { DashboardDetailList, DashboardDetailListRow } from "./dashboard-detail-list";
 import { DashboardSectionCard } from "./dashboard-section-card";

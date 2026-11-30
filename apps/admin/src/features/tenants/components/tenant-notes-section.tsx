@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
 import { useTenantNotes } from "@/features/tenants/hooks";
 import {
   useCreateTenantNote,

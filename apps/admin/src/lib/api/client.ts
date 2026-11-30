@@ -2,6 +2,7 @@ import type { ApiResponse } from "@/types/api";
 import { useAuthStore } from "@/stores/auth-store";
 import { getQueryClient } from "@/lib/query/query-client";
 import { resolveApiBaseUrl } from "@/lib/api/resolve-api-base-url";
+import { clearSupportDrafts } from "@/lib/support-drafts";
 
 /**
  * Normalized API error thrown by the client for any non-success response.
@@ -40,6 +41,7 @@ let refreshPromise: Promise<string> | null = null;
 
 export function handleAuthFailure(): void {
   useAuthStore.getState().clearAuth();
+  clearSupportDrafts();
   getQueryClient()?.clear();
 
   if (typeof window !== "undefined") {
@@ -50,10 +52,26 @@ export function handleAuthFailure(): void {
   }
 }
 
+/** Admin-api returns auth tokens at the top level (not under `data`). */
 /**
- * Admin-api returns auth tokens at the top level (not under `data`).
- * Refresh requires the refresh token in the request body (no httpOnly cookie).
+ * Runs a refresh while holding a lock shared by every tab of this site. Tabs
+ * share the refresh cookie, and each refresh rotates it, so two tabs
+ * refreshing at once would send the same secret twice; the API rejects the
+ * second (and, after its grace window, treats it as a replay). Without Web
+ * Locks it just runs.
  */
+export function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator === "undefined" || !navigator.locks) {
+    return task();
+  }
+  return new Promise<T>((resolve, reject) => {
+    // The lock is held until the callback's promise settles: the task.
+    navigator.locks
+      .request("nomow-auth-refresh", () => task().then(resolve, reject))
+      .catch(reject);
+  });
+}
+
 async function refreshAccessToken(): Promise<string> {
   if (refreshPromise) {
     return refreshPromise;
@@ -62,15 +80,18 @@ async function refreshAccessToken(): Promise<string> {
   refreshPromise = (async () => {
     try {
       // The refresh token travels as an httpOnly cookie (credentials: "include").
-      const result = await executeAuthRequest<{ accessToken: string }>(
-        "POST",
-        "/auth/refresh",
+      const result = await withRefreshLock(() =>
+        executeAuthRequest<{ accessToken: string }>("POST", "/auth/refresh"),
       );
 
       useAuthStore.getState().setAccessToken(result.accessToken);
       return result.accessToken;
     } catch (error) {
-      handleAuthFailure();
+      // Only a refused session signs the user out. A network error or a 5xx
+      // keeps them where they are; the request fails and can be retried.
+      if (error instanceof ApiError && error.status === 401) {
+        handleAuthFailure();
+      }
       throw error;
     } finally {
       refreshPromise = null;

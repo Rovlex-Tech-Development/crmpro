@@ -3,9 +3,9 @@
 import { useWorkspaceCurrency } from "@/features/organization/hooks";
 import { useMemo, useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { AmountInput } from "@/components/ui/amount-input";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
+import { AmountInput } from "@crmpro/ui/amount-input";
 import {
   Sheet,
   SheetContent,
@@ -14,7 +14,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet";
+} from "@crmpro/ui/sheet";
 import {
   CONTACT_CHANNEL_LABELS,
   CONTACT_CHANNEL_PREFERENCES,

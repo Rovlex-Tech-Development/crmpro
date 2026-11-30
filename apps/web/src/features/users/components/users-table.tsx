@@ -2,7 +2,7 @@
 
 import { DataTable } from "@/components/data-table/data-table";
 import { useDataTable } from "@/components/data-table/use-data-table";
-import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import { UserRowContextMenu } from "@/features/users/components/user-row-actions";
 import { userColumns } from "@/features/users/table/columns";
 import type { UserListItem, UsersSortField } from "@/features/users/types";

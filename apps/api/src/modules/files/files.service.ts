@@ -8,7 +8,7 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../common/pagination';
+} from '@crmpro/nest-common';
 import { buildOrderBy, normalizeSearch, SortOrder } from '../../common/query';
 import { StorageLoggingService } from '../../common/logging/storage-logging.service';
 import { QuotaService } from '../../common/quota/quota.service';
@@ -128,10 +128,35 @@ export type ListFilesAccess = {
   leadScope: LeadScope;
 };
 
-/** Files not tied to a lead are unaffected; lead files follow lead visibility. */
+/**
+ * Import and export files hold lead data from the whole scope of whoever ran
+ * the job, and carry no leadId. Like the jobs themselves (see `jobOwnerWhere`
+ * in export-jobs and `importOwnerWhere` in import-jobs), a user without the
+ * all-leads scope only sees the ones they created.
+ */
+const JOB_FILE_CATEGORIES: FileAssetCategory[] = [
+  FileAssetCategory.IMPORT_FILE,
+  FileAssetCategory.EXPORT_FILE,
+];
+
+/**
+ * Lead files follow lead visibility, and import/export files are only visible
+ * to their creator unless the scope covers every lead. Other files are
+ * unaffected.
+ */
 function fileLeadScopeWhere(scope: LeadScope): Prisma.FileAssetWhereInput {
   if (scope.kind === 'all') return {};
-  return { OR: [{ leadId: null }, { lead: leadScopeWhere(scope) }] };
+  return {
+    AND: [
+      { OR: [{ leadId: null }, { lead: leadScopeWhere(scope) }] },
+      {
+        OR: [
+          { category: { notIn: JOB_FILE_CATEGORIES } },
+          { uploadedByUserId: scope.actorUserId },
+        ],
+      },
+    ],
+  };
 }
 
 /** Categories that are never shown in the Files gallery. */
@@ -292,6 +317,7 @@ export class FilesService {
       const signed = await this.storageService.getSignedUploadUrl({
         key: objectKey,
         contentType: dto.contentType,
+        contentLength: dto.sizeBytes,
         expiresInSeconds: UPLOAD_INTENT_TTL_SECONDS,
       });
 
@@ -680,6 +706,7 @@ export class FilesService {
     }
 
     if (actualSize > declaredSize) {
+      await this.discardRejectedObject(objectKey);
       throw new BadRequestException(
         `Uploaded file exceeds declared size (declared ${declaredSize}, uploaded ${actualSize})`,
       );
@@ -689,12 +716,26 @@ export class FilesService {
       object.contentType &&
       object.contentType.toLowerCase() !== intent.mimeType.toLowerCase()
     ) {
+      await this.discardRejectedObject(objectKey);
       throw new BadRequestException(
         `Uploaded file content type mismatch (expected ${intent.mimeType}, got ${object.contentType})`,
       );
     }
 
     return { sizeBytes: actualSize };
+  }
+
+  /**
+   * A rejected upload is removed right away rather than left for the nightly
+   * orphan sweep, so a client cannot park objects in the bucket. Best effort:
+   * the sweep still catches anything this misses.
+   */
+  private async discardRejectedObject(objectKey: string): Promise<void> {
+    try {
+      await this.storageService.deleteFile(objectKey);
+    } catch {
+      // The orphan sweep deletes it later.
+    }
   }
 
   private async getFileOrThrow(

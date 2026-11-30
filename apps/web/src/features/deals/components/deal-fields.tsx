@@ -1,9 +1,9 @@
 "use client";
 
 import { useId } from "react";
-import { Input } from "@/components/ui/input";
-import { AmountInput } from "@/components/ui/amount-input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@crmpro/ui/input";
+import { AmountInput } from "@crmpro/ui/amount-input";
+import { Label } from "@crmpro/ui/label";
 import {
   Select,
   SelectContent,
@@ -13,7 +13,7 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import type { Deal, DealDetailsInput, UpdateDealInput } from "@/features/deals/types";
 import {
   computeCommission,

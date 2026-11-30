@@ -1,8 +1,8 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
+import { Badge } from "@crmpro/ui/badge";
 import { UserRowActions } from "@/features/users/components/user-row-actions";
 import { useUserUiStore } from "@/features/users/stores/user-ui-store";
 import type { UserListItem } from "@/features/users/types";

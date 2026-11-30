@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { randomBytes } from 'crypto';
 import ms, { StringValue } from 'ms';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import type { AccessTokenPayload } from './auth.types';
 
 const REFRESH_TOKEN_SEPARATOR = '.';
@@ -71,7 +71,7 @@ export class TokenService {
     );
 
     if (duration === undefined) {
-      throw new Error('Invalid JWT_REFRESH_EXPIRATION');
+      throw new Error('Invalid REFRESH_TOKEN_EXPIRATION');
     }
 
     return new Date(Date.now() + duration);

@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserSession } from '@crmpro/database';
 import { AuthLoggingService } from '../../common/logging/auth-logging.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { TenantAccessService } from '../../common/tenant-access/tenant-access.service';
 import { UsersService, UserWithRoleAndTenant } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
@@ -13,6 +13,13 @@ import { AuthenticatedUser } from './types/jwt-payload.type';
 import { RefreshResult } from './types/refresh-result.type';
 import { SanitizedUser } from './types/sanitized-user.type';
 import { SessionListItem } from './types/session-list-item.type';
+
+/**
+ * How long after a rotation an outdated refresh secret is treated as a
+ * concurrent request (two tabs) rather than a replay. Rotation is the only
+ * write that touches a live session's updatedAt.
+ */
+const REFRESH_ROTATION_GRACE_MS = 30_000;
 
 @Injectable()
 export class AuthService {
@@ -114,10 +121,7 @@ export class AuthService {
       session.hashedRefreshToken,
     );
     if (!tokenValid) {
-      this.authLoggingService.refreshFailure({
-        reason: 'invalid_token',
-        sessionId: session.id,
-      });
+      await this.handleStaleRefreshSecret(session);
       throw new UnauthorizedException('Invalid refresh token');
     }
 
@@ -271,6 +275,38 @@ export class AuthService {
     };
   }
 
+  /**
+   * A known session presented with a secret that is not its current one.
+   * Right after a rotation that is usually a second tab that sent the same
+   * cookie a moment later, so it is only rejected. Later, it means an earlier
+   * secret was replayed: someone holds a copy of this session's token. The
+   * session is revoked, which signs out the copy and the real user alike, as
+   * the admin API does on reuse.
+   */
+  private async handleStaleRefreshSecret(session: UserSession): Promise<void> {
+    const sinceRotationMs = Date.now() - session.updatedAt.getTime();
+    if (sinceRotationMs < REFRESH_ROTATION_GRACE_MS) {
+      this.authLoggingService.refreshFailure({
+        reason: 'stale_token_after_rotation',
+        sessionId: session.id,
+      });
+      return;
+    }
+
+    await this.prisma.userSession.updateMany({
+      where: { id: session.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    this.authLoggingService.refreshFailure({
+      reason: 'refresh_token_reuse',
+      sessionId: session.id,
+    });
+    this.authLoggingService.sessionRevoked({
+      sessionId: session.id,
+      reason: 'refresh_token_reuse',
+    });
+  }
+
   private assertSessionActive(session: UserSession): void {
     if (session.revokedAt !== null) {
       this.authLoggingService.sessionRevoked({
@@ -306,8 +342,11 @@ export class AuthService {
   ): Promise<UserWithRoleAndTenant> {
     const { tenantSlug, email, password } = loginDto;
 
+    // Every failure costs one password check, so timing doesn't tell an
+    // unknown workspace or email apart from a wrong password.
     const tenant = await this.usersService.findTenantBySlug(tenantSlug);
     if (!tenant) {
+      await this.passwordService.verifyNothing(password);
       this.authLoggingService.loginFailure({
         email,
         tenantSlug,
@@ -322,6 +361,7 @@ export class AuthService {
       email,
     );
     if (!user || user.deletedAt !== null || !user.isActive) {
+      await this.passwordService.verifyNothing(password);
       this.authLoggingService.loginFailure({
         email,
         tenantSlug,

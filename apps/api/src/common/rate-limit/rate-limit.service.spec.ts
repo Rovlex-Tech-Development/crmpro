@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
-import { RATE_LIMIT_COMMAND_TIMEOUT_MS } from './rate-limit.constants';
-import { RateLimitService } from './rate-limit.service';
+import { RATE_LIMIT_COMMAND_TIMEOUT_MS } from '@crmpro/nest-common';
+import { RateLimitService } from '@crmpro/nest-common';
 
 const mockConsumeRateLimit = jest.fn();
 const mockDefineCommand = jest.fn();

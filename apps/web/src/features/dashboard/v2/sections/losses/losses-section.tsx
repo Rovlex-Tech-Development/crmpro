@@ -1,8 +1,8 @@
 "use client";
 
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@crmpro/ui/button";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { DashboardSectionCard } from "@/features/dashboard/components/dashboard-section-card";
 import { PipelineFunnel } from "@/features/dashboard/components/pipeline-funnel";
 import { getDashboardListPanelHeight } from "@/features/dashboard/utils";

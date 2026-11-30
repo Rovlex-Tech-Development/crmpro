@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import type {
   PlatformAttentionItem,
   PlatformAttentionQueue,

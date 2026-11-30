@@ -36,6 +36,8 @@ const ACTION_LABELS: Record<string, string> = {
   OWNER_UPDATED: "Updated tenant owner",
   OWNER_PASSWORD_RESET: "Reset tenant owner password",
   OWNER_SESSIONS_REVOKED: "Revoked tenant owner sessions",
+  SUPPORT_REPLY_SENT: "Replied to support conversation",
+  SUPPORT_STATUS_CHANGED: "Changed support conversation status",
 };
 
 const ENTITY_LABELS: Record<string, string> = {

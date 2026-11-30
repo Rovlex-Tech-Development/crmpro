@@ -3,7 +3,7 @@
 import { useWorkspaceCurrency } from "@/features/organization/hooks";
 import { useState } from "react";
 import { IconBrandWhatsapp, IconLoader2, IconPhone } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import type { Lead } from "@/features/leads/types";
 import {
   formatBudget,

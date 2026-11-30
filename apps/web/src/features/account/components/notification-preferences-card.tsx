@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@crmpro/ui/button";
+import { Checkbox } from "@crmpro/ui/checkbox";
 import { SettingsSection } from "@/components/crm/settings-section";
 import { useNotificationPreferences } from "@/features/account/hooks";
 import { useUpdateNotificationPreferences } from "@/features/account/mutations";

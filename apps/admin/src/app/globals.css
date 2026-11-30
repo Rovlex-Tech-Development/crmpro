@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "@crmpro/ui/motion.css";
+
+/* The shared primitives (packages/ui) use Tailwind classes too. */
+@source "../../../../packages/ui/src";
 
 @custom-variant dark (&:is(.dark *));
 

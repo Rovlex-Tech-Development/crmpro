@@ -2,14 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@crmpro/ui/card";
 import { ArchiveRoleDialog } from "@/features/roles/components/archive-role-dialog";
 import { CreateRoleDialog } from "@/features/roles/components/create-role-dialog";
 import { EditRoleDialog } from "@/features/roles/components/edit-role-dialog";

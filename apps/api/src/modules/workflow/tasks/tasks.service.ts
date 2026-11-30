@@ -19,7 +19,7 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../../common/pagination';
+} from '@crmpro/nest-common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { AuthenticatedUser } from '../../auth/types/jwt-payload.type';
 import { LeadActivityService } from '../../leads/services/lead-activity.service';
@@ -39,6 +39,7 @@ import {
 } from './dto/task.dto';
 import {
   type LeadScope,
+  isAssigneeInScope,
   leadScopeWhere,
   scopeUserIds,
 } from '../../../common/auth';
@@ -181,7 +182,7 @@ export class TasksService {
     const assigneeId = dto.assigneeId ?? lead?.assignedUserId ?? user.id;
     if (assigneeId !== user.id) {
       await this.assertCanManage(user, 'assign tasks to other people');
-      await this.assertActiveUser(user.tenantId, assigneeId);
+      await this.assertAssignable(user.tenantId, assigneeId, leadScope);
     }
 
     const task = await this.prisma.$transaction(async (tx) => {
@@ -235,7 +236,7 @@ export class TasksService {
     }
     if (dto.assigneeId && dto.assigneeId !== task.assigneeId) {
       await this.assertCanManage(user, 'reassign tasks');
-      await this.assertActiveUser(user.tenantId, dto.assigneeId);
+      await this.assertAssignable(user.tenantId, dto.assigneeId, leadScope);
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -445,10 +446,18 @@ export class TasksService {
     return lead;
   }
 
-  private async assertActiveUser(
+  /**
+   * An active user inside the actor's lead scope: a team leader gives tasks
+   * to their own team. Out of scope behaves exactly like missing.
+   */
+  private async assertAssignable(
     tenantId: string,
     userId: string,
+    leadScope: LeadScope,
   ): Promise<void> {
+    if (!isAssigneeInScope(leadScope, userId)) {
+      throw new BadRequestException('Assignee not found');
+    }
     const user = await this.prisma.user.findFirst({
       where: { id: userId, tenantId, isActive: true, deletedAt: null },
       select: { id: true },

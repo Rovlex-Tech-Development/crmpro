@@ -1,10 +1,10 @@
 # Nomow Website (`apps/website`)
 
-Last updated: 2026-11-24
+Last updated: 2026-11-30
 
 The public website at `nomow.app`. Today it is one page: a "coming soon" landing page with a
 demo request form. It is built as a real site from the start (routing, locales, metadata,
-sitemap, theme) so it can grow into the full marketing site without a rewrite.
+sitemap) so it can grow into the full marketing site without a rewrite. Light only.
 
 It is separate from the product:
 
@@ -15,7 +15,8 @@ It is separate from the product:
 | `apps/admin`   | Platform admin           | `admin.nomow.app`  |
 
 The website has no auth and no tenant data. Its only server-side code is the demo form's
-server action, which sends a lead to Nomow's own workspace (see "Demo form").
+server action, which emails demo requests to the team for now and will later send them as leads
+to Nomow's own workspace (see "Demo form").
 
 ---
 
@@ -36,13 +37,16 @@ so the image is built per environment, as for `apps/web`:
 | -------------------------------- | ----------------------------- | ----------------------------- |
 | `NEXT_PUBLIC_SITE_URL`           | `http://localhost:3003`       | `https://nomow.app`           |
 | `NEXT_PUBLIC_FIND_WORKSPACE_URL` | `http://localhost:3001/login` | empty for now: hides "Sign in" |
-| `NEXT_PUBLIC_CONTACT_EMAIL`      | `hello@nomow.app`             | to confirm (see below)        |
+| `NEXT_PUBLIC_CONTACT_EMAIL`      | `hello@mail.nomow.app`        | `hello@mail.nomow.app`        |
 | `DEMO_LEADS_URL` (server)        | empty                         | later: Nomow workspace inbound URL |
 | `DEMO_LEADS_API_KEY` (server)    | empty                         | later: API key from that workspace |
 | `DEMO_EMAIL_TO` (server)         | empty                         | the team's address (now)      |
 | `SITE_MAIL_FROM`, `SMTP_*` (server) | empty                      | Resend, as for the API        |
 
 With no delivery set, development logs demo requests instead of sending them.
+
+The contact inbox is `hello@mail.nomow.app`. The apex `nomow.app` has no MX record, so an address
+on it bounces; mail lives on the `mail.nomow.app` subdomain.
 
 `robots.txt` allows crawling only when `NEXT_PUBLIC_SITE_URL` is exactly `https://nomow.app`;
 every other build (staging, local) disallows everything.
@@ -58,27 +62,30 @@ dependency is `playwright-core` (dev), for the screenshot script.
 
 ```text
 apps/website
-├── scripts/capture-screenshots.mjs  real product screenshots from a local CRM (see below)
+├── scripts/capture-screenshots.mjs        desktop screenshots from a local CRM (see below)
+├── scripts/capture-phone-screenshots.mjs  the same pages at phone size
 └── src
     ├── app
-    │   ├── [locale]/layout.tsx          html lang/dir, fonts, init script (js flag + theme), metadata
+    │   ├── [locale]/layout.tsx          html lang/dir, fonts, init script (js flag), metadata
     │   ├── [locale]/page.tsx            home: composes the sections below
     │   ├── [locale]/opengraph-image.tsx share image: white lockup on emerald
     │   ├── [locale]/not-found.tsx       localized 404; [...rest]/page.tsx sends unknown paths to it
-    │   ├── globals.css                  brand tokens (light + .dark), utilities, motion
+    │   ├── globals.css                  Tailwind, brand tokens, base styles, reduced motion
+    │   ├── site.css                     the site's palette (`.nm` on <body>), decoration, motion
     │   └── sitemap.ts, robots.ts, icon.svg, apple-icon.png
     ├── proxy.ts                         `/` and any locale-less path → /en or /ar
-    ├── assets/product/{light,dark}/     the screenshots (committed; regenerate with `capture`)
+    ├── assets/hero/                     headline and section photos
+    ├── assets/product/light/            desktop screenshots and crops (regenerate with `capture`)
+    ├── assets/product/phone/            phone screenshots
     ├── i18n/                            config (locales, dir), dictionaries/en.ts + ar.ts
     ├── config/site.ts                   SITE_URL, FIND_WORKSPACE_URL, CONTACT_EMAIL
-    ├── lib/theme.ts                     theme modes, storage key, apply/subscribe
     ├── components/brand/logo.tsx        Logo lockup + LogoSymbol, from @crmpro/shared/brand
-    ├── components/ui/button-link.tsx    CTA links (primary / outline / inverse)
-    ├── components/site/                 header, footer, language link, theme switch, <Reveal>,
-    │                                    <ProductShot> + <BrowserFrame>
-    ├── features/home/components/        hero, problem-section, product-section (+ preview tabs),
-    │                                    feature-grid, rising-arcade
-    └── features/demo/                   actions.ts (server action), mail.ts, types.ts, components/
+    ├── components/site/                 site-header (floating capsule), site-footer, language-link
+    ├── features/home/                   copy.ts + sections-copy.ts (EN/AR), components/:
+    │                                    hero, phone-today, how-it-works, sections (problem,
+    │                                    features, audiences, FAQ), screens, faq-list, demo-cta,
+    │                                    primary-button, section-heading, live
+    └── features/demo/                   actions.ts (server action), mail.ts, types.ts, demo-form
 ```
 
 New pages go under `app/[locale]/<page>/page.tsx` with their sections in
@@ -128,165 +135,117 @@ read new Arabic copy before it ships.
 
 ## Brand and design
 
-Source of truth: `brand/nomow/kit/A` (set A, "Rising Arcade") and its guidelines PDF.
+Source of truth: `brand/nomow/kit/A` (set A, "Rising Arcade") and its guidelines PDF. Direction
+(2026-11-30): the feel of cal.com, in Nomow's own brand. Bold, confident type; the product itself
+as the hero; small pieces of real UI that move on their own clock; nothing tied to scroll
+position except two gentle CSS scroll effects.
 
 - **Logo:** `@crmpro/shared/brand` exports the outlined symbol and wordmark paths
   (`LOGO_SYMBOL`, `LOGO_WORDMARK`), `BRAND_NAME`, `BRAND_NAME_AR`, `BRAND_DOMAIN` and core
-  colours. `apps/web`, `apps/admin` and `apps/website` all draw the logo from it.
-- **Type:** Alexandria 600 for display (lower-case English headlines, tight tracking); Alan Sans
-  for text, tabular figures on.
-- **Colour:** the kit's tokens: emerald `#00845b`, slate navy `#0f172a`, paper `#f5f7f9`.
-- **Layout:** the kit's 12-column grid, max 1440px, 48px margins (16px on phones); small
-  upper-case labels with an arrow introduce sections, as in the guidelines.
+  colours. `apps/web`, `apps/admin` and `apps/website` all draw the logo from it. "This is
+  nomow." sets the wordmark itself inside the heading.
+- **Type:** Alexandria 700 for headlines (tight tracking in English, none in Arabic) and
+  Alexandria 600 for UI labels; Alan Sans for text.
+- **Colour (light only):** the whole palette, in `site.css` (`.nm` tokens): paper `#f5f7f9`,
+  white cards, navy `#0f172a` for headlines, plates and contrast cards, emerald `#00845b` for
+  actions and "done", mint `#36b987` on navy, sunset gold `#e8a85a` and its soft tint for warm
+  accents and warnings. Selected text is solid emerald with white letters.
+- **Shapes:** pill buttons and labels, cards with 24px corners, plates with 30px; sections
+  alternate the page grey and white bands (`.nm-band`) with hairline edges.
+- **Decoration (static, painted once):** a faint plan grid behind the hero and inside each card's
+  visual, a dot field behind How it works, soft emerald and gold washes (radial gradients, never
+  blur filters).
 
 ### Page
 
-0. **Header:** a floating rounded bar, 12px below the top, aligned with the content edges and
-   sticky while scrolling. On the home page it is in **overlay** mode: transparent with white
-   text (and the `onDark` logo) over the hero photo, turning into the solid white bar once the
-   photo has mostly scrolled away (70% of the screen height) or the menu opens. The link of the
-   section on screen gets an emerald underline (`aria-current="location"`). Theme switch,
-   language switch and "Book a demo" on the right; below `lg` they move into a menu panel
-   (`aria-expanded`, closes on Escape or on choosing a link).
-1. **Hero (cinematic, calm):** from references Mercury (full-screen photograph), Attio (calm
-   centred message, product below) and Stripe (flowing ribbon). A photograph fills the whole first
-   screen behind the header: modern residential towers seen from below, standing on the left and
-   balancing the ribbon on the right. A small, quiet message sits in the open sky between them
-   ("Book a demo" and "Sign in" as compact pills). A shade darkens only the sky behind the text.
-   The photo is mirrored (towers left), scaled 1.4× from its top corner (so the towers sit beside
-   the text, not behind it) and straightened: it was shot looking up, so vertical lines converge
-   on a vanishing point, and a slight `perspective` tilt toward the viewer makes them vertical,
-   like a shift lens. The tilt must be anchored at the vanishing point (about 19% across the
-   screen, where the main tower's face is already upright): anchored at the centre, it pushed
-   the towers into falling outward. Its strength follows the photo's displayed size
-   (`perspective(max(66vw, 99svh, 614px))`, 7°), so it holds at every window size; checked at
-   1000×575 up to 2000×1150. Phones see a different tower: 22°, anchored at the left edge.
-   - **Ribbon** (`hero-ribbon.tsx`): Stripe's silk ribbon, in the brand's colours, as a WebGL
-     fragment shader. Four soft, translucent bands (deep emerald, mint, sunset gold, a bright
-     highlight thread) sweep in from the top and curve out through the right edge, each with
-     feathered edges, colour across its width, fine fibres along its length and a sheen. It moves
-     only during its entrance, then holds still (see the performance budget). Pushed further right
-     on phones. This is the one place the site uses glow and
-     gradients, at the product owner's request. (Two earlier versions, a CSS-masked glass band
-     with stripes and a canvas-drawn twisting band, looked flat or geometric and were replaced.)
-     Headless Chrome needs `--use-angle=swiftshader --enable-unsafe-swiftshader` to render it in
-     screenshots; real browsers use the GPU.
-   - **Hero scroll** (`ScrollProgress` `pass`, `components/site/scroll-progress.tsx`): the photo
-     dollies in (scale +20%) and dusk falls over it, the silk drifts up and away, the message
-     blurs out upward; the photo's lower edge fades into the page.
-   - **Entrance** (on load): the photo settles from a close, dim frame into its light (2.6s);
-     the header drifts down (0.3s); the label, both headline lines, the sentence and the buttons
-     rise one after another from a soft blur (0.5s → 1.2s, `hero-in` with `--in` delays); the silk
-     unfurls down from the top band by band, growing to full width, then one soft light glides
-     down it (shader `uIntro`); the dashboard rises last (1.25s). All CSS keyframes in
-     `globals.css` plus the shader; reduced motion shows the end state.
-   - **Product scene** (`ScrollProgress` `track` + `product-tour.tsx`): the coded dashboard starts
-     just under the buttons (the towers' lower floors show beside it), then pins below the header,
-     vertically centred in the space under it (`--dw`/`--dh` compute its size in CSS; on phones
-     the caption's height is included), up to 1480px wide. Scene height 260svh (200svh on
-     phones). Timeline of the scene's `--p`: 0 → 0.28 it tilts from 30° to flat, grows from 84% to
-     100% and assembles; then a **guided tour** of four steps (0.15 each): what needs you first,
-     nudge in one click (nudges and toast run here), deals that stopped moving, money against
-     target; from 0.92 the whole dashboard again. **Everything is continuous, never stepped**:
-     each frame ProductTour eases its own position toward the scroll (light inertia, so a jumpy
-     wheel still glides) and writes CSS variables on the scene: `--tour` (how much to dim the
-     rest), `--f0…--f3` (each step's focus, a plateau that cross-fades with its neighbours, so
-     something is always in focus), and `--zx/--zy/--zs` (the zoom, which holds on each step and
-     pans to the next with a slight pull-back, like a camera). The dashboard's zoom, dimming and
-     emerald ring and the captions' cross-fade all read those variables. No `will-change` on the
-     zoom, so text re-renders crisply at each scale.
-   - **Scene background** (`SceneBackground` in `hero.tsx`): the brand's 12-column grid and a dot
-     pattern, both faint and masked to the centre, a soft emerald glow that follows the zoom point
-     and a slowly breathing gold glow; fades in only once the scene is under way.
-   - **Coded dashboard** (`dashboard-mock.tsx`): a faithful HTML replica of the CRM's manager
-     dashboard with the seed's sample data, laid out at 1260×760 and scaled to fit; follows the
-     site's light/dark theme, stays in English (the app is). Keep it in step with the real
-     dashboard when that changes.
-   - Reduced motion: no parallax or dolly, the silk drawn once and still, the product flat and
-     assembled, no tour, numbers shown final, no nudges.
-   - Photo: Zoshua Colah on Unsplash (unsplash.com/photos/F-sU9hFWBV8, residential towers in Hong
-     Kong, not recognisable as such), Unsplash License (free for commercial use, no attribution
-     required). Stored at `src/assets/hero/residential-towers.jpg`, 4800×3200 (2.3 MB, the master
-     only), served through `next/image` as AVIF (WebP fallback) at each screen's size, quality 70.
-     Keep the master at least 4000px wide: the hero is the full width of the screen and scaled
-     1.4×, so a 2× laptop screen needs about 3840px.
-   - Photos tried before it: Cairo with the pyramids (saved at 2400px, pixelated on Retina; other
-     pyramid photos looked soft or postcard-like), and hot-air balloons over Luxor at sunrise (Joe
-     deSousa, unsplash.com/photos/v4HHLOyNK0k), which the product owner liked and kept as the
-     alternative; it works with a plain top-anchored crop (`origin-top scale-[1.05]`, 1.3 on
-     phones). Free Unsplash photos of Egyptian towers are scarce and mostly hazy or busy.
-   - Tried and rejected on the way (so they are not retried): a split hero with the dashboard
-     beside the text, stepped emerald arches (as shapes and as windows), a navy panel with
-     floating cards, a centred tilted screenshot, a collage of crops, and a filmstrip.
-2. **Why Nomow:** scattered follow-ups (sheet, group chat, notebook, missed call) beside the real
-   "Up next" card.
-3. **Product:** "This is nomow." with the real wordmark in the headline (`{brand}` in the
-   dictionary, rendered by `Wordmark`), then tabs over full real screens (Today, Dashboard, Leads, Deals, Targets) in a
-   browser frame on a workspace host.
-4. **Features:** three rows, each a short text beside a real crop (Needs attention, My
-   performance, lead quick views), alternating sides; then three short points (projects,
-   marketing spend, roles and audit). Text and image sit side by side, centred, so neither
-   stretches to the other's height.
-5. **Demo:** navy band with the form and the **rising arcade** (twelve arches, each a step up).
+0. **Header** (`components/site/site-header.tsx`): a floating capsule, 12px below the top. At
+   the top of the page it is transparent over the hero; a white pill with a soft shadow fades in
+   over the first 96px of scroll (CSS scroll timeline). Links sit in a segmented group (How it
+   works, Features, Screens, FAQ, the language switch); "Sign in" and a navy "Book a demo" pill
+   with an emerald arrow on the right. Phones get a menu panel (`<details>`, works without
+   JavaScript). A skip link comes first for keyboard users.
+1. **Hero** (`hero.tsx`): a centred headline with two pieces set in the text: a photo chip (a
+   modern house among palms) and a live call chip ("Calling" → "Done"). The lede, the primary
+   button and "See how it works". Below, the product on a navy plate over the towers photo:
+   larger screens see the real Today page in a browser window, phones see the agent's Today page
+   on a phone (`phone-today.tsx`, coded to match the app, so it is sharp and reads in Arabic). A
+   new lead arrives ("New lead · Facebook ad") and gets an owner ("Assigned to Nour"), on a loop.
+   The plate grows from 95% to full size as it scrolls into view. Phones never download the
+   desktop screenshot (`<picture>` with a 1px placeholder below 640px).
+2. **The problem** (white band): scraps (a sheet, a group chat, a notebook, a missed call)
+   tilted and drifting, against the real "Up next" card.
+3. **How it works** (`how-it-works.tsx`): four cards, each a small live piece of the product:
+   the lead flow (ad → owner → next step, joined by drawing lines), nudges going out one by one,
+   money against target (navy, bars fill once), the same card in Arabic and English (gold).
+4. **Features** (white band): six cards, three real screen crops (needs attention, an agent's
+   numbers, what's slipping) and three coded (marketing spend, projects, roles and audit log).
+5. **Screens** (`screens.tsx`): "This is nomow." with tabs (Today, Dashboard, Leads, Deals,
+   Targets). Larger screens: the real screen in a browser window on a light plate; phones: the
+   phone screenshot in a phone frame. Only the chosen screen is in the page.
+6. **For agents and managers** (white band): the phone (agents) and the dashboard in a light
+   bezel (managers), each with three points.
+7. **FAQ** (`faq-list.tsx`): an accordion, one answer open at a time; the answer's height eases
+   open (grid rows 0fr → 1fr) while its text fades in.
+8. **Book a demo** (`demo-cta.tsx`, `#demo`): a navy panel with the pitch and three points, and
+   the real demo request form in a white card, with two product cards drifting at its corners.
+   Every "Book a demo" leads here.
+9. **Footer** (`site-footer.tsx`): the logo and one line, the language switch and the contact
+   address, two link columns, the copyright, and the wordmark set very large along the bottom.
 
 ### Motion
 
-Each element animates once, on load or when scrolled into view (`<Reveal>`). The loops are the
-"Coming soon" dot, the slow drift of the scattered notes and the dashboard replica's nudges (the
-hero ribbon animates only during its entrance). The hero-to-product transition is tied to scroll
-position (`ScrollProgress`), not to time. Everything is off under
-`prefers-reduced-motion`, and content is visible without JavaScript (the `js` class on `<html>`
-is what lets reveal styles hide it first). Glass and gradients appear only in the hero ribbon.
+- **On their own clock, only while on screen:** the call chip, the hero's new-lead loop, the
+  bento loops, the drifting cards and the button's shine. `<Live>` sets `data-live` while its
+  block is in view and `site.css` pauses every `.nm-anim` otherwise.
+- **Tied to scroll, in CSS only:** the header's pill fading in, the hero plate's scale, and
+  sections rising in (`.nm-reveal`). These are scroll-driven animations
+  (`animation-timeline: scroll()/view()`), run by the browser off the main thread; where
+  unsupported, nothing moves and everything is shown.
+- **Hover (pointer devices only):** cards lift; each bento visual reacts (the flow's steps rise
+  and the joins turn gold, a nudge row offers its action, a target row shows its share, the
+  language card flips); the primary button's label rolls and its arrow slides through.
+- Only `opacity` and `transform` animate. Resting styles are the readable end state, so
+  `prefers-reduced-motion` (all animation off) and visitors without JavaScript see a complete
+  page.
 
 ### Performance budget
 
-The hero is the heaviest part of the page; these rules keep it light (measured 2026-11-25,
-1440×900 at 2×, idle, renderer main thread per second of wall time):
+The previous home page lagged on phones and mid-range laptops: its hero blurred its headline with
+scroll, its pinned product tour restyled a 660-element dashboard on every frame and animated
+filters and shadows. The rules that keep this one light:
 
-| State | Before | After |
-| --- | --- | --- |
-| Hero, idle | ribbon canvas 2160×1350 every frame | 0 rAF/s (518×540 at 30fps during the 4.2s entrance only) |
-| Tour step, idle | 51 ms/s, style 20 ms/s, 15 rAF/s | 24 ms/s (the nudge animation), style 3.6 ms/s, 0 rAF/s |
-| Past the scene | 57 ms/s, 55 rAF/s | 4 ms/s, 0 rAF/s |
-
-- **Ribbon:** the canvas covers only the right 60% of the hero (where the silk is) and renders at
-  60% of CSS resolution whatever the screen density. It animates only during its entrance (30fps,
-  paused off screen, once the hero has mostly scrolled away, or in a hidden tab), then draws its
-  final frame and stops: no work at all while idle, redrawn only on resize. (A 3D model would
-  not be cheaper: it still needs a WebGL scene, plus a model download.)
-- **Hero photo:** AVIF first, WebP fallback (`images.formats` in `next.config.ts`), quality 70,
-  `priority`, with a blurred placeholder. `sizes` follows the 1.4× scale, and `deviceSizes` adds
-  2560 and 3200 so wide screens are not pushed straight to 3840. Measured transfer: 182 KB at
-  1440×900, 374 KB at 1440×900 on a 2× screen, 310 KB at 2000px, 85 KB on a phone (the towers'
-  facades are detailed; the balloons photo was about half that).
-- **No blur filters on anything that moves:** the scene's glows are radial gradients moved with
-  `transform`; the captions and buttons over animated content have no `backdrop-filter`.
-- **Loops sleep:** the tour's smoothing loop runs only while its eased position is moving and
-  writes nothing when nothing changed; it wakes on scroll and resize. ScrollProgress works only on
-  scroll. The nudge timer runs only while its step is in focus.
-- **Static shadows:** no shadows whose size depends on a per-frame variable.
-- **Layering:** the scene background is an absolute layer spanning exactly the scene, with a
-  sticky screen-sized child, so it can never paint past the scene (a negative-margin sticky
-  version overlapped the next section).
-- To re-measure: CDP `Performance.getMetrics` over 5s idle windows (TaskDuration,
-  RecalcStyleDuration) and a `requestAnimationFrame` counter; headless Chrome needs
-  `--use-angle=swiftshader --enable-unsafe-swiftshader` for WebGL.
+- **Nothing heavy is tied to scroll.** The only scroll-linked effects are CSS scroll timelines on
+  three elements (transform and opacity). No JavaScript runs per scroll frame.
+- **Only opacity and transform move**, never blur, `filter`, shadows or layout. No
+  `backdrop-filter` anywhere (the header is solid white).
+- **Loops pause off screen** (`<Live>`), and each is a few small elements.
+- **Images:** AVIF/WebP through `next/image`; phones never download desktop screenshots, and the
+  screens section loads only the chosen screen. Decoration is CSS gradients, painted once.
+- **No WebGL, no Lottie, no video.**
+- Measured 2026-11-30 (production build, Chrome trace of a scripted scroll through the whole page
+  in 5s, 390×844 at 2× and 1440×900 at 2×): see the numbers in the commit "replace the home page"
+  and re-measure with the same method after big changes: a Chrome trace (`devtools.timeline`)
+  summing `UpdateLayoutTree` (with `elementCount`), `Paint` and `RasterTask`, plus a
+  `requestAnimationFrame` frame-time histogram.
 
 ### Theme
 
-Light, dark, or "match my device" (default). The switch is in the header (tablet and up) and the
-footer. The choice is saved in `localStorage` (`nomow-theme`) and applied by the init script in
-the layout before paint, so there is no flash. Colours come from CSS variables on `:root` and
-`:root.dark` in `globals.css`; Tailwind's `dark:` variant follows the same `.dark` class.
-Screenshots come in light and dark captures and follow the theme.
+Light only. The layout's init script only marks that JavaScript runs; there is no theme switch
+and no dark tokens. The `dark:` variant is kept bound to a `.dark` class that is never set, so any
+leftover `dark:` class stays inert.
 
 ---
 
 ## Product screenshots
 
 All product images are real screenshots of `apps/web`, captured from the seeded demo workspace
-(`prime-estates`) in both themes at 2× (1440×900 viewport), saved as JPEG in
-`src/assets/product/{light,dark}/` and served through `next/image`.
+(`prime-estates`), light theme:
+
+- **Desktop** (`scripts/capture-screenshots.mjs`): 1440×900 at 2×, in
+  `src/assets/product/light/` (full pages and exact crops).
+- **Phone** (`scripts/capture-phone-screenshots.mjs`): 390×844 at 3×, in
+  `src/assets/product/phone/` (Today, Dashboard, Leads, Deals, Targets). The app has no Arabic
+  interface yet, so there are no Arabic shots.
 
 To refresh them after UI changes:
 
@@ -294,21 +253,19 @@ To refresh them after UI changes:
 pnpm docker:up && pnpm db:seed          # once
 pnpm dev:api                            # and, in another terminal:
 pnpm dev:web                            # http://prime-estates.localhost:3001
-pnpm --filter website capture           # THEMES=dark USERS=agent to redo part of the set
+pnpm --filter website capture           # USERS=agent to redo part of the set
 ```
 
-- The script signs in as the seeded **manager** and **agent**, never the owner, and renames the
+- The scripts sign in as the seeded **manager** and **agent**, never the owner, and rename the
   seed's owner ("Seif Admin" → "Sherif Adel") on screen before capturing, so no real person's name
-  is published.
-- It needs an installed Chrome (`CHROME_PATH` to override). Sign-in is rate limited per IP and
+  is published. The phone script stops if the real name is still on the page.
+- They need an installed Chrome (`CHROME_PATH` to override). Sign-in is rate limited per IP and
   email; if a run times out at sign-in, wait for the window to pass (locally you can delete the
   `rate-limit:default:login:*` keys in Redis).
-- The list of shots and crops is `SHOTS` at the top of the script; `ProductShot` in
-  `components/site/product-shot.tsx` maps names to files.
 - Crops are exact: the element matching a CSS `selector` (preferred) or the box around a text
-  `anchor`, with no padding, so no app chrome (sidebar strip, frame edge) leaks in. The website
-  frames them itself.
-- The seed's project names include real developers' projects (for example Palm Hills, Madinaty).
+  `anchor`, with no padding, so no app chrome leaks in. The website frames them itself.
+- Capture "Today" during the working day: early in the morning its counters are all zero.
+- The seed's project names include real developers' projects (for example Madinaty, Eastown).
   They are visible in the Leads and Deals screenshots; decide before launch whether to keep them or
   change the seed's project names.
 
@@ -378,7 +335,7 @@ the same compose project, deploy job and secrets file, not a project of its own.
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | `https://nomow.app` |
 | `NEXT_PUBLIC_FIND_WORKSPACE_URL` | empty (hides "Sign in") until production serves "find my workspace" |
-| `NEXT_PUBLIC_CONTACT_EMAIL` | `hello@nomow.app` (default) |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | `hello@mail.nomow.app` (default) |
 
 ### When production arrives
 
@@ -394,8 +351,6 @@ which the `-staging` route already reaches) or nothing.
   the apex routed to `apps/web`, or the website calling `POST /public/workspaces/find` itself);
   the site only needs the final URL in `NEXT_PUBLIC_FIND_WORKSPACE_URL`.
 - **Nomow's own workspace** for demo leads, on a plan with API access.
-- **Contact inbox.** `hello@nomow.app` is shown in the footer but no inbox exists yet
-  (`mail.nomow.app` is a sending domain only).
 - **Seed project names** in screenshots (see "Product screenshots").
 
 ---

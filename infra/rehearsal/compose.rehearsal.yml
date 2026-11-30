@@ -4,8 +4,10 @@ services:
   caddy:
     ports: ["127.0.0.1:8080:80"]
   mailpit:
-    image: axllent/mailpit:v1.33
+    image: axllent/mailpit:v1.33@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
     restart: unless-stopped
+    # On the apps' network, so the API and the website reach it as they reach Resend.
+    networks: [edge]
     ports: ["127.0.0.1:18025:8025"]
   api:
     depends_on:

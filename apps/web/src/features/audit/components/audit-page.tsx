@@ -2,14 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@crmpro/ui/card";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { AuditDetailDrawer } from "@/features/audit/components/audit-detail-drawer";
 import { AuditEmptyState } from "@/features/audit/components/audit-empty-state";

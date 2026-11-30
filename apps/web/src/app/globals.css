@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "@crmpro/ui/motion.css";
+
+/* The shared primitives (packages/ui) use Tailwind classes too. */
+@source "../../../../packages/ui/src";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -288,47 +292,9 @@ html.theme-transition *::after {
   transition-timing-function: var(--ease-spring);
 }
 
-/*
- * Motion system — calm, short, no bounce (same tokens as pinroom).
- *   fast 120ms   hover / press / colour changes
- *   base 200ms   menus, selects, popovers
- *   slow 280ms   dialogs, sheets, sliding highlights
- *   gentle 360ms folding things (sidebar, folder tree)
- * Enter with ease-enter, leave with ease-exit, fold/settle with ease-smooth.
- */
-:root {
-  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --ease-smooth: cubic-bezier(0.32, 0.72, 0, 1);
-  /* Legacy names still used by a few components. */
-  --ease-spring: var(--ease-enter);
-  --duration-fast: 120ms;
-  --duration-medium: 200ms;
-  --duration-large: 280ms;
-}
-
 @theme inline {
-  --ease-enter: var(--ease-enter);
-  --ease-exit: var(--ease-exit);
-  --ease-smooth: var(--ease-smooth);
   /* A panel arriving from where you came: set --slide to the distance and side. */
   --animate-slide-in: slide-in 300ms var(--ease-smooth);
-}
-
-@utility duration-fast {
-  transition-duration: 120ms;
-}
-
-@utility duration-base {
-  transition-duration: 200ms;
-}
-
-@utility duration-slow {
-  transition-duration: 280ms;
-}
-
-@utility duration-gentle {
-  transition-duration: 360ms;
 }
 
 @keyframes slide-in {

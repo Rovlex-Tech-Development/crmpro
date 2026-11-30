@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,15 +9,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+} from "@crmpro/ui/dialog";
+import { Label } from "@crmpro/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import { useRoles, useUser, useUsers } from "@/features/users/hooks";
 import { useUpdateUserRole } from "@/features/users/mutations";
 import { useUserUiStore } from "@/features/users/stores/user-ui-store";

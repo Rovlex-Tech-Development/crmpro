@@ -1,8 +1,9 @@
-# CRMPro — Project Context
+# Nomow — Project Context
 
 # Purpose
 
-This document gives AI coding agents rapid context about CRMPro.
+This document gives AI coding agents rapid context about Nomow (`nomow.app`). The repo and
+package names still say `crmpro`; prose and UI say Nomow.
 
 Read this file first before making architectural or implementation decisions.
 
@@ -20,11 +21,15 @@ For detailed implementation rules, also read:
 - `/docs/architecture/*`
 - `/docs/product/*`
 
+Docs here have been wrong before. When a doc and the code disagree, check which is right and fix
+the other.
+
 ---
 
-# What is CRMPro?
+# What is Nomow?
 
-CRMPro is a multi-tenant SaaS CRM platform built specifically for real estate marketing agencies in the MENA region.
+Nomow is a multi-tenant real-estate sales CRM for Egyptian brokerages (agencies that sell
+developers' projects).
 
 The product helps agencies manage:
 
@@ -36,7 +41,7 @@ The product helps agencies manage:
 - accountability
 - reporting
 
-CRMPro aims to replace fragmented workflows based on:
+Nomow aims to replace fragmented workflows based on:
 
 - spreadsheets
 - WhatsApp groups
@@ -59,7 +64,7 @@ Property
 → Availability
 → Price
 
-CRMPro intentionally avoids this for MVP.
+Nomow intentionally avoids this for MVP.
 
 Why?
 
@@ -78,7 +83,7 @@ Agencies usually care more about:
 - follow-up process
 - conversion pipeline
 
-Therefore CRMPro is built around **projects**, not unit inventory.
+Therefore Nomow is built around **projects**, not unit inventory.
 
 This distinction is critical.
 
@@ -86,7 +91,7 @@ This distinction is critical.
 
 # Core Product Philosophy
 
-CRMPro prioritizes operational clarity over feature bloat.
+Nomow prioritizes operational clarity over feature bloat.
 
 Important values:
 
@@ -124,7 +129,7 @@ This is the main product.
 
 ## Platform Admin Dashboard
 
-Used internally by CRMPro operators.
+Used internally by Nomow operators.
 
 Actors:
 
@@ -141,21 +146,28 @@ This manages:
 
 # Architecture Summary
 
-CRMPro is a monorepo.
+Nomow is a pnpm + Turborepo monorepo.
 
 Structure:
 
 ```text id="monorepo"
 /apps
-  /web        tenant CRM (Next.js)
-  /admin      platform admin (Next.js)
-  /api        CRM API (NestJS)
-  /admin-api  platform admin API (NestJS)
-  /website    public website at nomow.app (Next.js)
+  /web          tenant CRM (Next.js), port 3001
+  /admin        platform admin (Next.js), port 3002
+  /website      public website at nomow.app (Next.js), port 3003
+  /api          tenant API (NestJS), port 3000
+  /admin-api    platform admin API (NestJS), port 3100
 
 /packages
-  /shared     shared constants, permissions, brand (logo paths)
-  /database   Prisma schema, migrations, seed
+  /shared       @crmpro/shared: permissions, bootstrap defaults, error contract, brand, workspace URLs
+  /database     @crmpro/database: Prisma schema, migrations, seed, client
+  /nest-common  @crmpro/nest-common: backend code shared by api and admin-api (password service,
+                pagination, list responses, rate-limit service, Redis socket adapter,
+                validation pipe options)
+  /ui           @crmpro/ui: UI primitives shared by web and admin, built on Base UI
+
+/infra          server deploy: Compose, Caddyfile, deploy.sh (docs/infrastructure/)
+/docker         local Postgres, Redis, Adminer, Mailpit
 ```
 
 ---
@@ -164,19 +176,22 @@ Structure:
 
 Tenant-facing frontend.
 
+Served on each workspace's own host (`<slug>.nomow.app`); the apex host shows "find my
+workspace". Routes and their permissions: `/docs/web/routes.md`.
+
 Responsibilities:
 
-- dashboards
-- lead management
-- projects
-- settings
+- Today (the agent's daily plan), dashboard, My performance
+- leads, deals, targets, marketing spend
+- projects, developers, files, imports, exports
+- settings, account, notifications, support chat
 
 Tech:
 
-- Next.js
-- React
-- Tailwind
-- shadcn/ui
+- Next.js 16 (App Router), React 19
+- Tailwind 4
+- shadcn/ui patterns on Base UI (`packages/ui`)
+- TanStack Query and Table, Zustand
 
 ---
 
@@ -186,16 +201,14 @@ Internal platform dashboard.
 
 Responsibilities:
 
-- tenant management
-- support tooling
-- platform analytics
+- tenant provisioning and management
+- plans and contracts
+- platform admins, audit logs
+- support conversations, system health, failed imports
 
-Tech:
+Routes and permissions: `/docs/admin/routes.md`.
 
-- Next.js
-- React
-- Tailwind
-- shadcn/ui
+Tech: same as the CRM app.
 
 ---
 
@@ -208,7 +221,9 @@ website.
 Responsibilities:
 
 - marketing pages, in `/en` and `/ar`
-- demo requests, sent as leads to Nomow's own workspace through the inbound leads API
+- demo requests: emailed to the team for now (`DEMO_EMAIL_TO`, over SMTP); later sent as leads
+  to Nomow's own workspace through the inbound leads API, once production has that workspace
+  (`apps/website/src/features/demo/actions.ts`)
 
 It has no auth, no tenant data and no business logic. See `/docs/website/README.md`.
 
@@ -216,16 +231,28 @@ It has no auth, no tenant data and no business logic. See `/docs/website/README.
 
 ## API
 
-Central backend.
+Central backend (`apps/api`).
 
 This is the source of truth for business logic.
 
 Tech:
 
-- NestJS
-- Prisma
+- NestJS 11
+- Prisma 7 (with `@prisma/adapter-pg`)
 - PostgreSQL
-- Redis
+- Redis (Valkey on servers): BullMQ queues, caches, rate limits, Socket.IO fan-out
+- S3-compatible storage (Cloudflare R2 on servers), presigned uploads and downloads
+
+The BullMQ workers (import, export, cleanup, notifications) and the scheduler run inside the API
+process. There is no separate worker deployable.
+
+---
+
+## Admin API
+
+Platform control plane (`apps/admin-api`). Its own auth, sessions, RBAC and audit tables; it
+never reuses tenant users or permissions. It writes to the shared database directly and calls
+the tenant API only to read monitoring data. See `/docs/admin-api/project-context.md`.
 
 ---
 
@@ -256,7 +283,7 @@ Never move critical business logic to frontend.
 
 ## Multi-Tenancy is Core
 
-CRMPro is multi-tenant from day one.
+Nomow is multi-tenant from day one.
 
 Each tenant is an agency.
 
@@ -302,25 +329,26 @@ role name checks
 
 # MVP Scope
 
-Current MVP includes:
+Built today (`apps/api/src/modules`):
 
-- authentication
-- tenants
-- users
-- roles & permissions
-- projects
-- leads
-- lead notes & timeline
-- pipelines
-- files (signed upload)
-- import / export jobs
-- analytics dashboard
-- notification center
-- workflow automation
-- task management & calendar
-- settings
+- authentication, account recovery, invitations, my account
+- tenants (provisioned from the admin app; no public signup)
+- users, roles & permissions, teams (team leaders and lead visibility scope)
+- leads: pipelines and stages, notes, timeline, interactions, bulk actions, merge, saved views
+- custom fields on leads
+- workflow: tasks, the Today plan, stage rules, lost reasons
+- deals (reservations and contracts on won leads)
+- monthly targets
+- marketing spend per lead source (cost per lead, visit and deal)
+- developers, projects, project updates (news and files per project)
+- files (signed upload, folders, lead attachments)
+- import / export jobs (lead CSV)
+- analytics dashboard (v2) and My performance (daily stats, achievements)
+- notification center and preferences (in-app and email)
+- API keys and the inbound leads API (`/docs/api/inbound-leads.md`)
+- organization settings, plan & usage (display only; no payments)
+- support chat with the Nomow team
 - audit logs
-- billing overview (display only)
 - monitoring (health, jobs, metrics)
 
 ---
@@ -338,7 +366,7 @@ Excluded from MVP:
 - Google Ads integration
 - payment gateway billing
 - mobile applications
-- recurring tasks, task dependencies, kanban/gantt views
+- recurring tasks, task dependencies, gantt views
 
 These are future modules.
 
@@ -410,7 +438,7 @@ Simple and maintainable beats clever.
 
 # AI Behavior Expectations
 
-When working on CRMPro:
+When working on Nomow:
 
 1. Read existing code before changing patterns
 2. Follow documentation before making assumptions
@@ -423,6 +451,53 @@ If requirements are ambiguous:
 Do not invent business requirements.
 
 Ask or keep implementation extensible.
+
+---
+
+# Implementation Facts
+
+Things that are easy to get wrong. Check the code if in doubt.
+
+## Runtime
+
+- Both Next apps proxy `/api/*` to their API (`API_PROXY_TARGET`), so browser calls are
+  same-origin. There are no Next route handlers or middleware.
+- Socket.IO carries only "something changed" signals; clients refetch over HTTP. Socket
+  handshakes check the session, user and tenant like HTTP requests do.
+- On servers, the project Caddy routes by host: workspace hosts and the apex to web + api, the
+  admin host to admin + admin-api, the website host to the website
+  (`infra/compose/Caddyfile`, `/docs/infrastructure/deployment-plan.md`).
+
+## Auth and tenant isolation
+
+- Access tokens are short-lived JWTs. Refresh tokens are opaque, stored hashed in a session row,
+  rotated on every refresh, and sent as an httpOnly cookie on both planes. The tenant refresh
+  cookie is host-only, so it never reaches another workspace.
+- Permissions are not in the JWT. They are loaded from the database on each request.
+- Tenant isolation is by convention: every service takes `tenantId` from the authenticated user
+  and puts it in every query. There is no row-level security and no automatic Prisma tenant
+  filter, so a missed `tenantId` is a cross-tenant leak.
+- A route without `@RequirePermission` (or `@RequirePlanFeature`) is open to any signed-in user.
+  Leaving the decorator off is a security decision.
+
+## Database
+
+- One PostgreSQL database and one Prisma schema (`packages/database/prisma/schema.prisma`) for
+  both APIs.
+- Some unique rules are partial indexes that exist only in migration SQL. **Never run
+  `prisma db push`.** See `/docs/database/conventions.md`.
+- Every `pnpm db:*` command reads `DATABASE_URL` from `apps/api/.env`.
+- The seed replaces demo CRM data and uses public default passwords unless `SEED_*` variables
+  are set (it refuses to run in production without them). Never run `db:seed` or `db:reset`
+  against a database you care about.
+- Redis/Valkey holds BullMQ queue state. Don't flush it as if it were only a cache.
+
+## Build
+
+- `@crmpro/*` packages resolve from their `dist`, so they must be built first (Turbo does this
+  for `dev` and `build`).
+- `apps/*/src/common/prisma/prisma-adapter.factory.ts` serializes queries inside a transaction
+  on purpose (a Prisma/pg compatibility workaround). Don't simplify it.
 
 ---
 

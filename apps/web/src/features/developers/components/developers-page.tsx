@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@crmpro/ui/card";
 import { CreateDeveloperDialog } from "@/features/developers/components/create-developer-dialog";
 import { DeleteDeveloperDialog } from "@/features/developers/components/delete-developer-dialog";
 import { DevelopersEmptyState } from "@/features/developers/components/developers-empty-state";

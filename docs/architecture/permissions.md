@@ -1,8 +1,8 @@
-# CRMPro — Permissions & Authorization Architecture
+# Nomow — Permissions & Authorization Architecture
 
 # Overview
 
-CRMPro uses Role-Based Access Control (RBAC) for authorization.
+Nomow uses Role-Based Access Control (RBAC) for authorization.
 
 Authorization determines:
 
@@ -73,7 +73,7 @@ Example agency B:
 
 Hardcoded roles are too restrictive.
 
-CRMPro allows tenants to create custom roles.
+Nomow allows tenants to create custom roles.
 
 Roles are tenant-scoped.
 
@@ -91,7 +91,7 @@ Examples:
 lead.read
 lead.create
 lead.update
-lead.delete
+lead.assign
 project.read
 project.create
 settings.manage
@@ -119,71 +119,68 @@ Pattern:
 <module>.<action>
 ```
 
-Examples:
+Keys with more than one word use a hyphen: `lead-note.create`, `import-job.read`,
+`lead.read-all`.
 
 ---
 
-## Leads
+# Permission Keys
 
-```text id="leadperms"
-lead.read
-lead.create
-lead.update
-lead.delete
-lead.assign
-lead.import
-lead.export
-```
+The source of truth is `PERMISSIONS` and `ADMIN_PERMISSIONS` in
+`packages/shared/src/auth/permissions.ts`. Use the constants (`PERMISSIONS.LEAD_READ`), never
+string literals, in backend code.
 
----
+## Tenant permissions (`PERMISSIONS`)
 
-## Projects
+| Group | Keys |
+| --- | --- |
+| Leads | `lead.create`, `lead.read`, `lead.update`, `lead.assign`, `lead.merge`, `lead.read-team`, `lead.read-all` |
+| Deals | `deal.read`, `deal.write`, `deal.cancel` |
+| Targets & spend | `target.read`, `target.manage`, `spend.manage` |
+| Teams | `team.read`, `team.manage` |
+| Lead notes | `lead-note.create`, `lead-note.read`, `lead-note.update`, `lead-note.delete` |
+| Lead sources | `lead-source.create`, `lead-source.read`, `lead-source.update`, `lead-source.delete` |
+| Developers | `developer.create`, `developer.read`, `developer.update`, `developer.delete` |
+| Projects | `project.create`, `project.read`, `project.update`, `project.delete` |
+| Pipelines | `pipeline.create`, `pipeline.read`, `pipeline.update`, `pipeline.delete` |
+| Users | `user.create`, `user.read`, `user.update`, `user.manage` |
+| Roles | `role.read`, `role.manage` |
+| Files | `file.upload`, `file.read`, `file.delete`, `file.manage` |
+| Imports | `import-job.create`, `import-job.read` |
+| Exports | `export-job.create`, `export-job.read` |
+| Analytics | `analytics.read` |
+| Notifications | `notification.read`, `notification.update`, `notification.delete` |
+| Support | `support.read`, `support.create`, `support.update` |
+| Audit | `audit.read` |
+| Organization | `billing.manage`, `settings.read`, `settings.manage` |
 
-```text id="projectperms"
-project.read
-project.create
-project.update
-project.delete
-```
+**Removed keys.** `lead.delete`, `user.delete`, `role.create`, `role.update`, `role.delete` and
+`tenant.manage` were never enforced by any endpoint. They were removed; migration
+`20261129100000_remove_unused_permissions` dropped them from existing roles.
 
----
+Notes on specific keys:
 
-## Users
+- `lead.read-team` and `lead.read-all` are data scopes, not actions. Without either, a user sees
+  their own leads plus unassigned ones. `lead.read-team` adds the leads of their team(s);
+  `lead.read-all` shows every lead in the organization.
+- Roles: reads need `role.read`; every write (create, update, change permissions, archive) needs
+  `role.manage`.
+- Imports and exports are `import-job.create` / `export-job.create`. There is no `lead.import` or
+  `lead.export`.
+- `billing.manage` shows price and payment terms on the plan page. There is no `billing.read`.
 
-```text id="userperms"
-user.read
-user.create
-user.update
-user.delete
-```
+## Platform admin permissions (`ADMIN_PERMISSIONS`)
 
----
+| Group | Keys |
+| --- | --- |
+| Admins | `admin.manage` |
+| Tenants | `tenant.read`, `tenant.create`, `tenant.update`, `tenant.suspend` |
+| Plans | `plan.read`, `plan.create`, `plan.update`, `plan.delete` |
+| Contracts | `contract.read`, `contract.create`, `contract.update`, `contract.terminate` |
+| Platform | `platform-analytics.read`, `audit.read`, `support.access` |
 
-## Roles
-
-```text id="roleperms"
-role.read
-role.create
-role.update
-role.delete
-```
-
----
-
-## Settings
-
-```text id="settingsperms"
-settings.read
-settings.manage
-```
-
----
-
-## Billing
-
-```text id="billingperms"
-billing.read
-```
+Admin keys live in their own tables (`AdminPermission`) and are never mixed with tenant keys,
+even where the strings match (`audit.read`).
 
 ---
 
@@ -240,13 +237,15 @@ May not have:
 
 # Default Roles
 
-When a tenant is created, system initializes default roles.
+When a tenant is provisioned, it gets three default roles
+(`packages/shared/src/bootstrap/tenant-bootstrap.constants.ts`):
 
-Suggested defaults:
-
-- Agency Owner
-- Manager
-- Agent
+- **Owner**: every tenant permission.
+- **Manager**: everything except `billing.manage`, `settings.manage`, `spend.manage`,
+  `notification.delete`, `user.manage`, `role.manage` and `lead.read-team` (managers keep
+  `lead.read-all`).
+- **Agent**: day-to-day lead work: own and unassigned leads, notes, deals on their own wins,
+  read access to the catalog, uploads, analytics, notifications and support.
 
 Tenants may later:
 
@@ -360,6 +359,20 @@ Request
 → Service
 
 Permission checks happen before business logic executes.
+
+---
+
+# Acting on Other Users
+
+Holding `user.update` or `user.manage` is not enough to act on any user.
+`UserGuardService.assertActorCanManageUser`
+(`apps/api/src/modules/users/services/user-guard.service.ts`) also requires:
+
+- the actor holds **every** permission the target's role holds, so nobody can manage someone
+  more powerful than themselves;
+- only an Owner may act on an Owner.
+
+Assigning a role follows the same rule: the actor must hold every permission in that role.
 
 ---
 
@@ -533,18 +546,16 @@ Examples:
 Requires:
 
 ```text id="settingsmanage"
-settings.manage
+settings.read
 ```
+
+Saving changes needs `settings.manage`.
 
 ---
 
-## Billing Page
+## Plan & Usage Page
 
-Requires:
-
-```text id="billingread"
-billing.read
-```
+Requires `settings.read`. Price and payment terms are shown only with `billing.manage`.
 
 ---
 
@@ -556,30 +567,21 @@ Requires:
 role.read
 ```
 
-or stronger permissions.
+Editing roles needs `role.manage`.
+
+The full route list with permissions is in `docs/web/routes.md` and `docs/admin/routes.md`.
 
 ---
 
-# Permission Caching
+# Permission Loading
 
-Permissions may be cached per session.
+Permissions are not stored in the access token and not cached across requests.
+`PermissionsGuard` loads the user's permission keys from the database once per request
+(`apps/api/src/common/auth/services/permissions.service.ts`), so a role change applies to the
+next request.
 
-Useful because permission checks are frequent.
-
-Potential cache layers:
-
-- JWT claims (limited)
-- Redis cache
-- in-memory cache
-
-If permissions change:
-
-Cache must be invalidated.
-
-Example:
-Admin edits role.
-
-Affected users must eventually receive updated permissions.
+A route needs **all** the permissions it declares. A route with no `@RequirePermission` is open
+to any authenticated user, so leaving the decorator off is a security decision.
 
 ---
 

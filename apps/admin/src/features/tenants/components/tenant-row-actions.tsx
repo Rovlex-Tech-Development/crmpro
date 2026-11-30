@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,17 +11,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@crmpro/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@crmpro/ui/dropdown-menu";
 import {
   ContextMenuContent,
   ContextMenuItem,
-} from "@/components/ui/context-menu";
+} from "@crmpro/ui/context-menu";
 import {
   useReactivateTenant,
   useSuspendTenant,

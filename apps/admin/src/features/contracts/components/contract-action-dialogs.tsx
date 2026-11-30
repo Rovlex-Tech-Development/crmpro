@@ -1,7 +1,7 @@
 "use client";
 
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@crmpro/ui/dialog";
 import {
   useActivateContract,
   useArchiveContract,

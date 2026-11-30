@@ -6,8 +6,8 @@ import { BRAND_NAME } from "@crmpro/shared/brand";
 import { SITE_URL } from "@/config/site";
 import { LOCALES, OG_LOCALES, hasLocale, localeDirection } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { THEME_STORAGE_KEY } from "@/lib/theme";
 import "../globals.css";
+import "../site.css";
 
 /** Same brand fonts as apps/web: Alexandria (display, and all Arabic) + Alan Sans (Latin text). */
 const displayFont = Alexandria({
@@ -23,18 +23,10 @@ const textFont = Alan_Sans({
 });
 
 /**
- * Runs before React: marks JS as running (reveal-on-scroll may then hide content
- * until shown) and applies the saved theme without a flash. See theme-switch.tsx.
+ * Runs before React: marks JS as running, so the scroll-in animations may start hidden (without
+ * JavaScript everything is simply shown). The site is light only.
  */
-const initScript = `(() => {
-  const root = document.documentElement;
-  root.classList.add("js");
-  let mode = "system";
-  try { mode = localStorage.getItem("${THEME_STORAGE_KEY}") || "system"; } catch {}
-  const dark = mode === "dark" || (mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-  root.classList.toggle("dark", dark);
-  root.style.colorScheme = dark ? "dark" : "light";
-})();`;
+const initScript = `document.documentElement.classList.add("js");`;
 
 type LocaleParams = { params: Promise<{ locale: string }> };
 
@@ -45,10 +37,8 @@ export function generateStaticParams() {
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f7f9" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1120" },
-  ],
+  themeColor: "#f5f7f9",
+  colorScheme: "light",
 };
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
@@ -87,7 +77,7 @@ export default async function LocaleLayout({ children, params }: LocaleParams & 
       className={`${displayFont.variable} ${textFont.variable} antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-dvh">
+      <body className="nm min-h-dvh">
         <Script id="init" strategy="beforeInteractive">
           {initScript}
         </Script>

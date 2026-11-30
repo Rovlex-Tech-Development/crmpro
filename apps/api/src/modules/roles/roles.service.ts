@@ -18,7 +18,10 @@ import { UpdateRoleDto } from './dto/update-role.dto';
 import { UpdateRolePermissionsDto } from './dto/update-role-permissions.dto';
 import { RolesAuditService } from './services/roles-audit.service';
 import type { RoleDetail, RoleListItem } from './types/role.types';
-import { assertCanGrantPermissions } from '../../common/auth/utils/permission-escalation.util';
+import {
+  assertCanEditRolePermissions,
+  assertCanGrantPermissions,
+} from '../../common/auth/utils/permission-escalation.util';
 import { toRoleDetail, toRoleListItem } from './utils/role.mapper';
 
 const SYSTEM_ROLE_NAMES = new Set<string>(Object.values(TENANT_ROLE_NAMES));
@@ -159,6 +162,10 @@ export class RolesService {
       );
 
     assertCanGrantPermissions(actorPermissionKeys, permissionKeys);
+    assertCanEditRolePermissions(
+      actorPermissionKeys,
+      await this.getRolePermissionKeys(id),
+    );
 
     await this.prisma.$transaction(async (tx) => {
       await tx.rolePermission.deleteMany({ where: { roleId: id } });

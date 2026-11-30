@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@crmpro/ui/skeleton";
 
 /** Shaped like the gallery (folders · grid · details) so nothing jumps. */
 export function FilesGallerySkeleton() {

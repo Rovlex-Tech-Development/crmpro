@@ -1,7 +1,7 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
 import type { LeadsTableFilters } from "@/features/leads/stores/leads-table-store";
 import {
   formatCreatedRange,

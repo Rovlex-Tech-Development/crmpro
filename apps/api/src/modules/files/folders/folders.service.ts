@@ -9,7 +9,7 @@ import { FileAssetCategory, Prisma } from '@crmpro/database';
 import { PERMISSIONS } from '@crmpro/shared/auth';
 import { PermissionsService } from '../../../common/auth/services/permissions.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { PasswordService } from '../../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { AuditWriterService } from '../../audit/audit-writer.service';
 import type { AuthenticatedUser } from '../../auth/types/jwt-payload.type';
 import { CreateFolderDto } from './dto/create-folder.dto';

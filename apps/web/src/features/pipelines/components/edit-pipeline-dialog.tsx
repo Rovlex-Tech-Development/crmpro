@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@crmpro/ui/button";
+import { Checkbox } from "@crmpro/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -10,9 +10,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@crmpro/ui/dialog";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
 import { usePipelines, usePipeline } from "@/features/pipelines/hooks";
 import { useUpdatePipeline } from "@/features/pipelines/mutations";
 import { usePipelineUiStore } from "@/features/pipelines/stores/pipeline-ui-store";

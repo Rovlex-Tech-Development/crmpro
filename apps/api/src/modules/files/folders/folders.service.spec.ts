@@ -6,7 +6,7 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 import { PermissionsService } from '../../../common/auth/services/permissions.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { PasswordService } from '../../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { AuditWriterService } from '../../audit/audit-writer.service';
 import {
   FolderAccessService,

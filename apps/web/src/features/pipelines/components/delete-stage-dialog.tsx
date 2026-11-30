@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,7 +8,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@crmpro/ui/dialog";
 import { usePipeline, usePipelines } from "@/features/pipelines/hooks";
 import { useDeleteStage } from "@/features/pipelines/mutations";
 import { usePipelineUiStore } from "@/features/pipelines/stores/pipeline-ui-store";

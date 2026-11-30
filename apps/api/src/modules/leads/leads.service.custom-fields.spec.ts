@@ -145,6 +145,7 @@ describe('LeadsService custom fields', () => {
           customFields: { bedrooms: 2 },
         },
         SYSTEM_LEAD_SCOPE,
+        { canAssign: true },
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(tx.lead.create).not.toHaveBeenCalled();
@@ -162,6 +163,7 @@ describe('LeadsService custom fields', () => {
         customFields: { unit_type: 'Apartment', bedrooms: '3' },
       },
       SYSTEM_LEAD_SCOPE,
+      { canAssign: true },
     );
 
     expect(tx.lead.create).toHaveBeenCalledWith(

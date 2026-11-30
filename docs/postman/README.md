@@ -1,6 +1,24 @@
-# CRMPro Postman
+# Nomow Postman
 
-Local API testing collection for auth, CRM modules, analytics, notifications, and monitoring.
+Local API testing collections for the tenant API (`apps/api`) and the admin API
+(`apps/admin-api`). The files keep their `crmpro-` names and "CRMPro" titles.
+
+The collections cover the core modules only. Deals, targets, teams, tasks and Today, marketing
+spend, custom fields, saved views, project updates, API keys and inbound leads, support and the
+v2 dashboard have no requests yet; use Swagger at `http://localhost:3000/api/docs` (development
+only) for those.
+
+## Outdated requests in the collections
+
+The JSON files have not been regenerated. These requests no longer match the code:
+
+| Collection | Request(s) | What changed |
+| --- | --- | --- |
+| tenant | **Monitoring → Global Health / Jobs Health / Metrics** | URLs lack `/api/v1` (use `{{baseUrl}}/health` etc.). Jobs Health and Metrics also need the `x-internal-monitoring-key` header. |
+| tenant | **Analytics** folder (all twelve) | The v1 endpoints were removed. The dashboard is now `GET /analytics/v2/{attention,money,team,sources,losses}`. |
+| admin | **Admin Auth → Refresh** | Sends `refreshToken` in the body. The refresh token is now an httpOnly cookie; the body is ignored and Postman's cookie jar carries it. |
+
+The admin collection has no request for the public `GET /api/v1/health`.
 
 ## Files
 
@@ -14,7 +32,7 @@ Local API testing collection for auth, CRM modules, analytics, notifications, an
 
 1. Open Postman
 2. **Import** → drag both JSON files (or import the `docs/postman` folder)
-3. Select environment **CRMPro Local** in the top-right dropdown
+3. Select environment **CRMPro Local** in the top-right dropdown (the environment's name in the file)
 4. Start API: `pnpm --filter api start:dev`
 5. Run **Auth → Login**
 
@@ -296,6 +314,11 @@ GET /leads?page=1&limit=20&search=ahmed&pipelineId=...&stageId=...&status=OPEN&s
 
 ## Analytics endpoints
 
+**Outdated.** The endpoints below were removed with the v1 dashboard. The current dashboard API
+is `GET /analytics/v2/attention`, `/money`, `/team`, `/sources` and `/losses`: plan feature
+`analytics`, permission `analytics.read` (`POST /analytics/v2/attention/nudge` also needs `lead.assign`). The old table
+is kept until the collection is updated.
+
 Requires plan feature `analytics`. Permissions vary by endpoint.
 
 | Request | Method | Permission |
@@ -342,15 +365,24 @@ Task notification types (legacy enum values): `TASK_ASSIGNED`, `TASK_DUE`, `TASK
 
 ## Monitoring endpoints
 
-No `/api/v1` prefix — root-level routes:
+All under the global prefix `/api/v1` (`app.setGlobalPrefix('api/v1')` in `apps/api/src/main.ts`):
 
-| Request | Method |
-| --- | --- |
-| Global Health | `GET /health` |
-| Jobs Health | `GET /jobs/health` |
-| Metrics | `GET /metrics` |
+| Request | Method | Auth |
+| --- | --- | --- |
+| Global Health | `GET /api/v1/health` | Public |
+| Jobs Health | `GET /api/v1/jobs/health` | `x-internal-monitoring-key` header (`InternalMonitoringGuard`) |
+| Metrics | `GET /api/v1/metrics` | `x-internal-monitoring-key` header |
+| Internal snapshot | `GET /api/v1/internal/monitoring/snapshot` | `x-internal-monitoring-key` header |
+
+The key is the API's `INTERNAL_MONITORING_KEY`. These are platform-wide data, so a tenant
+token is not enough. On a server, Caddy answers 404 for the key-protected routes on public
+hosts; the admin API calls them over the internal network.
 
 Jobs health reports import, export, cleanup, and notification worker status. Metrics include queue counts and notification snapshots.
+
+The admin API has a public `GET /api/v1/health` too (port 3100). It reports only whether the
+database and Valkey answer. The detailed view is `GET /api/v1/system/health` (needs
+`support.access`).
 
 ## Token auto-save
 

@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
-import { PaginationQueryDto } from '../../pagination/dto/pagination-query.dto';
+import { PaginationQueryDto } from '@crmpro/nest-common';
 import { SortOrder } from '../enums/sort-order.enum';
 import { normalizeSearchInput } from '../utils/search.util';
 

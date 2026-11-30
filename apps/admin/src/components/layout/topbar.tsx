@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useClientValue } from "@/hooks/use-client-value";
-import { useDocumentTheme } from "@/hooks/use-document-theme";
+import { useDocumentTheme } from "@crmpro/ui/use-document-theme";
 import { usePathname, useRouter } from "next/navigation";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@crmpro/ui/button";
+import { Separator } from "@crmpro/ui/separator";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,7 +15,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@crmpro/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { findRouteByPath } from "@/config/routes";
 import { quickActions } from "@/config/quick-actions";

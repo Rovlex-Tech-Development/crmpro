@@ -1,15 +1,15 @@
 "use client";
 
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import { useProjectUiStore } from "@/features/projects/stores/project-ui-store";
 import type { ProjectStatusFilter } from "@/features/projects/types";
 import { usePermissions } from "@/hooks/use-permissions";

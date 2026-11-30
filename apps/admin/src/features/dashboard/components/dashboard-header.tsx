@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import type { PlatformSystemHealth } from "@/features/dashboard/types";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";

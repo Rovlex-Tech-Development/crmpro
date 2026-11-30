@@ -9,12 +9,12 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../common/pagination';
+} from '@crmpro/nest-common';
 import { PermissionsService } from '../../common/auth/services/permissions.service';
 import { QuotaService } from '../../common/quota/quota.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { buildOrderBy, normalizeSearch, SortOrder } from '../../common/query';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { normalizeDisplayName } from '../../common/utils/name-normalization.util';
 import { CreateUserDto } from './dto/create-user.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
@@ -185,6 +185,11 @@ export class UsersService {
     dto: UpdateUserDto,
   ): Promise<UserListItem> {
     const existing = await this.userGuardService.resolveUser(tenantId, id);
+    await this.userGuardService.assertActorCanManageUser(
+      tenantId,
+      actorUserId,
+      existing,
+    );
     const fullName = normalizeDisplayName(dto.fullName);
 
     if (fullName === existing.name) {
@@ -221,6 +226,11 @@ export class UsersService {
     this.userGuardService.assertNotSelf(actorUserId, id);
 
     const existing = await this.userGuardService.resolveUser(tenantId, id);
+    await this.userGuardService.assertActorCanManageUser(
+      tenantId,
+      actorUserId,
+      existing,
+    );
     const role = await this.userGuardService.assertActorCanAssignRole(
       tenantId,
       actorUserId,
@@ -269,6 +279,11 @@ export class UsersService {
     this.userGuardService.assertNotSelf(actorUserId, id);
 
     const existing = await this.userGuardService.resolveUser(tenantId, id);
+    await this.userGuardService.assertActorCanManageUser(
+      tenantId,
+      actorUserId,
+      existing,
+    );
 
     if (!existing.isActive) {
       throw new BadRequestException('User is already inactive');
@@ -313,12 +328,19 @@ export class UsersService {
     id: string,
   ): Promise<UserListItem> {
     const existing = await this.userGuardService.resolveUser(tenantId, id);
+    await this.userGuardService.assertActorCanManageUser(
+      tenantId,
+      actorUserId,
+      existing,
+    );
 
     if (existing.isActive) {
       throw new BadRequestException('User is already active');
     }
 
     const user = await this.prisma.$transaction(async (tx) => {
+      // A reactivated user takes a seat again, like a new one.
+      await this.quotaService.assertCanCreateUserInTransaction(tx, tenantId);
       const updated = await tx.user.update({
         where: { id },
         data: { isActive: true },
@@ -345,7 +367,12 @@ export class UsersService {
     id: string,
     dto: ResetUserPasswordDto,
   ): Promise<{ revokedSessions: number }> {
-    await this.userGuardService.resolveUser(tenantId, id);
+    const target = await this.userGuardService.resolveUser(tenantId, id);
+    await this.userGuardService.assertActorCanManageUser(
+      tenantId,
+      actorUserId,
+      target,
+    );
     const passwordHash = await this.passwordService.hash(dto.newPassword);
 
     const revokedSessions = await this.prisma.$transaction(async (tx) => {
@@ -378,7 +405,12 @@ export class UsersService {
     actorUserId: string,
     id: string,
   ): Promise<{ revokedCount: number }> {
-    await this.userGuardService.resolveUser(tenantId, id);
+    const target = await this.userGuardService.resolveUser(tenantId, id);
+    await this.userGuardService.assertActorCanManageUser(
+      tenantId,
+      actorUserId,
+      target,
+    );
     const revokedCount = await this.userSessionService.revokeAllSessions(id);
 
     if (revokedCount > 0) {

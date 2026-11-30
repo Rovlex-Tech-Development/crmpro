@@ -9,58 +9,6 @@ const en = {
     description:
       "Nomow is the CRM for real-estate sales teams in Egypt. Every lead gets an owner and a next step, and managers see who follows up. Coming soon.",
   },
-  nav: {
-    skip: "Skip to content",
-    product: "Product",
-    features: "Features",
-    signIn: "Sign in",
-    bookDemo: "Book a demo",
-    switchLanguage: "عربي",
-    switchLanguageLabel: "اقرأ الصفحة بالعربي",
-    home: "Nomow home",
-    menu: "Menu",
-    closeMenu: "Close menu",
-    language: "Language",
-  },
-  theme: {
-    group: "Theme",
-    system: "Match my device",
-    light: "Light",
-    dark: "Dark",
-  },
-  hero: {
-    eyebrow: "Coming soon",
-    meta: "CRM for real-estate sales teams in Egypt",
-    title: ["every lead,", "followed through."],
-    accent: "through.",
-    lede: "Nomow gives every lead an owner and a next step with a date. Your agents know who to call today, and you see who's following up and who isn't.",
-    primary: "Book a demo",
-    existing: "Already using Nomow?",
-    signIn: "Sign in",
-    tour: {
-      label: "Inside the dashboard",
-      steps: [
-        {
-          title: "What needs you, first",
-          text: "Overdue tasks, hot leads nobody has called and stuck deals, counted live at the top of the dashboard.",
-        },
-        {
-          title: "Nudge in one click",
-          text: "See who is behind and nudge them. The reminder lands at the top of their day.",
-        },
-        {
-          title: "Deals that stopped moving",
-          text: "Stuck and stale leads by stage, so nothing sits in Negotiation for a month.",
-        },
-        {
-          title: "Money against target",
-          text: "Revenue, commission and reservations this month, measured against your targets.",
-        },
-      ],
-    },
-    dashboardAlt:
-      "The Nomow dashboard: overdue tasks, hot leads nobody has called, and stuck deals, listed by agent.",
-  },
   problem: {
     label: "Why Nomow",
     title: "Most leads aren't lost. They're forgotten.",
@@ -178,11 +126,6 @@ const en = {
         text: "We'll call you soon to arrange your demo.",
       },
     },
-  },
-  footer: {
-    tagline: "CRM for real-estate sales teams in Egypt",
-    rights: "All rights reserved.",
-    contact: "Contact",
   },
   notFound: {
     title: "This page isn't here.",

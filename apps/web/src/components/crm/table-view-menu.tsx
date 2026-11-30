@@ -2,7 +2,7 @@
 
 import type { Table } from "@tanstack/react-table";
 import { IconAdjustmentsHorizontal } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -13,7 +13,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@crmpro/ui/dropdown-menu";
 import type { TableDensity } from "@/hooks/use-table-preferences";
 
 /** "View" menu for any TanStack table: column toggles + row density. */

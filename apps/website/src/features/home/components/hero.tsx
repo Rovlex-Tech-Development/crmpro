@@ -1,186 +1,161 @@
-import Image from "next/image";
-import { IconArrowRight } from "@tabler/icons-react";
-import { ScrollProgress } from "@/components/site/scroll-progress";
-import { ButtonLink } from "@/components/ui/button-link";
+import Image, { getImageProps } from "next/image";
+import { preload } from "react-dom";
+import { IconBolt, IconCheck, IconPhone } from "@tabler/icons-react";
 import residentialTowers from "@/assets/hero/residential-towers.jpg";
-import type { Dictionary } from "@/i18n/get-dictionary";
-import { HeroRibbon } from "./hero-ribbon";
-import { ProductTour } from "./product-tour";
+import housePalms from "@/assets/hero/house-palms.jpg";
+import todayShot from "@/assets/product/light/today.jpg";
+import type { HomeCopy } from "@/features/home/copy";
+import { Live } from "./live";
+import { PhoneToday } from "./phone-today";
+import { PrimaryButton } from "./primary-button";
+
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 /**
- * Cinematic hero (references: Mercury's full-screen photograph, Attio's calm
- * centred layout and product below, Stripe's flowing ribbon).
- *
- * The photograph fills the first screen behind the floating header: modern
- * residential towers seen from below, rising on the left into a soft sky
- * (mirrored). A frosted-glass ribbon in the brand colours sweeps in from the top
- * right, balancing them. A small, quiet message sits in the open sky between.
- *
- * Scrolling is one continuous, cinematic move (driven by `--p` from ScrollProgress):
- * the photo dollies in and dusk falls over it, the ribbon twists away, the message
- * blurs out upward; the coded dashboard, already in view under the buttons, pins
- * below the header, tilts from 3D to flat as it grows, and assembles piece by piece.
- *
- * Photo: Zoshua Colah, Unsplash License (unsplash.com/photos/F-sU9hFWBV8). Kept at 4800px so
- * Retina screens get a sharp image; next/image serves each screen an AVIF or WebP at its size.
+ * Hero (reference: cal.com): a bold, centred headline with two small live pieces set in the
+ * text, the actions, then the product itself on a navy plate over the towers photo, where a
+ * new lead arrives and gets an owner. Everything moves on its own clock, never with scroll.
  */
-export function Hero({
-  copy,
-  demoHref,
-  signInHref,
-}: {
-  copy: Dictionary["hero"];
-  demoHref: string;
-  /** Empty: no "Sign in" button. */
-  signInHref: string;
-}) {
-  const [firstLine, lastLine] = copy.title;
-  const at = lastLine.lastIndexOf(copy.accent);
-
+export function Hero({ copy, phone }: { copy: HomeCopy["hero"]; phone: HomeCopy["phone"] }) {
+  const { props: desktop } = getImageProps({
+    src: todayShot,
+    alt: copy.shotAlt,
+    quality: 80,
+    priority: true,
+    sizes: "(max-width: 1240px) 96vw, 1140px",
+  });
+  // Preload the desktop screen for larger screens only (phones never need it). The deploy's image
+  // warm-up (infra/deploy.sh) reads these preload links to encode the hero's sizes ahead of visitors.
+  preload(desktop.src, {
+    as: "image",
+    imageSrcSet: desktop.srcSet,
+    imageSizes: desktop.sizes,
+    media: "(min-width: 640px)",
+    fetchPriority: "high",
+  });
   return (
-    <>
-      {/* Pulled up under the floating header (h-14/h-15 + 12px) so the photo starts at the top edge. */}
-      <ScrollProgress
-        as="section"
-        mode="pass"
-        reduced={0}
-        className="relative -mt-[4.25rem] h-[100svh] min-h-[620px] overflow-hidden bg-[#2f3340] sm:-mt-[4.5rem]"
-      >
-        <div className="absolute inset-0 will-change-transform [transform:translate3d(0,calc(var(--p)*14%),0)_scale(calc(1+var(--p)*0.2))]">
-          <div className="hero-photo-in absolute inset-0">
-          {/* The photo looks up at the towers, so vertical lines converge toward a vanishing point
-              (about 19% across the screen once cropped and mirrored, where the main tower's tan face
-              is already upright). Tilting the photo back toward the viewer, anchored there, straightens
-              everything else, like a shift lens. Anchored anywhere else it over-corrects the towers
-              into falling outward. The perspective follows the photo's displayed size (width-bound
-              above a 3:2 screen, height-bound below it; the hero is at least 620px tall), so the
-              correction holds at every window size. Phones see a different tower: a stronger tilt
-              anchored at the left edge, nearest their vanishing point, which also leaves no gaps. */}
-          <div className="absolute inset-0 origin-[19%_100%] [transform:perspective(max(66vw,99svh,614px))_rotateX(-7deg)] max-sm:origin-bottom-left max-sm:[transform:perspective(110svh)_rotateX(-22deg)]">
-          {/* Mirrored, so the towers stand on the left and balance the ribbon on the right. */}
-          <div className="absolute inset-0 -scale-x-100">
+    // Pulled up under the floating header (h-14 plus its 12px/16px top gap), so the hero's grid
+    // and washes run behind it with no seam.
+    <section className="relative -mt-[4.25rem] overflow-clip pt-[calc(3.5rem+4.25rem)] pb-20 sm:-mt-[4.5rem] sm:pt-[calc(5rem+4.5rem)] sm:pb-28">
+      {/* Decoration (static): a faint blueprint grid behind the headline and two soft washes. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[760px]">
+        <div className="nm-blueprint absolute inset-0" />
+        <div className="nm-wash-emerald absolute -top-48 start-[-8%] size-[640px]" />
+        <div className="nm-wash-gold absolute -top-24 end-[-10%] size-[560px]" />
+      </div>
+      <Live className="relative mx-auto flex max-w-[960px] flex-col items-center px-5 text-center sm:px-8">
+        <span className="nm-rise inline-flex items-center gap-2 rounded-full border border-[var(--nm-line)] bg-white py-1 ps-1 pe-3.5 text-[13px] text-[var(--nm-text)] [--in:0ms]">
+          <span className="rounded-full bg-[var(--nm-emerald-soft)] px-2.5 py-0.5 font-display text-[12px] font-semibold text-[var(--nm-emerald)]">
+            {copy.badge}
+          </span>
+          <span className="max-sm:hidden">{copy.badgeText}</span>
+          <span className="sm:hidden">{copy.badgeShort}</span>
+        </span>
+
+        <h1 className="nm-rise mt-7 font-display text-[clamp(2.6rem,6.6vw,4.9rem)] leading-[1.06] font-bold tracking-[-0.04em] text-balance [--in:120ms] [html[lang=ar]_&]:text-[clamp(2.3rem,5.6vw,4.2rem)] [html[lang=ar]_&]:leading-[1.3] [html[lang=ar]_&]:tracking-normal">
+          <span className="block">
+            {copy.titleStart}{" "}
+            {/* A photo set in the headline, like a word. */}
+            <span className="relative mx-[0.06em] inline-block h-[0.78em] w-[1.3em] overflow-hidden rounded-[0.2em] align-[-0.08em] shadow-[inset_0_0_0_1px_rgb(15_23_42/0.08)]">
+              <Image src={housePalms} alt="" fill sizes="(max-width: 639px) 80px, 130px" quality={75} className="object-cover object-[50%_55%]" />
+            </span>{" "}
+            {copy.titleMiddle}
+          </span>
+          <span className="block">
+            {copy.titleFollowed}{" "}
+            {/* A live call chip: "Calling" with a pulse, then "Done". */}
+            {/* Sized in its own (small) font: 2.6em of it is the 0.78em of the headline the photo uses. */}
+            <span className="relative mx-[0.2em] inline-flex h-[2.6em] items-center gap-[0.55em] rounded-full border border-[var(--nm-line)] bg-white ps-[0.35em] pe-[1em] align-middle font-display text-[0.3em] leading-none font-semibold tracking-normal shadow-[0_1px_2px_rgb(15_23_42/0.06)] max-sm:text-[0.36em]">
+              <span className="relative grid size-[1.9em] place-items-center rounded-full bg-[var(--nm-emerald)] text-white">
+                <span className="nm-anim nm-pulse absolute inset-0 rounded-full bg-[var(--nm-emerald)]" />
+                <IconPhone className="relative size-[1em]" stroke={2.2} />
+              </span>
+              <span className="grid">
+                <span className="nm-anim nm-chip-calling [grid-area:1/1] text-[var(--nm-text)]">{copy.chipCalling}</span>
+                <span className="nm-anim nm-chip-done inline-flex items-center gap-[0.2em] [grid-area:1/1] text-[var(--nm-emerald)]">
+                  <IconCheck className="size-[1em]" stroke={2.6} />
+                  {copy.chipDone}
+                </span>
+              </span>
+            </span>{" "}
+            <span className="text-[var(--nm-emerald)]">{copy.titleEnd}</span>
+          </span>
+        </h1>
+
+        <p className="nm-rise mt-6 max-w-[38em] text-[17px] leading-relaxed text-pretty text-[var(--nm-text)] [--in:240ms] sm:text-[18px]">
+          {copy.lede}
+        </p>
+
+        <div className="nm-rise mt-8 flex flex-wrap items-center justify-center gap-3 [--in:360ms]">
+          <PrimaryButton href="#demo" label={copy.primary} />
+          <a
+            href="#how"
+            className="inline-flex h-12 items-center rounded-full border border-[var(--nm-border)] bg-white px-6 font-display text-[15px] font-semibold transition-colors hover:border-[var(--nm-ink)]"
+          >
+            {copy.secondary}
+          </a>
+        </div>
+      </Live>
+
+      {/* The product on a navy plate over the photo. */}
+      <Live className="nm-rise relative mx-auto mt-14 max-w-[1240px] px-3 [--in:480ms] sm:mt-18 sm:px-8">
+        {/* Grows slightly as it scrolls into view (CSS scroll timeline, app/site.css). */}
+        <div className="nm-plate-scroll relative overflow-hidden rounded-[22px] bg-[var(--nm-ink)] p-2.5 sm:rounded-[30px] sm:p-7 lg:p-12">
           <Image
             src={residentialTowers}
             alt=""
+            fill
+            quality={60}
             priority
-            placeholder="blur"
-            quality={70}
-            sizes="(max-width: 639px) 100vw, 140vw"
-            // Scaled up from the top-left corner, which pushes the towers (in the middle of the
-            // photo) out to one side (the left, once mirrored), leaving open sky behind the message.
-            // Phones show the photo unscaled and cropped to one side: sky behind the text, a tower
-            // rising on the left. `sizes` follows the 1.4× scale on larger screens.
-            className="absolute inset-0 size-full origin-top-left scale-[1.4] object-cover object-[50%_0%] max-sm:origin-top max-sm:scale-100 max-sm:object-[20%_0%]"
+            sizes="(max-width: 1240px) 100vw, 1240px"
+            className="-scale-x-100 object-cover object-[50%_35%] opacity-45"
           />
+          {/* Phones: the agent's Today page on a phone. */}
+          <div className="relative py-8 sm:hidden">
+            <PhoneToday copy={phone} notify={copy} />
           </div>
+
+          {/* Larger screens: the real Today page in a browser window. */}
+          <div dir="ltr" className="relative overflow-hidden rounded-[12px] bg-white shadow-[0_40px_90px_-24px_rgb(0_0_0/0.65)] max-sm:hidden sm:rounded-[16px]">
+            <div className="flex h-8 items-center gap-1.5 border-b border-[var(--nm-line)] px-3.5 sm:h-9">
+              <span className="size-2.5 rounded-full bg-[#e5e6e9]" />
+              <span className="size-2.5 rounded-full bg-[#e5e6e9]" />
+              <span className="size-2.5 rounded-full bg-[#e5e6e9]" />
+              <span className="mx-auto rounded-md bg-[var(--nm-paper)] px-10 py-0.5 text-[11px] text-[var(--nm-subtle)] max-sm:hidden">
+                prime-estates.nomow.app
+              </span>
+            </div>
+            {/* Phones never download it: below 640px the picture resolves to a 1px placeholder. */}
+            <picture>
+              <source media="(max-width: 639px)" srcSet={BLANK} />
+              <source media="(min-width: 640px)" srcSet={desktop.srcSet} sizes={desktop.sizes} />
+              <img {...desktop} alt={copy.shotAlt} className="block h-auto w-full" />
+            </picture>
           </div>
-          </div>
-        </div>
-        {/* Shade the sky behind the text only; the horizon keeps its light. */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-linear-to-b from-[#0b0d14]/70 via-[#0b0d14]/25 via-45% to-[#0b0d14]/10"
-        />
-        {/* Dusk falls as you scroll: the photo darkens behind the rising product. */}
-        <div aria-hidden="true" className="absolute inset-0 bg-[#070a12] [opacity:calc(var(--p)*0.7)]" />
-        {/* The photo's lower edge fades into the page. Layered after the dusk, so the blend always
-            ends in the page's own colour (no grey band behind the pinned product). */}
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[30%] bg-linear-to-t from-background to-transparent" />
 
-        <HeroRibbon />
-
-        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pt-[calc(4.5rem+5svh)] text-center text-white [filter:blur(calc(var(--p)*10px))] [opacity:calc(1-var(--p)*2.2)] [transform:translate3d(0,calc(var(--p)*-90px),0)_scale(calc(1-var(--p)*0.06))] sm:pt-[calc(4.5rem+6svh)]">
-          <span className="eyebrow hero-in inline-flex items-center gap-2 text-white/85 [--in:500ms]">
-            <span className="relative size-1.5 rounded-full bg-[#6de6b2]">
-              <span className="pulse-ring absolute -inset-1 rounded-full border border-[#6de6b2]" />
-            </span>
-            {copy.eyebrow}
-            <span className="hidden font-normal text-white/60 sm:inline">· {copy.meta}</span>
-          </span>
-
-          <h1 className="mt-5 font-display text-[clamp(2.2rem,min(4.2vw,6.8svh),4.25rem)] leading-[1.04] font-semibold tracking-[-0.03em] [text-shadow:0_2px_30px_rgb(0_0_0/0.3)] [html[lang=ar]_&]:text-[clamp(2rem,min(3.6vw,6svh),3.6rem)] [html[lang=ar]_&]:leading-[1.35] [html[lang=ar]_&]:tracking-normal">
-            <span className="hero-in block [--in:700ms] sm:whitespace-nowrap">{firstLine}</span>
-            <span className="hero-in block [--in:860ms] sm:whitespace-nowrap">
-              {at >= 0 ? lastLine.slice(0, at) : lastLine}
-              <span className="text-[#8ff0c4]">{at >= 0 ? copy.accent : ""}</span>
-            </span>
-          </h1>
-
-          <p className="hero-in mt-4 max-w-[36em] text-[16px] text-pretty text-white/85 [--in:1050ms] [text-shadow:0_1px_12px_rgb(0_0_0/0.35)] sm:text-[17px]">
-            {copy.lede}
-          </p>
-
-          <div className="hero-in mt-7 flex flex-wrap items-center justify-center gap-3 [--in:1200ms]">
-            <ButtonLink href={demoHref} variant="inverse" size="md" className="rounded-full px-6">
-              {copy.primary}
-              <IconArrowRight className="flip-rtl" />
-            </ButtonLink>
-            {signInHref && (
-              <a
-                href={signInHref}
-                className="inline-flex h-11 items-center rounded-full border border-white/35 bg-white/10 px-6 font-display text-[15px] font-semibold text-white transition-colors hover:bg-white/15"
-              >
-                {copy.signIn}
-              </a>
-            )}
+          {/* A new lead arrives and gets an owner (loops while on screen). */}
+          <div className="pointer-events-none absolute end-5 top-14 max-sm:hidden grid w-[min(300px,62%)] gap-2.5 text-start sm:end-12 sm:top-24 lg:end-20 lg:top-32">
+            <div className="nm-anim nm-toast-a flex items-center gap-3 rounded-2xl border border-[var(--nm-line)] bg-white p-3 shadow-[0_18px_40px_-12px_rgb(15_23_42/0.35)]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--nm-gold-soft)] text-[var(--nm-gold-ink)]">
+                <IconBolt className="size-4.5" stroke={2} />
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block font-display text-[13.5px] font-semibold">{copy.toastNew}</span>
+                <span className="block truncate text-[12px] text-[var(--nm-subtle)]">{copy.toastSource}</span>
+              </span>
+            </div>
+            <div className="nm-anim nm-toast-b flex items-center gap-3 rounded-2xl bg-[var(--nm-ink)] p-3 text-white shadow-[0_18px_40px_-12px_rgb(15_23_42/0.5)]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--nm-mint)] font-display text-[12px] font-semibold text-[var(--nm-ink)]">
+                NE
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block font-display text-[13.5px] font-semibold">{copy.toastAssigned}</span>
+                <span className="block truncate text-[12px] text-[#9ca5b9]">{copy.toastNext}</span>
+              </span>
+            </div>
           </div>
         </div>
-      </ScrollProgress>
-
-      {/*
-        The product scene. It starts just under the buttons (overlapping the photo's lower 40%),
-        then pins below the header while scrolling continues: the dashboard tilts from 30° to flat,
-        grows and assembles, then a scroll-driven tour brings four parts into focus, one by one,
-        each with a caption (ProductTour). The scene's height is the length of that sequence.
-      */}
-      <ScrollProgress
-        mode="track"
-        scene
-        start={0.6}
-        hold={0.4}
-        reduced={1}
-        className="relative z-10 -mt-[40svh] h-[260svh] px-4 max-sm:h-[200svh] sm:px-8 lg:px-12"
-        style={
-          {
-            // The dashboard's width and height (1260×760 layout plus the 36px browser bar), so the
-            // pinned position can centre it in the space below the header.
-            "--dw": "min(1480px, calc((100svh - 7.5rem) * 1.6), calc(100vw - 2rem))",
-            "--dh": "calc(var(--dw) * 0.6032 + 36px)",
-            // On phones the caption card sits under the dashboard: centre the pair.
-            "--caption": "0px",
-          } as React.CSSProperties
-        }
-      >
-        <SceneBackground />
-        <div className="sticky top-[calc(4.5rem+max(0.75rem,(100svh-4.5rem-var(--dh)-var(--caption))/2))] max-sm:[--caption:13rem] mx-auto w-full max-w-(--dw) [perspective:2200px]">
-          <ProductTour copy={copy.tour} label={copy.dashboardAlt} />
-        </div>
-      </ScrollProgress>
-    </>
-  );
-}
-
-/**
- * Behind the pinned dashboard: the brand's 12-column grid, faint, and two soft glows
- * (emerald and the photo's gold). The emerald glow follows the tour's zoom point
- * (--zx/--zy from ProductTour). Fades in only once the scene is under way, so it never
- * covers the hero photo.
- */
-function SceneBackground() {
-  return (
-    // An absolute layer spanning exactly the scene, with a sticky screen-sized child: the
-    // background can never reach past the scene into the next section.
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
-      <div className="absolute inset-0 [opacity:clamp(0,calc((var(--p,0)-0.12)*5),1)]">
-        <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,var(--line)_0_1px,transparent_1px_calc(100%/12))] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle,var(--border)_1px,transparent_1.5px)] bg-[length:28px_28px] opacity-50 [mask-image:radial-gradient(ellipse_at_center,black_10%,transparent_65%)]" />
-        {/* Performance: soft glows are radial gradients (no blur filter), moved with transform, so
-            following the zoom point never re-renders a blur. */}
-        <div className="absolute top-0 left-0 size-[60vmax] rounded-full bg-[radial-gradient(closest-side,rgb(0_132_91/0.2),transparent)] will-change-transform [transform:translate3d(calc((var(--zx,50)*0.6+20)*1vw-50%),calc((var(--zy,50)*0.5+25)*1vh-50%),0)] dark:bg-[radial-gradient(closest-side,rgb(54_185_135/0.2),transparent)]" />
-        <div className="ribbon-glow absolute right-[-18vmax] bottom-[-20vmax] size-[52vmax] rounded-full bg-[radial-gradient(closest-side,rgb(232_168_90/0.18),transparent)] will-change-transform" />
-      </div>
-      </div>
-    </div>
+      </Live>
+    </section>
   );
 }

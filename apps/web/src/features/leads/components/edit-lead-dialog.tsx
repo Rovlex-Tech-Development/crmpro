@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,17 +9,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@crmpro/ui/dialog";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/select";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import type { FilterOption } from "@/features/leads/api";
 import { useLead, useLeadFilterOptions } from "@/features/leads/hooks";
 import { useUpdateLead } from "@/features/leads/mutations";

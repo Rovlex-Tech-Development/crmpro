@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { IconBuilding, IconChevronLeft, IconChevronRight, IconCopy, IconSparkles } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
+import { Button } from "@crmpro/ui/button";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { TargetCell } from "@/features/targets/components/target-cell";
 import {
   usePreviousTargets,

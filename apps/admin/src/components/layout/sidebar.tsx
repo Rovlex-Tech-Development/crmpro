@@ -11,8 +11,8 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+} from "@crmpro/ui/tooltip";
+import { Sheet, SheetContent, SheetTitle } from "@crmpro/ui/sheet";
 import { ProductMark } from "@/components/brand/product-logo";
 
 /* ─── Brand ───────────────────────────────────────────────────────────────── */

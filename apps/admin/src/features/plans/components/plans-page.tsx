@@ -2,14 +2,14 @@
 
 import { Suspense, useCallback, useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@crmpro/ui/card";
 import { PlanArchiveDialog } from "@/features/plans/components/plan-archive-dialog";
 import { PlanFormDialog } from "@/features/plans/components/plan-form-dialog";
 import { PlansEmptyState } from "@/features/plans/components/plans-empty-state";

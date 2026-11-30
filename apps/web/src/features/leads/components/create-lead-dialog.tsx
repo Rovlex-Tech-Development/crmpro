@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,16 +9,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@crmpro/ui/dialog";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import {
   getDefaultPipelinePlacement,
   type FilterOption,
@@ -261,13 +261,16 @@ export function CreateLeadDialog() {
               placeholder="Optional"
               onChange={setSourceId}
             />
-            <SelectField
-              label="Agent"
-              value={assignedUserId}
-              options={users.data ?? []}
-              placeholder="Unassigned"
-              onChange={setAssignedUserId}
-            />
+            {/* Assigning to someone else is a manager's call (lead.assign). */}
+            {can("lead.assign") ? (
+              <SelectField
+                label="Agent"
+                value={assignedUserId}
+                options={users.data ?? []}
+                placeholder="Unassigned"
+                onChange={setAssignedUserId}
+              />
+            ) : null}
           </div>
 
           <ProjectInterestsField

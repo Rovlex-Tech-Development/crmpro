@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { IconCrown, IconDotsVertical, IconPlus } from "@tabler/icons-react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -12,15 +12,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@crmpro/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/dropdown-menu";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { deleteTeam } from "@/features/teams/api";
 import { TeamFormDialog } from "@/features/teams/components/team-form-dialog";
 import { TEAMS_QUERY_KEY, useTeams } from "@/features/teams/hooks";

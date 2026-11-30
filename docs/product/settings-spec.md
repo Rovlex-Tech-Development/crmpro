@@ -209,7 +209,7 @@ A backfill migration inserts a `TenantSettings` row with defaults for every exis
 | `PATCH /organization/settings` | update; audited with before/after | `settings.manage` |
 | `GET /organization/usage` | plan, contract summary, quotas & usage | `settings.read` |
 
-- **New permissions:** `settings.read`, `settings.manage`. Owner gets both; Manager gets `settings.read`. Do **not** reuse `tenant.manage` — see §8.1.
+- **New permissions:** `settings.read`, `settings.manage`. Owner gets both; Manager gets `settings.read`. Do **not** reuse `tenant.manage` — see §8.1. (`tenant.manage` was removed: no endpoint checked it.)
 - A `TenantSettingsService.get(tenantId)` with short Redis caching (invalidated on PATCH) is what every module calls; no module reads constants for these policies any more.
 - Validation: timezone must be a valid IANA zone; currency an ISO code; security values clamped to platform bounds.
 
@@ -229,8 +229,11 @@ A backfill migration inserts a `TenantSettings` row with defaults for every exis
 ## 8. Found while surveying (fix independently)
 
 1. **Cross-tenant data exposure.** `GET /api/v1/jobs/health` and `GET /api/v1/metrics` (`monitoring.controller.ts:22-40`) are guarded only by `tenant.manage`, which every tenant Owner and Manager has, but they return platform-wide job and runtime metrics. Move them behind `InternalMonitoringGuard` (the admin plane already uses the internal snapshot). **Fix before any real customer is onboarded.**
+   **Status (2026-11-29):** Fixed. Both routes use `InternalMonitoringGuard` (`apps/api/src/modules/monitoring/monitoring.controller.ts`), and Caddy answers 404 for them on public hosts. `tenant.manage` was removed.
 2. **Stage template mismatch.** New pipelines get an "Interested" stage (`pipelines.service.ts:61-79`); new tenants' default pipeline has "Proposal" (`tenant-bootstrap.constants.ts:85`).
+   **Status (2026-11-29):** Fixed. New pipelines use `DEFAULT_PIPELINE_STAGES` from `@crmpro/shared/bootstrap` (`apps/api/src/modules/pipelines/pipelines.service.ts`).
 3. **Security notifications can be disabled** by users (`update-notification-preferences.dto.ts:14`).
+   **Status (2026-11-29):** Still open. `SECURITY` is an ordinary preference category; nothing keeps it on.
 
 ---
 

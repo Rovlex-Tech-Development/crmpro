@@ -18,6 +18,8 @@ export default () => {
 
   return {
     app: {
+      // Namespaces this plane's keys in the Redis both APIs share (rate limits).
+      name: 'admin-api',
       port: parseInt(process.env.PORT ?? '3100', 10),
       nodeEnv: process.env.NODE_ENV ?? 'development',
       version: process.env.API_VERSION ?? '1.0.0',
@@ -43,7 +45,10 @@ export default () => {
     auth: {
       accessSecret: process.env.JWT_ACCESS_SECRET,
       accessExpiration: process.env.JWT_ACCESS_EXPIRATION ?? '15m',
-      refreshExpiration: process.env.JWT_REFRESH_EXPIRATION ?? '30d',
+      refreshExpiration:
+        process.env.REFRESH_TOKEN_EXPIRATION ??
+        process.env.JWT_REFRESH_EXPIRATION ??
+        '12h',
       /** SameSite=None; Secure refresh cookie when the admin SPA is on another site (prod only). */
       refreshCookieCrossOrigin: parseBoolean(
         process.env.REFRESH_COOKIE_CROSS_ORIGIN,

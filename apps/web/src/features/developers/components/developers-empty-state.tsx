@@ -1,7 +1,7 @@
 "use client";
 
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import { useDeveloperUiStore } from "@/features/developers/stores/developer-ui-store";
 import { usePermissions } from "@/hooks/use-permissions";
 

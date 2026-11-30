@@ -2,7 +2,6 @@ export const PERMISSIONS = {
   LEAD_CREATE: 'lead.create',
   LEAD_READ: 'lead.read',
   LEAD_UPDATE: 'lead.update',
-  LEAD_DELETE: 'lead.delete',
   LEAD_ASSIGN: 'lead.assign',
   /** Merge a duplicate lead into another (both must be in the user's scope). */
   LEAD_MERGE: 'lead.merge',
@@ -56,13 +55,9 @@ export const PERMISSIONS = {
   USER_CREATE: 'user.create',
   USER_READ: 'user.read',
   USER_UPDATE: 'user.update',
-  USER_DELETE: 'user.delete',
   USER_MANAGE: 'user.manage',
 
-  ROLE_CREATE: 'role.create',
   ROLE_READ: 'role.read',
-  ROLE_UPDATE: 'role.update',
-  ROLE_DELETE: 'role.delete',
   ROLE_MANAGE: 'role.manage',
 
   FILE_UPLOAD: 'file.upload',
@@ -88,7 +83,6 @@ export const PERMISSIONS = {
 
   AUDIT_READ: 'audit.read',
 
-  TENANT_MANAGE: 'tenant.manage',
   BILLING_MANAGE: 'billing.manage',
 
   SETTINGS_READ: 'settings.read',
@@ -129,7 +123,6 @@ export const PERMISSION_GROUPS = {
     PERMISSIONS.LEAD_CREATE,
     PERMISSIONS.LEAD_READ,
     PERMISSIONS.LEAD_UPDATE,
-    PERMISSIONS.LEAD_DELETE,
     PERMISSIONS.LEAD_ASSIGN,
     PERMISSIONS.LEAD_MERGE,
     PERMISSIONS.LEAD_READ_TEAM,
@@ -180,14 +173,10 @@ export const PERMISSION_GROUPS = {
     PERMISSIONS.USER_CREATE,
     PERMISSIONS.USER_READ,
     PERMISSIONS.USER_UPDATE,
-    PERMISSIONS.USER_DELETE,
     PERMISSIONS.USER_MANAGE,
   ],
   ROLES: [
-    PERMISSIONS.ROLE_CREATE,
     PERMISSIONS.ROLE_READ,
-    PERMISSIONS.ROLE_UPDATE,
-    PERMISSIONS.ROLE_DELETE,
     PERMISSIONS.ROLE_MANAGE,
   ],
   FILES: [
@@ -216,7 +205,7 @@ export const PERMISSION_GROUPS = {
     PERMISSIONS.SUPPORT_UPDATE,
   ],
   AUDIT: [PERMISSIONS.AUDIT_READ],
-  TENANT: [PERMISSIONS.TENANT_MANAGE, PERMISSIONS.BILLING_MANAGE],
+  TENANT: [PERMISSIONS.BILLING_MANAGE],
   SETTINGS: [PERMISSIONS.SETTINGS_READ, PERMISSIONS.SETTINGS_MANAGE],
 } as const satisfies Record<string, readonly PermissionKey[]>;
 
@@ -289,6 +278,8 @@ export const ADMIN_PERMISSION_GROUP_ORDER = [
 /** Stable UI iteration order for permission groups. */
 export const PERMISSION_GROUP_ORDER = [
   'LEADS',
+  'DEALS',
+  'TARGETS',
   'LEAD_NOTES',
   'LEAD_SOURCES',
   'DEVELOPERS',
@@ -305,4 +296,5 @@ export const PERMISSION_GROUP_ORDER = [
   'SUPPORT',
   'AUDIT',
   'TENANT',
+  'SETTINGS',
 ] as const satisfies readonly PermissionGroupKey[];

@@ -1,14 +1,14 @@
 "use client";
 
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import { useExportUiStore } from "@/features/exports/stores/export-ui-store";
 import type { ExportJobStatus } from "@/features/exports/types";
 import { usePermissions } from "@/hooks/use-permissions";

@@ -40,6 +40,7 @@ export class UpdateLeadDto extends LeadProfileFieldsDto {
   )
   @IsString()
   @MinLength(1)
+  @MaxLength(32)
   primaryPhone?: string;
 
   @IsOptional()
@@ -52,6 +53,7 @@ export class UpdateLeadDto extends LeadProfileFieldsDto {
   })
   @IsString()
   @MinLength(1)
+  @MaxLength(32)
   secondaryPhone?: string | null;
 
   @IsOptional()

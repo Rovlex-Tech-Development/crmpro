@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,8 +10,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/dialog";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { ProjectUpdateForm } from "@/features/project-updates/components/project-update-form";
 import { ProjectUpdateItem } from "@/features/project-updates/components/project-update-item";
 import { useProjectUpdates } from "@/features/project-updates/hooks";

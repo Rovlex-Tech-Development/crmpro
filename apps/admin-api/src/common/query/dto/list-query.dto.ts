@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
-import { PaginationQueryDto } from '../../pagination/dto/pagination-query.dto';
+import { PaginationQueryDto } from '@crmpro/nest-common';
 import { normalizeSearchInput } from '../utils/search.util';
 
 export class ListQueryDto extends PaginationQueryDto {

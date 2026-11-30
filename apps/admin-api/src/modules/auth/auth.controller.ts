@@ -14,7 +14,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { AdminPermissionsService } from '../../common/auth/services/admin-permissions.service';
-import { toListResponseData } from '../../common/http/list-response';
+import { toListResponseData } from '@crmpro/nest-common';
 import { RateLimitGuard } from '../../common/rate-limit/rate-limit.guard';
 import { AuthRateLimit } from '../../common/rate-limit/rate-limit.decorator';
 import { AuthService } from './auth.service';
@@ -42,7 +42,7 @@ export class AuthController {
     return {
       nodeEnv: this.configService.get<string>('app.nodeEnv') ?? 'development',
       refreshExpiration:
-        this.configService.get<string>('auth.refreshExpiration') ?? '30d',
+        this.configService.get<string>('auth.refreshExpiration') ?? '12h',
       refreshCookieCrossOrigin:
         this.configService.get<boolean>('auth.refreshCookieCrossOrigin') ??
         false,

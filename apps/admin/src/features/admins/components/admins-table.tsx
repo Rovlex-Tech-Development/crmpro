@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
+import { Badge } from "@crmpro/ui/badge";
 import { AdminRowActions, AdminRowContextMenu } from "@/features/admins/components/admin-row-actions";
-import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import type { AdminListItem } from "@/features/admins/types";
 import { formatRelativeTime, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";

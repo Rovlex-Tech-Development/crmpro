@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,7 +8,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@crmpro/ui/dialog";
 import { useRevokeApiKey } from "@/features/api-keys/hooks";
 import type { ApiKey } from "@/features/api-keys/types";
 

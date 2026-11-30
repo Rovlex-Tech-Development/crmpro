@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import type { ContractStatus } from "@/features/contracts/types";
 import { CONTRACT_STATUS_LABELS } from "@/features/contracts/types";
 import { cn } from "@/lib/utils";

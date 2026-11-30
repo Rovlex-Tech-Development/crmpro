@@ -3,21 +3,37 @@ import {
   WebSocketServer,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  OnGatewayInit,
   SubscribeMessage,
   MessageBody,
   ConnectedSocket,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
-import { Logger } from '@nestjs/common';
+import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { TenantAccessService } from '../../common/tenant-access/tenant-access.service';
 import { AccessTokenPayload } from '../auth/types/jwt-payload.type';
+import {
+  ADMIN_BROADCAST_ROOM,
+  REALTIME_EVENTS,
+  tenantRoom,
+  userRoom,
+} from '@crmpro/shared/realtime';
 
 interface SocketAuth {
   userId: string;
   tenantId: string;
+  sessionId: string;
 }
+
+/**
+ * Sessions are checked when a socket connects; after that a revoked session
+ * (sign-out, password reset, deactivation, suspension) would keep receiving
+ * events. Every minute the gateway re-reads the sessions of its own sockets
+ * in one query and disconnects those that are no longer live.
+ */
+const SESSION_RECHECK_INTERVAL_MS = 60_000;
 
 interface SocketData {
   auth?: SocketAuth;
@@ -25,12 +41,17 @@ interface SocketData {
 
 @WebSocketGateway()
 export class RealtimeGateway
-  implements OnGatewayConnection, OnGatewayDisconnect
+  implements
+    OnGatewayInit,
+    OnGatewayConnection,
+    OnGatewayDisconnect,
+    OnModuleDestroy
 {
   @WebSocketServer()
   server: Server;
 
   private readonly logger = new Logger(RealtimeGateway.name);
+  private sessionRecheck?: NodeJS.Timeout;
 
   constructor(
     private readonly jwtService: JwtService,
@@ -43,10 +64,10 @@ export class RealtimeGateway
       const auth = await this.authenticate(client);
 
       (client.data as SocketData).auth = auth;
-      await client.join(`user:${auth.userId}`);
+      await client.join(userRoom(auth.userId));
       // Tenant room only ever receives data-free "invalidate" hints, so it is
       // safe regardless of each member's lead scope (data is refetched via API).
-      await client.join(`tenant:${auth.tenantId}`);
+      await client.join(tenantRoom(auth.tenantId));
       this.logger.debug(`User ${auth.userId} connected to websocket`);
     } catch (error) {
       this.logger.warn(
@@ -56,11 +77,54 @@ export class RealtimeGateway
     }
   }
 
+  afterInit(): void {
+    this.sessionRecheck = setInterval(() => {
+      void this.disconnectEndedSessions();
+    }, SESSION_RECHECK_INTERVAL_MS);
+    this.sessionRecheck.unref();
+  }
+
+  onModuleDestroy(): void {
+    clearInterval(this.sessionRecheck);
+  }
+
+  /** Disconnects this instance's sockets whose session was revoked or expired. */
+  async disconnectEndedSessions(): Promise<void> {
+    const socketsBySession = new Map<string, Socket[]>();
+    for (const socket of this.server.sockets.sockets.values()) {
+      const sessionId = (socket.data as SocketData).auth?.sessionId;
+      if (!sessionId) continue;
+      socketsBySession.set(sessionId, [
+        ...(socketsBySession.get(sessionId) ?? []),
+        socket,
+      ]);
+    }
+    if (socketsBySession.size === 0) return;
+
+    try {
+      const live = await this.prisma.userSession.findMany({
+        where: {
+          id: { in: [...socketsBySession.keys()] },
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        select: { id: true },
+      });
+      const liveIds = new Set(live.map((session) => session.id));
+      for (const [sessionId, sockets] of socketsBySession) {
+        if (liveIds.has(sessionId)) continue;
+        for (const socket of sockets) socket.disconnect(true);
+      }
+    } catch (error) {
+      this.logger.warn(`Session recheck failed: ${(error as Error).message}`);
+    }
+  }
+
   handleDisconnect() {
     this.logger.debug('Client disconnected');
   }
 
-  @SubscribeMessage('typing')
+  @SubscribeMessage(REALTIME_EVENTS.TYPING)
   async handleTyping(
     @ConnectedSocket() client: Socket,
     @MessageBody() payload: { conversationId: string; isTyping: boolean },
@@ -92,7 +156,7 @@ export class RealtimeGateway
       return;
     }
 
-    this.server.to('admin-broadcast').emit('typing', {
+    this.server.to(ADMIN_BROADCAST_ROOM).emit(REALTIME_EVENTS.TYPING, {
       conversationId: conversation.id,
       actorType: 'USER',
       isTyping: payload.isTyping,
@@ -170,6 +234,10 @@ export class RealtimeGateway
       throw new Error('Session is not active');
     }
 
-    return { userId: user.id, tenantId: user.tenantId };
+    return {
+      userId: user.id,
+      tenantId: user.tenantId,
+      sessionId: payload.sessionId,
+    };
   }
 }

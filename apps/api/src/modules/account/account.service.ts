@@ -4,7 +4,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { AuditWriterService } from '../audit/audit-writer.service';
 import type { AuthenticatedUser } from '../auth/types/jwt-payload.type';
 import type { SanitizedUser } from '../auth/types/sanitized-user.type';

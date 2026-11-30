@@ -21,7 +21,7 @@ import {
   stageIconKey,
   stageTint,
 } from "@/components/crm/stage-visuals";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -30,7 +30,7 @@ import {
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
-} from "@/components/ui/context-menu";
+} from "@crmpro/ui/context-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,7 +41,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@crmpro/ui/dropdown-menu";
 import { useLeadFilterOptions } from "@/features/leads/hooks";
 import { useArchiveLead, useMoveLeadStage, useRestoreLead } from "@/features/leads/mutations";
 import { useLeadUiStore } from "@/features/leads/stores/lead-ui-store";

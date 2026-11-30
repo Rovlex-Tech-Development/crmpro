@@ -5,10 +5,10 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import {
   useAdminSupportConversation,
   useAdminSupportConversations,
@@ -27,6 +27,8 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useRealtimeStore } from "@/stores/realtime-store";
 import { formatNumber, formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { supportDraftKey } from "@/lib/support-drafts";
+import { REALTIME_EVENTS } from "@crmpro/shared/realtime";
 
 const STATUS_LABEL: Record<SupportConversationStatus, string> = {
   OPEN: "Open",
@@ -231,7 +233,7 @@ function AdminThreadPane({ conversationId }: { conversationId: string }) {
     useAdminSupportConversation(conversationId);
   const reply = useReplyAdminSupport(conversationId);
   const updateStatus = useUpdateAdminSupportStatus();
-  const draftKey = `crmpro_admin_support_draft_${conversationId}`;
+  const draftKey = supportDraftKey(conversationId);
   // Drafts are per conversation; the pane is keyed by conversation, so this
   // initializer runs again whenever the user switches threads.
   const [draft, setDraft] = useState(() => readDraft(draftKey));
@@ -252,8 +254,8 @@ function AdminThreadPane({ conversationId }: { conversationId: string }) {
         setIsUserTyping(payload.isTyping);
       }
     };
-    socket.on('typing', onTyping);
-    return () => { socket.off('typing', onTyping); };
+    socket.on(REALTIME_EVENTS.TYPING, onTyping);
+    return () => { socket.off(REALTIME_EVENTS.TYPING, onTyping); };
   }, [socket, conversationId]);
 
   useEffect(() => {
@@ -268,10 +270,10 @@ function AdminThreadPane({ conversationId }: { conversationId: string }) {
   const handleDraftChange = (val: string) => {
     setDraft(val);
     if (socket) {
-      socket.emit('typing', { conversationId, userId: data?.createdByUser?.id, isTyping: true });
+      socket.emit(REALTIME_EVENTS.TYPING, { conversationId, userId: data?.createdByUser?.id, isTyping: true });
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       typingTimeoutRef.current = setTimeout(() => {
-        socket.emit('typing', { conversationId, userId: data?.createdByUser?.id, isTyping: false });
+        socket.emit(REALTIME_EVENTS.TYPING, { conversationId, userId: data?.createdByUser?.id, isTyping: false });
       }, 2000);
     }
   };

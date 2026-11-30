@@ -7,15 +7,15 @@ import { AppIcons } from "@/components/icons/app-icons";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { useDataTable } from "@/components/data-table/use-data-table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import { DealStatusBadge } from "@/features/deals/components/deal-status-badge";
 import { DealsTotals } from "@/features/deals/components/deals-totals";
 import { useDeals } from "@/features/deals/hooks";

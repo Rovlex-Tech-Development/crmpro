@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import { PlanRowActions, PlanRowContextMenu } from "@/features/plans/components/plan-row-actions";
-import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import type { PlanListItem } from "@/features/plans/types";
 import { formatMoney, formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";

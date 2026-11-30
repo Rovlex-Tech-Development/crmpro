@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/card";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { useSystemHealth } from "@/features/system/hooks";
 import type {
   HealthStatus,

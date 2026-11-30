@@ -5,6 +5,8 @@ const apiProxyTarget =
   process.env.API_PROXY_TARGET ?? "http://localhost:3100";
 
 const nextConfig: NextConfig = {
+  // The shared UI primitives ship as TypeScript source.
+  transpilePackages: ["@crmpro/ui"],
   // Docker images (apps/admin/Dockerfile) set NEXT_OUTPUT=standalone: a self-contained server
   // with only the files it needs. The monorepo root is traced so workspace packages are included.
   ...(process.env.NEXT_OUTPUT === "standalone" && {

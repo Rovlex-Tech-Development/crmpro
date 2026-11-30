@@ -1,5 +1,12 @@
 import { createRequire } from 'node:module';
 import { dirname, join, sep } from 'node:path';
+import {
+  MAX_THUMBNAIL_SOURCE_PIXELS,
+  readImageDimensions,
+} from './image-dimensions';
+
+/** A first page taller than this many widths is not worth a thumbnail. */
+const MAX_PDF_PAGE_ASPECT = 8;
 
 /*
  * Pure rendering helpers, kept apart from FileThumbnailService so unit tests
@@ -43,6 +50,11 @@ export async function renderPdfFirstPage(
     const page = await document.getPage(1);
     const base = page.getViewport({ scale: 1 });
     const viewport = page.getViewport({ scale: width / base.width });
+    // The canvas is sized from the page: an absurdly tall page would
+    // allocate a huge canvas for a 320 px wide preview.
+    if (viewport.height > width * MAX_PDF_PAGE_ASPECT) {
+      throw new Error('PDF first page is too tall to thumbnail');
+    }
     const canvas = createCanvas(
       Math.ceil(viewport.width),
       Math.ceil(viewport.height),
@@ -67,6 +79,18 @@ export async function resizeImage(
   width: number,
   quality: number,
 ): Promise<Buffer> {
+  // Check the declared size before decoding: a small file can declare
+  // dimensions that would exhaust the API's memory once decoded.
+  const declared = readImageDimensions(source);
+  if (!declared) {
+    throw new Error('Unreadable image header');
+  }
+  if (declared.width * declared.height > MAX_THUMBNAIL_SOURCE_PIXELS) {
+    throw new Error(
+      `Image too large to thumbnail (${declared.width}×${declared.height})`,
+    );
+  }
+
   const { createCanvas, loadImage } = await import('@napi-rs/canvas');
   const image = await loadImage(source);
   const scale = Math.min(1, width / Math.max(image.width, 1));

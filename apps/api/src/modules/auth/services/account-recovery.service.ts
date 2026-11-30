@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Prisma, UserTokenType } from '@crmpro/database';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { PasswordService } from '../../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { UserTokensService } from '../../../common/security/user-tokens.service';
 import { TenantAccessService } from '../../../common/tenant-access/tenant-access.service';
 import { AuditWriterService } from '../../audit/audit-writer.service';
@@ -33,6 +33,19 @@ export class AccountRecoveryService {
     private readonly tenantAccess: TenantAccessService,
     private readonly auditWriter: AuditWriterService,
   ) {}
+
+  /**
+   * `requestPasswordReset` in the background; failures are logged, never
+   * thrown. The lookup, token and SMTP send only happen for real accounts,
+   * so awaiting them would let response time reveal which emails exist.
+   */
+  queuePasswordReset(tenantSlug: string, email: string): void {
+    this.requestPasswordReset(tenantSlug, email).catch((error: unknown) => {
+      this.logger.error(
+        `Password reset failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
+  }
 
   /** Always resolves; emails a link only to active, reachable accounts. */
   async requestPasswordReset(tenantSlug: string, email: string): Promise<void> {

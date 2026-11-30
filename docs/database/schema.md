@@ -1,10 +1,19 @@
-# CRMPro — Database Schema Design
+# Nomow — Database Schema Design
 
 # Overview
 
-This document defines the conceptual database schema for CRMPro.
+**Source of truth:** `packages/database/prisma/schema.prisma`. When this document and the schema
+disagree, the schema is right; fix this document.
 
-This is a domain design document, not the final Prisma schema.
+This document explains the core domain models. It covers 18 of the 51 models. Not covered
+here (read them in `schema.prisma`): TenantSettings, TenantContract, TenantNote, Team,
+UserSession, UserToken, ApiKey, LostReason, Interaction, Task, FileFolder, FileUploadIntent,
+Notification, NotificationPreference, PlatformAdmin, AdminRole, AdminPermission,
+AdminRolePermission, AdminSession, AdminAuditLog, AdminSecurityEvent, AdminNote,
+SupportConversation, SupportMessage, SavedView, Deal, Target, SourceSpend, UserDailyStat,
+UserAchievement, CustomFieldDefinition, ProjectUpdate, RolePermission.
+
+Cross-cutting rules are in [conventions.md](conventions.md).
 
 Purpose:
 
@@ -14,7 +23,7 @@ Purpose:
 - define constraints
 - define domain rules before implementation
 
-CRMPro uses:
+Nomow uses:
 
 - PostgreSQL
 - Prisma ORM
@@ -53,255 +62,9 @@ Schema is divided into 4 domains:
 
 # Global Rules
 
----
-
-## Onboarding
-
-When a tenant is created:
-
-1. Tenant row is created
-2. Default roles are seeded
-3. Default permissions are assigned
-4. One default pipeline is created
-5. Default pipeline stages are created
-6. Owner user is created
-
----
-
-## IDs
-
-All business entities use UUIDs.
-
-Avoid sequential integer IDs for tenant-owned records.
-
----
-
-## Timestamps
-
-All domain entities include:
-
-- createdAt
-- updatedAt
-
-Standard across CRM and system entities, including:
-
-- Project, LeadSource, Pipeline, PipelineStage
-- Lead, LeadProjectInterest, LeadNote
-- ImportJob, ExportJob
-- Developer
-
-Append-only / immutable entities use `createdAt` only (no `updatedAt`):
-
-- LeadActivity
-- AuditLog
-
-Operational entities may additionally include:
-
-- completedAt
-- deletedAt
-
-Timestamps support sorting, analytics, SLA tracking, and dashboards — especially on `Lead`.
-
----
-
-## Denormalized `tenantId`
-
-Some entities store `tenantId` even though tenant ownership is already reachable through a parent relation.
-
-Examples:
-
-```text
-PipelineStage → Pipeline → Tenant
-LeadActivity  → Lead → Tenant
-LeadNote      → Lead → Tenant
-```
-
-### Real FK vs denormalized copy
-
-| Pattern | Entities | `tenantId` in DB |
-| ------- | -------- | -------------- |
-| **Real foreign key** | `Pipeline`, `Lead`, `Project`, `LeadSource`, `FileAsset`, `AuditLog`, `ImportJob`, `ExportJob`, `Developer`, `Role`, `User` | FK to `Tenant` — draw `Tenant \|\|--o{ Entity` in ERD |
-| **Denormalized copy (no FK)** | `PipelineStage`, `LeadActivity`, `LeadNote` | Plain column — **not** a Prisma/DB relation |
-
-On denormalized tables:
-
-- `tenantId` is a **cached copy** for fast filtering and composite indexes
-- **No database foreign key** to `Tenant`
-- Application layer sets `tenantId` from the parent on create and validates on update
-- ERD shows **no** `Tenant → PipelineStage` (or similar) line — ownership is via the parent chain only
-
-`tenantId` is denormalized on these tables for:
-
-- fast tenant-scoped queries without extra joins
-- simpler Prisma `where: { tenantId }` filters
-- composite indexes such as `(tenantId, createdAt)`
-
-**Application rule:** denormalized `tenantId` must always match the parent chain.
-
-Examples:
-
-- `pipelineStage.tenantId === pipeline.tenantId`
-- `leadActivity.tenantId === lead.tenantId`
-- `leadNote.tenantId === lead.tenantId`
-
-Prisma shape (denormalized — no `@relation` on `tenantId`):
-
-```prisma
-model PipelineStage {
-  tenantId String @db.Uuid // denormalized copy — not a relation
-  pipeline Pipeline @relation(fields: [pipelineId], references: [id])
-  // ...
-}
-```
-
----
-
-## Unique Constraints
-
-Required or strongly recommended uniqueness rules.
-
-| Entity | Constraint | Notes |
-| ------ | ---------- | ----- |
-| `Tenant` | `slug` unique | Already required |
-| `Permission` | `key` unique | Global |
-| `User` | `@@unique([tenantId, email])` | Tenant-scoped login |
-| `Role` | `@@unique([tenantId, name])` | No duplicate "Manager" per tenant |
-| `Developer` | `@@unique([tenantId, name])` | No duplicate developer names |
-| `Project` | `@@unique([tenantId, name])` | No accidental duplicate project names per tenant |
-| `Pipeline` | `@@unique([tenantId, name])` | No duplicate pipeline names |
-| `LeadSource` | `@@unique([tenantId, name])` | No duplicate source names |
-| `PipelineStage` | `@@unique([pipelineId, sortOrder])` | No two stages at same position |
-| `PipelineStage` | `@@unique([pipelineId, name])` | Recommended — no duplicate stage names in one pipeline |
-| `LeadProjectInterest` | `@@unique([leadId, projectId])` | Composite PK |
-
----
-
-## Recommended Indexes
-
-Define hot-query indexes at schema design time. CRM list and timeline queries are index-sensitive at scale.
-
-### Leads list
-
-Typical filters: `tenantId`, `pipelineId`, `pipelineStageId`, `assignedUserId`, `createdAt`, `status`.
-
-```prisma
-@@index([tenantId, pipelineStageId, assignedUserId])
-@@index([tenantId, createdAt(sort: Desc)])
-@@index([tenantId, status])
-@@index([tenantId, primaryPhoneNormalized]) // dedupe / search
-@@index([tenantId, secondaryPhoneNormalized]) // dedupe (secondary match path)
-```
-
-### Lead activity timeline
-
-```prisma
-@@index([leadId, createdAt(sort: Desc)])
-@@index([tenantId, createdAt(sort: Desc)]) // on LeadActivity denormalized tenantId
-```
-
-### Audit logs
-
-```prisma
-@@index([tenantId, createdAt(sort: Desc)])
-```
-
-### Pipeline stages
-
-```prisma
-@@index([tenantId])              // denormalized copy — fast tenant filter
-@@index([pipelineId, sortOrder])
-```
-
-### File assets
-
-```prisma
-@@index([tenantId, category])
-@@index([leadId])
-@@index([projectId])
-objectKey String @unique         // globally unique S3 key — lookup + dedupe
-```
-
-### Background jobs
-
-```prisma
-@@index([status])                // worker: WHERE status = PENDING
-@@index([tenantId])
-```
-
----
-
-## Soft Delete
-
-Soft deletion is preferred for business entities.
-
-Entities that should support soft delete:
-
-- Tenant
-- User
-- Developer
-- Project
-- Lead
-- LeadNote
-- FileAsset
-
-Use:
-
-- deletedAt nullable timestamp
-
-Avoid hard deletes unless absolutely necessary.
-
----
-
-## Storage Accounting
-
-Storage quotas use exact byte values.
-
-- Use `bigint` for all storage size fields
-- Never use floating-point GB values for quota accounting
-
-Bad:
-
-- `4.73 GB`
-
-Good:
-
-- `5078792131` bytes
-
-Quota checks compare bytes directly:
-
-```ts
-if (
-  tenant.storageUsedBytes + uploadSizeBytes >
-  subscriptionPlan.maxStorageBytes
-) {
-  throw new QuotaExceededError();
-}
-```
-
-- `FileAsset` is the source of truth for stored files
-- `Tenant.storageUsedBytes` is a cached aggregate for fast quota checks
-
-See [Storage Accounting Flow](#storage-accounting-flow) for upload/delete behavior.
-
----
-
-## Tenant Isolation Rule
-
-Every tenant-owned query must include tenant filter.
-
-Safe example:
-
-```ts
-where: {
-  tenantId;
-}
-```
-
-Unsafe example:
-
-```ts
-findMany();
-```
+Moved to [conventions.md](conventions.md): onboarding, IDs, timestamps, denormalized
+`tenantId`, unique constraints (including the partial unique indexes), indexes, soft delete,
+storage accounting and the tenant isolation rule.
 
 ---
 
@@ -404,7 +167,7 @@ Tenant → many ExportJobs
 
 ## Storage Accounting Flow
 
-CRMPro uses AWS S3 for blob storage. S3 stores objects only — it does not track tenant ownership, business relationships, soft deletion, permissions, or quota accounting. The database owns that metadata via `FileAsset`.
+Nomow uses AWS S3 for blob storage. S3 stores objects only — it does not track tenant ownership, business relationships, soft deletion, permissions, or quota accounting. The database owns that metadata via `FileAsset`.
 
 ### Upload flow
 
@@ -500,7 +263,7 @@ Rules:
 - Tenants can create custom roles
 - Role name is not authorization source
 - Permissions are authorization source
-- Role name unique per tenant: `@@unique([tenantId, name])`
+- Role name unique per tenant among live rows: a partial unique index on `(tenantId, name)` `WHERE "deletedAt" IS NULL` (migration `20261116121000_partial_unique_names`). It is not in `schema.prisma`, so a soft-deleted name can be reused.
 
 Relationships:
 
@@ -615,7 +378,7 @@ Fields:
 Rules:
 
 - Tenant-owned
-- Name unique per tenant: `@@unique([tenantId, name])`
+- Name unique per tenant among live rows: a partial unique index on `(tenantId, name)` `WHERE "deletedAt" IS NULL` (migration `20261116121000_partial_unique_names`). It is not in `schema.prisma`, so a soft-deleted name can be reused.
 - Soft-deletable
 
 Relationships:
@@ -654,7 +417,7 @@ Rules:
 
 - Tenant-owned
 - Belongs to one developer (`developerId` required)
-- Name unique per tenant: `@@unique([tenantId, name])` — prevents accidental duplicates (e.g. two "Mountain View" rows)
+- Name unique per tenant among live rows: a partial unique index on `(tenantId, name)` `WHERE "deletedAt" IS NULL` (migration `20261116121000_partial_unique_names`). It is not in `schema.prisma`, so a soft-deleted name can be reused.
 - Leads can be interested in multiple projects
 - Project can have many interested leads
 
@@ -784,7 +547,7 @@ Tenant-specific pipeline stage.
 Fields:
 
 - id
-- tenantId — denormalized copy, **not a FK** (see [Denormalized tenantId](#denormalized-tenantid))
+- tenantId — denormalized copy, **not a FK** (see [Denormalized tenantId](conventions.md#denormalized-tenantid))
 - pipelineId
 - name
 - color
@@ -1020,7 +783,7 @@ User-triggered:
 Fields:
 
 - id
-- tenantId — denormalized copy, **not a FK** (see [Denormalized tenantId](#denormalized-tenantid))
+- tenantId — denormalized copy, **not a FK** (see [Denormalized tenantId](conventions.md#denormalized-tenantid))
 - leadId
 - actorUserId
 - eventType
@@ -1120,7 +883,7 @@ Examples:
 Fields:
 
 - id
-- tenantId — denormalized copy, **not a FK** (see [Denormalized tenantId](#denormalized-tenantid))
+- tenantId — denormalized copy, **not a FK** (see [Denormalized tenantId](conventions.md#denormalized-tenantid))
 - leadId
 - authorId
 - content
@@ -1463,13 +1226,16 @@ User management UI must offer **Restore deleted user** (or explicit hard delete)
 Most tenant-scoped names use straightforward Prisma syntax:
 
 ```prisma
-@@unique([tenantId, name])   // Role, Developer, Project, Pipeline, LeadSource
+@@unique([tenantId, name])   // Pipeline, LeadSource, LostReason
 @@unique([pipelineId, sortOrder])
 @@unique([pipelineId, name])
 @@unique([leadId, projectId])
 ```
 
-No special Prisma issues for these. The soft-deleted email case is the exception — hard unique includes deleted rows by design.
+Role, Developer and Project names are different: they are unique among live rows only, through
+partial unique indexes in raw migration SQL. See
+[conventions.md](conventions.md#partial-unique-indexes-raw-sql-only). The soft-deleted email
+case on `User` is a plain unique that includes deleted rows by design.
 
 ## FileAsset category invariants
 
@@ -1608,7 +1374,7 @@ erDiagram
 
 # Entity Relationship Diagram (Phase 2 CRM Core)
 
-**Denormalized `tenantId`:** `PipelineStage`, `LeadActivity`, and `LeadNote` store `tenantId` as a plain column (no DB FK, no ERD line to `Tenant`). See [Denormalized tenantId](#denormalized-tenantid).
+**Denormalized `tenantId`:** `PipelineStage`, `LeadActivity`, and `LeadNote` store `tenantId` as a plain column (no DB FK, no ERD line to `Tenant`). See [Denormalized tenantId](conventions.md#denormalized-tenantid).
 
 ```mermaid
 erDiagram
@@ -1869,5 +1635,5 @@ Note creation inserts `LeadNote` and appends `LeadActivity(NOTE_ADDED)` — two 
 
 Duplicate lead detection uses `primaryPhoneNormalized` against OPEN leads — application policy, not DB unique. See [Duplicate lead detection](#duplicate-lead-detection-application-policy).
 
-If CRMPro later supports multiple industry templates or admin-managed onboarding templates,
+If Nomow later supports multiple industry templates or admin-managed onboarding templates,
 template entities may be introduced.

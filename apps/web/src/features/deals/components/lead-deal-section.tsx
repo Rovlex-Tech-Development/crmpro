@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@crmpro/ui/button";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import {
   CancelDealDialog,
   ContractDealDialog,

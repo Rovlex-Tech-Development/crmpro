@@ -7,8 +7,10 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { ADMIN_PERMISSIONS } from '@crmpro/shared';
 import {
   AdminPermissionsGuard,
@@ -17,6 +19,7 @@ import {
 import { CurrentAdmin } from '../auth/decorators/current-admin.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { AuthenticatedAdmin } from '../auth/auth.types';
+import { extractRequestSecurityMetadata } from '../auth/utils/request-metadata.util';
 import {
   CreateAdminSupportMessageDto,
   GetAdminSupportConversationsQueryDto,
@@ -56,8 +59,14 @@ export class AdminSupportController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreateAdminSupportMessageDto,
     @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Req() req: Request,
   ) {
-    const data = await this.supportService.reply(id, admin.id, dto);
+    const data = await this.supportService.reply(
+      id,
+      admin.id,
+      dto,
+      extractRequestSecurityMetadata(req),
+    );
     return { success: true, data };
   }
 
@@ -66,8 +75,15 @@ export class AdminSupportController {
   async updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAdminSupportStatusDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Req() req: Request,
   ) {
-    const data = await this.supportService.updateStatus(id, dto);
+    const data = await this.supportService.updateStatus(
+      id,
+      admin.id,
+      dto,
+      extractRequestSecurityMetadata(req),
+    );
     return { success: true, data };
   }
 }

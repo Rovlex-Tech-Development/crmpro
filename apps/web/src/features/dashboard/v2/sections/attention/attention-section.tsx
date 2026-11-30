@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@crmpro/ui/button";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import type { DashboardSectionProps } from "@/features/dashboard/v2/period";
 import { useNow } from "@/hooks/use-now";
 import { usePermissions } from "@/hooks/use-permissions";

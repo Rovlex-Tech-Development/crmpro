@@ -4,11 +4,11 @@ services:
     container_name: crmpro-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-crmpro}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
-      - "${POSTGRES_PORT}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     networks:
@@ -17,31 +17,32 @@ services:
       test:
         [
           "CMD-SHELL",
-          "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -p 5432",
+          "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-crmpro} -p 5432",
         ]
       interval: 5s
       timeout: 5s
       retries: 5
       start_period: 30s
 
+  # Valkey, as on the servers (infra/compose/compose.yml). No password locally.
   redis:
-    image: redis:8-alpine
+    image: valkey/valkey:9.1-alpine
     container_name: crmpro-redis
     restart: unless-stopped
     ports:
-      - "${REDIS_PORT}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     networks:
       - crmpro-network
-    command: redis-server --appendonly yes
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
 
   adminer:
-    image: adminer
+    image: adminer:5
     container_name: crmpro-adminer
     restart: unless-stopped
     ports:
-      - "${ADMINER_PORT}:8080"
+      - "127.0.0.1:${ADMINER_PORT:-8080}:8080"
     depends_on:
       - postgres
     networks:
@@ -54,8 +55,8 @@ services:
     container_name: crmpro-mailpit
     restart: unless-stopped
     ports:
-      - "${MAILPIT_SMTP_PORT:-1025}:1025"
-      - "${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     networks:
       - crmpro-network
 

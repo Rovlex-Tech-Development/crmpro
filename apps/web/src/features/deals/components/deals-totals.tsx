@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import type { DealStatus, DealTotals } from "@/features/deals/types";
 import { DEAL_STATUS_LABELS } from "@/features/deals/utils/deal-format";
 import { formatMoney, formatNumber } from "@/lib/format";

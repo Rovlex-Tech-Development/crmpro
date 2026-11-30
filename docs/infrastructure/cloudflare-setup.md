@@ -64,8 +64,9 @@ Dashboard labels move around; if a name below doesn't match exactly, use the das
 | A    | `@`  | `rovlex-vps`'s public IPv4                 |
 | A    | `*`  | the same IPv4                              |
 
-That covers `staging.nomow.app`, every `*-staging.nomow.app` workspace, `admin-staging.nomow.app`
-and, later, production names. Until the server step is done these hosts answer with a Cloudflare
+That covers `staging.nomow.app`, every `*-staging.nomow.app` workspace, `admin-staging.nomow.app`,
+the public website on `nomow.app` / `www.nomow.app` (served from staging for now) and, later,
+production names. Until the server step is done these hosts answer with a Cloudflare
 52x error. That is expected.
 
 Email records come in §7.
@@ -81,6 +82,10 @@ Email records come in §7.
 | **Caching → Configuration → Browser Cache TTL**                         | Respect Existing Headers | The apps set their own cache headers.                                  |
 
 (Email Address Obfuscation used to live under "Scrape Shield"; the new dashboard moved it.)
+
+Security headers (`Content-Security-Policy`, `Permissions-Policy` and the rest) come from the
+project Caddy ([`deployment-plan.md`](deployment-plan.md) §4). Don't add them again in
+Cloudflare.
 
 Then one rule so integrations can reach the inbound leads API. **Browser Integrity Check** (on by
 default, under Security → Settings) challenges requests with a missing or unusual `User-Agent`.
@@ -209,8 +214,8 @@ yet. Staging holds only demo data, so it can wait. Do it, or add admin 2FA, befo
 
 `/srv/crmpro-staging/secrets/staging.env` (template: [`infra/secrets.example.env`](../../infra/secrets.example.env)).
 In the server step I run `infra/server/init-secrets.sh`, which generates the database password,
-both JWT secrets, the monitoring key and the demo passwords. Then you open the file over SSH and
-fill in the rest yourself:
+the Valkey password (`VALKEY_PASSWORD`), both JWT secrets, the monitoring key and the demo
+passwords. Then you open the file over SSH and fill in the rest yourself:
 
 ```bash
 R2_ACCOUNT_ID=                # the Cloudflare account ID (not secret)
@@ -218,6 +223,7 @@ R2_ACCESS_KEY_ID=             # you: R2 token's Access Key ID
 R2_SECRET_ACCESS_KEY=         # you: R2 token's Secret Access Key
 RESEND_API_KEY=               # you: Resend API key
 SEED_ADMIN_EMAIL=             # you: the email you sign in to admin-staging with
+DEMO_EMAIL_TO=                # you: where the website's demo requests are emailed
 ```
 
 Everything else (Resend's SMTP host and port, the bucket name, `MAIL_FROM`) is already in

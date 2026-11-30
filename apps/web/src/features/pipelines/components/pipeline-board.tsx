@@ -21,14 +21,14 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { IconChevronRight, IconDotsVertical, IconGripVertical, IconPlus } from "@tabler/icons-react";
 import { StageIconTile, stageTint } from "@/components/crm/stage-visuals";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@crmpro/ui/dropdown-menu";
 import { AppIcons } from "@/components/icons/app-icons";
 import { useReorderPipelineStage } from "@/features/pipelines/mutations";
 import { usePipelineUiStore } from "@/features/pipelines/stores/pipeline-ui-store";

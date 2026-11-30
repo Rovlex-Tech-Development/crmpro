@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import type { PlatformTenantStats } from "@/features/dashboard/types";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { DashboardSectionCard } from "./dashboard-section-card";

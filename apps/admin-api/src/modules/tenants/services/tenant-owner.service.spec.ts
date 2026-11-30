@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { PasswordService } from '../../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { TenantsAuditService } from './tenants-audit.service';
 import { TenantOwnerService } from './tenant-owner.service';

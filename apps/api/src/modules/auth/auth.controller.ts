@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
-import { toListResponseData } from '../../common/http/list-response';
+import { toListResponseData } from '@crmpro/nest-common';
 import { PermissionsService } from '../../common/auth/services/permissions.service';
 import { REFRESH_COOKIE_NAME } from './constants/auth-cookie.constants';
 import { AuthService } from './auth.service';

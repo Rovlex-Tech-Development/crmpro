@@ -1,7 +1,7 @@
 "use client";
 
 import { SettingsSection } from "@/components/crm/settings-section";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@crmpro/ui/switch";
 import { useUpdateLeaderboardVisibility } from "@/features/account/mutations";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { usePermissions } from "@/hooks/use-permissions";

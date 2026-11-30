@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@crmpro/ui/badge";
 import { TenantRowActions, TenantRowContextMenu } from "@/features/tenants/components/tenant-row-actions";
-import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import type { TenantListItem } from "@/features/tenants/types";
 import {
   tenantStatusBadgeClass,

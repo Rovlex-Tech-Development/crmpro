@@ -1,8 +1,9 @@
-# CRMPro — Modules Specification
+# Nomow — Modules Specification
 
 ## Overview
 
-CRMPro consists of 10 core modules in the MVP.
+This spec started with 10 core modules. More have been built since; they are listed briefly in
+§13. The code (`apps/api/src/modules`) is the source of truth for what exists.
 
 Modules are divided into:
 
@@ -26,6 +27,8 @@ Main CRM functionality.
 - Leads
 - Notes / Activity
 - Imports / Exports
+- Deals, Targets, Marketing spend (§13)
+- Workflow and tasks (§13)
 
 ---
 
@@ -35,6 +38,7 @@ Operational and analytical modules.
 
 - Audit Logs
 - Billing Overview
+- Teams, Files, Support, API keys and inbound leads (§13)
 
 ---
 
@@ -124,7 +128,7 @@ Depends on:
 
 ## Purpose
 
-Represents agency accounts inside CRMPro.
+Represents agency accounts inside Nomow.
 
 A tenant is a customer organization.
 
@@ -149,7 +153,7 @@ Tenant creation is internal only.
 
 Public signup is NOT supported.
 
-Only CRMPro super admins can create tenants.
+Only Nomow super admins can create tenants.
 
 ---
 
@@ -258,7 +262,7 @@ Lead permissions:
 - lead.read
 - lead.create
 - lead.update
-- lead.delete
+- lead.assign
 
 Project permissions:
 
@@ -268,7 +272,10 @@ Project permissions:
 
 Settings permissions:
 
+- settings.read
 - settings.manage
+
+The full list is in `docs/architecture/permissions.md`.
 
 ---
 
@@ -366,7 +373,7 @@ Represents potential clients.
 - create lead
 - edit lead
 - assign lead
-- update status
+- move the lead through pipeline stages
 - search/filter leads
 - track pipeline
 
@@ -379,7 +386,7 @@ Required:
 - name
 - phone
 - source
-- status
+- pipeline stage
 - tenant_id
 
 Optional:
@@ -402,15 +409,25 @@ Examples:
 
 ---
 
-## Default Lead Statuses
+## Lead Status and Stages
 
-- New
+Two separate things:
+
+- **Status** (`LeadStatus` in `schema.prisma`): `OPEN` or `ARCHIVED`. Archived leads are out of
+  the working lists.
+- **Pipeline stage**: where an open lead is in the sale. Stages belong to a pipeline and each
+  tenant can edit them. Closed stages are marked won or lost.
+
+Default pipeline stages for a new tenant
+(`packages/shared/src/bootstrap/tenant-bootstrap.constants.ts`):
+
+- New Lead
 - Contacted
 - Qualified
-- Viewing Scheduled
-- Negotiating
-- Closed Won
-- Closed Lost
+- Proposal
+- Negotiation
+- Won (closed, won)
+- Lost (closed, lost; needs a lost reason)
 
 ---
 
@@ -534,7 +551,7 @@ Large imports should run asynchronously using jobs.
 
 ---
 
-# 10. Audit Logs Module
+# 9. Audit Logs Module
 
 ## Purpose
 
@@ -577,7 +594,7 @@ To: Qualified
 
 ---
 
-# 11. Settings Module
+# 10. Settings Module
 
 ## Purpose
 
@@ -616,7 +633,7 @@ Lead stages
 
 ---
 
-# 12. Billing Overview Module
+# 11. Billing Overview Module
 
 ## Purpose
 
@@ -650,11 +667,11 @@ Leads:
 
 ---
 
-# 13. Admin Dashboard Module
+# 12. Admin Dashboard Module
 
 ## Purpose
 
-Internal CRMPro administration.
+Internal Nomow administration.
 
 Separate from tenant CRM.
 
@@ -688,6 +705,32 @@ Manage platform-wide operations.
 
 - inspect tenant state
 - diagnose issues
+
+---
+
+# 13. Modules Added Since
+
+Built after this spec was first written. Each is a module in `apps/api/src/modules`.
+
+- **Deals** (`deals`): the reservation and contract recorded when a lead is won; cancelling a
+  deal re-opens the lead. Permissions `deal.read`, `deal.write`, `deal.cancel`.
+- **Targets** (`targets`): monthly targets per person and for the workspace, with actuals.
+  `target.read`, `target.manage`.
+- **Marketing spend** (`source-spend`): monthly spend per lead source, giving cost per lead,
+  visit and deal. `spend.manage`.
+- **Teams** (`teams`): team leaders and members; `lead.read-team` limits a user to their
+  team's leads. `team.read`, `team.manage`.
+- **Workflow and tasks** (`workflow`): tasks, the agent's Today plan, interactions (calls,
+  visits) with a required next step, stage rules that create tasks, and lost reasons.
+- **Files** (`files`): signed uploads and downloads, folders (optionally password protected),
+  lead attachments. `file.*`.
+- **Project updates** (`project-updates`): news and documents per project.
+- **Custom fields** (`custom-fields`) and **saved views** (`saved-views`) on leads.
+- **Support** (`support`): chat between tenant users and the Nomow team. `support.*`.
+- **API keys and inbound leads** (`api-keys`, `inbound`): tenants create API keys in Settings →
+  Integrations; `POST /api/v1/inbound/leads` takes leads from website forms, Zapier, Make or Meta
+  Lead Ads (`docs/api/inbound-leads.md`).
+- **Stats** (`stats`): daily per-user stats and achievements behind My performance.
 
 ---
 

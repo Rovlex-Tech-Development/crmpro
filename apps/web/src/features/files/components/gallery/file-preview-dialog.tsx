@@ -7,9 +7,9 @@ import {
   IconDownload,
   IconX,
 } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@crmpro/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@crmpro/ui/dialog";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { useFilePreview } from "@/features/files/hooks";
 import type { FileAsset } from "@/features/files/types";
 import {
@@ -167,9 +167,12 @@ function PreviewBody({
       return <PdfViewer url={url} title={file.originalFilename} />;
     case "text":
       return (
+        // The API already forces text/plain; the empty sandbox also stops
+        // scripts and navigation should an uploaded file ever render as HTML.
         <iframe
           src={url}
           title={file.originalFilename}
+          sandbox=""
           className="size-full border-0 bg-white"
         />
       );

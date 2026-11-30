@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import { toast } from "@/lib/toast";
 
 export function CopyButton({

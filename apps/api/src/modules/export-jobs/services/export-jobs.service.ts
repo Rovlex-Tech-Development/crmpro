@@ -17,7 +17,7 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../../common/pagination';
+} from '@crmpro/nest-common';
 import { buildOrderBy, SortOrder } from '../../../common/query';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { TenantAccessService } from '../../../common/tenant-access/tenant-access.service';
@@ -45,6 +45,7 @@ import {
   EXPORT_CSV_MIME_TYPE,
   EXPORT_DOWNLOAD_URL_EXPIRY_SECONDS,
   EXPORT_XLSX_MIME_TYPE,
+  MAX_EXPORT_ROWS,
 } from '../export-jobs.constants';
 import { CsvExportService } from './csv-export.service';
 import type { ExportColumn } from './export-columns';
@@ -153,6 +154,17 @@ export class ExportJobsService {
     }
 
     const exportParams = this.normalizeExportParams(dto);
+
+    const rowCount = await this.leadExportService.countLeadsForExport(
+      tenantId,
+      exportParams,
+      scope,
+    );
+    if (rowCount > MAX_EXPORT_ROWS) {
+      throw new BadRequestException(
+        `An export can hold up to ${MAX_EXPORT_ROWS.toLocaleString('en-US')} leads; these filters match ${rowCount.toLocaleString('en-US')}. Narrow the filters and export in parts.`,
+      );
+    }
 
     const job = await this.prisma.exportJob.create({
       data: {

@@ -4,9 +4,16 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { createValidationPipeOptions } from './common/filters/validation-pipe.config';
-import { RedisIoAdapter } from './common/adapters/redis-io.adapter';
+import {
+  createValidationPipeOptions,
+  RedisIoAdapter,
+} from '@crmpro/nest-common';
+import {
+  isAllowedSocketOrigin,
+  workspaceUrlTemplate,
+} from './common/http/workspace-origin';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -16,6 +23,17 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe(createValidationPipeOptions()));
 
   const configService = app.get(ConfigService);
+  // Security headers on every response, also when something reaches the API
+  // without the project Caddy in front. Swagger UI (development) needs inline
+  // scripts, so it runs without the CSP.
+  app.disable('x-powered-by');
+  app.use(
+    helmet({
+      contentSecurityPolicy: configService.get<boolean>('app.enableSwagger')
+        ? false
+        : undefined,
+    }),
+  );
   // Trust only the configured number of proxy hops: with `true`, any client
   // could set X-Forwarded-For and dodge the per-IP login rate limits.
   app.set('trust proxy', configService.get<number>('app.trustProxyHops') ?? 1);
@@ -39,7 +57,11 @@ async function bootstrap() {
 
   const port = configService.getOrThrow<number>('app.port');
 
-  const redisIoAdapter = new RedisIoAdapter(app);
+  // The socket accepts the exact CORS origins plus every workspace host.
+  const socketTemplate = workspaceUrlTemplate(configService);
+  const redisIoAdapter = new RedisIoAdapter(app, (origin) =>
+    isAllowedSocketOrigin(origin, corsOrigins ?? [], socketTemplate),
+  );
   await redisIoAdapter.connectToRedis();
   app.useWebSocketAdapter(redisIoAdapter);
 

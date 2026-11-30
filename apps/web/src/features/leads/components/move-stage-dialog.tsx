@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,20 +9,20 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+} from "@crmpro/ui/dialog";
+import { Label } from "@crmpro/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@crmpro/ui/select";
 import { useLead, useLeadFilterOptions } from "@/features/leads/hooks";
 import { useBulkMoveLeadsStage, useMoveLeadStage } from "@/features/leads/mutations";
 import { useLeadsTableStore } from "@/features/leads/stores/leads-table-store";
 import { useLeadUiStore } from "@/features/leads/stores/lead-ui-store";
-import { Input } from "@/components/ui/input";
+import { Input } from "@crmpro/ui/input";
 import { useNow } from "@/hooks/use-now";
 import { usePermissions } from "@/hooks/use-permissions";
 import { formatMoney, formatNumber } from "@/lib/format";

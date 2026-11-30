@@ -1,3 +1,4 @@
+import type { PermissionKey } from "@crmpro/shared/auth";
 import { AppIcons, type AppIcon } from "@/components/icons/app-icons";
 
 /**
@@ -15,7 +16,7 @@ export interface NavRoute {
    * Permissions required to see/access this route. Empty array = always visible
    * to authenticated users. Permission checks (not role names) drive access.
    */
-  requiredPermissions: string[];
+  requiredPermissions: PermissionKey[];
   /** Whether this route appears in the command palette search. */
   searchable: boolean;
   /** Extra search terms for the command palette. */

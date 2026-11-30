@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@crmpro/ui/sonner";
+import { TooltipProvider } from "@crmpro/ui/tooltip";
 import { AuthProvider } from "@/providers/auth-provider";
 import { QueryProvider } from "@/providers/query-provider";
 import { useRealtimeStream } from "@/hooks/use-realtime";

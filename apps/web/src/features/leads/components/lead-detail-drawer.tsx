@@ -3,16 +3,16 @@
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@crmpro/ui/button";
+import { Input } from "@crmpro/ui/input";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/sheet";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import {
   useLead,
   useLeadActivities,

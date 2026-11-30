@@ -1,0 +1,82 @@
+import { readImageDimensions } from './image-dimensions';
+
+// 37 × 23 images, encoded once with @napi-rs/canvas. Kept as bytes so this spec
+// loads no native code: the canvas library in shared Jest workers can crash
+// a later suite (SIGSEGV).
+const FIXTURES: Record<'png' | 'jpeg' | 'webp' | 'avif', string> = {
+  png:
+    'iVBORw0KGgoAAAANSUhEUgAAACUAAAAXCAYAAACMLIalAAAABHNCSVQICAgIfAhkiAAAAAFz' +
+    'UkdCAK7OHOkAAAA3SURBVEiJ7c4xAQAwDMOwbPw5dwR2+GsOC4FOkkmZux34MUWZokxRpihT' +
+    'lCnKFGWKMkWZoipTD5O7AS0TBt5yAAAAAElFTkSuQmCC',
+  jpeg:
+    '/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRy' +
+    'UkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA' +
+    '9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+    'AAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAA' +
+    'ABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0' +
+    'AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAA' +
+    'b6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVog' +
+    'AAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAA' +
+    'AABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAg' +
+    'ADIAMAAxADb/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsj' +
+    'HBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgo' +
+    'KCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAXACUDASIAAhEB' +
+    'AxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEB' +
+    'AAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJUA' +
+    'AAAAAAAAAAB//9k=',
+  webp:
+    'UklGRhYCAABXRUJQVlA4WAoAAAAgAAAAJAAAFgAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRy' +
+    'UkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA' +
+    '9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+    'AAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAA' +
+    'ABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0' +
+    'AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAA' +
+    'b6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVog' +
+    'AAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAA' +
+    'AABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAg' +
+    'ADIAMAAxADZWUDggKAAAAPACAJ0BKiUAFwA+bTaXSKQjIiElaACADYlpAAApQ23wAP77nMAA' +
+    'AAA=',
+  avif:
+    'AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAADybWV0YQAAAAAAAAAoaGRscgAA' +
+    'AAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAA' +
+    'AABEAAABAAEAAAABAAABGgAAABkAAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAx' +
+    'Q29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAACUAAAAXAAAAEHBpeGkAAAAA' +
+    'AwgICAAAAAxhdjFDgSAAAAAAABNjb2xybmNseAABAA0ABoAAAAAXaXBtYQAAAAAAAAABAAEE' +
+    'AQKDBAAAACFtZGF0EgAKCTgVJLMICGg0gDIKGAAAAEALPO/YgA==',
+};
+
+describe('readImageDimensions', () => {
+  it.each(Object.keys(FIXTURES) as (keyof typeof FIXTURES)[])(
+    'reads the size of a real %s without decoding it',
+    (format) => {
+      const encoded = Buffer.from(FIXTURES[format], 'base64');
+
+      expect(readImageDimensions(encoded)).toEqual({ width: 37, height: 23 });
+    },
+  );
+
+  it('reads a GIF header', () => {
+    const gif = Buffer.from('GIF89a\x25\x00\x17\x00\x00\x00\x00', 'latin1');
+    expect(readImageDimensions(gif)).toEqual({ width: 37, height: 23 });
+  });
+
+  it('reports the declared size of a tiny file claiming huge dimensions', () => {
+    // A PNG header declaring 100000 × 100000 pixels, with no image data.
+    const bomb = Buffer.alloc(33);
+    bomb.writeUInt32BE(0x89504e47, 0);
+    bomb.writeUInt32BE(0x0d0a1a0a, 4);
+    bomb.writeUInt32BE(13, 8);
+    bomb.write('IHDR', 12, 'ascii');
+    bomb.writeUInt32BE(100_000, 16);
+    bomb.writeUInt32BE(100_000, 20);
+
+    expect(readImageDimensions(bomb)).toEqual({
+      width: 100_000,
+      height: 100_000,
+    });
+  });
+
+  it('returns null for something that is not an image', () => {
+    expect(readImageDimensions(Buffer.from('%PDF-1.7 hello'))).toBeNull();
+  });
+});

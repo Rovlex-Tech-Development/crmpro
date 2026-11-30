@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@crmpro/ui/avatar";
+import { Badge } from "@crmpro/ui/badge";
 import type { AuditLog } from "@/features/audit/types";
 import {
   formatAuditAction,

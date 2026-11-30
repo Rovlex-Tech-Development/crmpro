@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@crmpro/ui/skeleton";
 
 /**
  * Generic page placeholder (title, toolbar, rows) shown by route loading

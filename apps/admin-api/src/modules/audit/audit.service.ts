@@ -3,8 +3,8 @@ import { Prisma } from '@crmpro/database';
 import {
   buildPaginatedResponse,
   getPaginationParams,
-} from '../../common/pagination/utils/pagination.util';
-import type { PaginatedResponse } from '../../common/pagination/types/paginated-response.type';
+} from '@crmpro/nest-common';
+import type { PaginatedResponse } from '@crmpro/nest-common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { GetAuditQueryDto } from './dto/get-audit-query.dto';
 import type { AdminAuditLogResponse } from './types/audit.types';

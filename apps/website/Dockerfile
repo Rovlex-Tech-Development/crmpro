@@ -5,7 +5,7 @@
 #   docker build -f apps/website/Dockerfile \
 #     --build-arg NEXT_PUBLIC_SITE_URL=https://nomow.app \
 #     --build-arg NEXT_PUBLIC_FIND_WORKSPACE_URL= -t crmpro-website .
-FROM node:24-trixie-slim AS base
+FROM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS base
 RUN npm install --global pnpm@11.22.0
 WORKDIR /repo
 
@@ -16,7 +16,7 @@ ENV pnpm_config_fetch_timeout=600000 pnpm_config_fetch_retries=5 \
 ARG NEXT_PUBLIC_SITE_URL
 # Empty hides "Sign in" (no production CRM yet); set it once production serves "find my workspace".
 ARG NEXT_PUBLIC_FIND_WORKSPACE_URL=
-ARG NEXT_PUBLIC_CONTACT_EMAIL=hello@nomow.app
+ARG NEXT_PUBLIC_CONTACT_EMAIL=hello@mail.nomow.app
 ENV NEXT_TELEMETRY_DISABLED=1 NEXT_OUTPUT=standalone \
     NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     NEXT_PUBLIC_FIND_WORKSPACE_URL=$NEXT_PUBLIC_FIND_WORKSPACE_URL \
@@ -28,11 +28,11 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
   && pnpm --filter @crmpro/shared build \
   && pnpm --filter website build
 
-FROM node:24-trixie-slim AS run
+FROM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS run
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3003
 WORKDIR /app
-COPY --from=build --chown=node:node /repo/apps/website/.next/standalone ./
-COPY --from=build --chown=node:node /repo/apps/website/.next/static ./apps/website/.next/static
+COPY --from=build /repo/apps/website/.next/standalone ./
+COPY --from=build /repo/apps/website/.next/static ./apps/website/.next/static
 # The optimised-image cache (AVIF/WebP per size). Compose mounts a volume here so a redeploy
 # doesn't re-encode every photo; created here so the volume starts out owned by node.
 RUN mkdir -p apps/website/.next/cache && chown -R node:node apps/website/.next/cache

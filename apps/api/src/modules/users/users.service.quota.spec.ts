@@ -3,7 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { QuotaService } from '../../common/quota/quota.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { PermissionsService } from '../../common/auth/services/permissions.service';
-import { PasswordService } from '../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { UserGuardService } from './services/user-guard.service';
 import { UserSessionService } from './services/user-session.service';
 import { UsersAuditService } from './services/users-audit.service';
@@ -33,7 +33,15 @@ describe('UsersService quota enforcement', () => {
         { provide: PermissionsService, useValue: {} },
         {
           provide: UserGuardService,
-          useValue: { assertActorCanAssignRole: jest.fn() },
+          useValue: {
+            assertActorCanAssignRole: jest.fn(),
+            resolveUser: jest.fn().mockResolvedValue({
+              id: 'user-2',
+              isActive: false,
+              role: { id: 'role-1', name: 'Agent', tenantId: 'tenant-1' },
+            }),
+            assertActorCanManageUser: jest.fn(),
+          },
         },
         { provide: UserSessionService, useValue: {} },
         { provide: UsersAuditService, useValue: { logUserCreated: jest.fn() } },
@@ -56,5 +64,19 @@ describe('UsersService quota enforcement', () => {
         roleId: 'role-1',
       }),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('refuses to reactivate a user when every seat is taken', async () => {
+    quotaService.assertCanCreateUserInTransaction.mockRejectedValue(
+      new ForbiddenException('User quota exceeded'),
+    );
+
+    await expect(
+      service.reactivateUser('tenant-1', 'actor-1', 'user-2'),
+    ).rejects.toThrow(ForbiddenException);
+    expect(quotaService.assertCanCreateUserInTransaction).toHaveBeenCalledWith(
+      {},
+      'tenant-1',
+    );
   });
 });

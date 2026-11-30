@@ -6,6 +6,8 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { AuthRateLimit } from '../../common/rate-limit/rate-limit.decorator';
+import { RateLimitGuard } from '../../common/rate-limit/rate-limit.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { AuthenticatedUser } from '../auth/types/jwt-payload.type';
@@ -30,6 +32,8 @@ export class AccountController {
 
   @Post('password')
   @HttpCode(200)
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit('password-change')
   async changePassword(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ChangePasswordDto,

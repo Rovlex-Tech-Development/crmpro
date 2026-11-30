@@ -8,7 +8,7 @@ import {
   type Table as TanstackTable,
 } from "@tanstack/react-table";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import type { TableDensity } from "@/hooks/use-table-preferences";
 import { cn } from "@/lib/utils";
 

@@ -10,7 +10,7 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from "@/components/ui/command";
+} from "@crmpro/ui/command";
 import { AppIcons } from "@/components/icons/app-icons";
 import { accountRoutes, navGroups } from "@/config/routes";
 import { quickActions } from "@/config/quick-actions";

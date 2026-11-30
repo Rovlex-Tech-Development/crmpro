@@ -1,8 +1,8 @@
-# CRMPro — Environments
+# Nomow — Environments
 
 # Overview
 
-CRMPro runs in multiple environments throughout the software lifecycle.
+Nomow runs in multiple environments throughout the software lifecycle.
 
 Each environment serves a specific purpose.
 
@@ -35,7 +35,7 @@ Environments should remain as similar as practical while preserving safety.
 
 # Supported Environments
 
-CRMPro currently defines three main environments:
+Nomow currently defines three main environments:
 
 - Local
 - Staging
@@ -67,18 +67,26 @@ Optimized for:
 
 ## Typical Setup
 
-Applications usually run natively:
+Applications run natively (`pnpm dev:all`, or one stack with `pnpm dev:web-stack` /
+`pnpm dev:admin-stack`):
 
-- CRM frontend
-- Admin frontend
-- API backend
+- web (tenant CRM)
+- admin (platform admin)
+- website (public site)
+- api (tenant API, with its BullMQ workers in-process)
+- admin-api (platform admin API)
 
-Infrastructure services typically run via Docker.
+Infrastructure runs in Docker (`docker/docker-compose.local.yml`, `pnpm docker:up`):
 
-Examples:
+- PostgreSQL 17
+- Redis 8 (production uses Valkey, which speaks the same protocol)
+- Adminer
+- Mailpit (catches outgoing email; inbox on port 8025)
 
-- PostgreSQL
-- Redis
+There is no local S3 service. Point the API at a real bucket or an S3-compatible server.
+
+Workspaces are reached on `http://<slug>.localhost:3001`; `http://localhost:3001` is the apex
+("find my workspace").
 
 ---
 
@@ -87,10 +95,13 @@ Examples:
 Default local ports:
 
 - API → 3000
-- CRM → 3001
+- Web (tenant CRM) → 3001
 - Admin → 3002
 - Website → 3003
-- Admin API → 3200
+- Admin API → 3100
+
+The web and admin apps proxy `/api/*` to their API (`API_PROXY_TARGET`, defaults
+`http://localhost:3000` and `http://localhost:3100`), so the browser stays same-origin.
 
 These may change but should remain documented.
 
@@ -115,6 +126,11 @@ Pre-production validation.
 
 Staging should mimic production as closely as practical.
 
+Today staging runs on a shared server as the `crmpro-staging` project (Docker Compose, deployed
+by `infra/deploy.sh`). It is also the sales demo: its first deploy loads the demo seed. Until
+production exists it also serves the public website on `nomow.app`. Hosts, services and the
+deploy are in `docs/infrastructure/deployment-plan.md`.
+
 ---
 
 ## Use Cases
@@ -137,7 +153,7 @@ Staging should include:
 - realistic data volume
 - production-like configuration
 
-But without production customer data unless properly sanitized.
+But without production customer data. Staging holds only the demo seed.
 
 ---
 
@@ -160,7 +176,8 @@ Staging should catch issues before production.
 Purpose:
 Customer-facing live system.
 
-This environment serves real agencies.
+This environment serves real agencies. It does not exist yet; it will get its own server with
+the same layout as staging (`docs/infrastructure/deployment-plan.md`).
 
 Reliability and security are critical.
 
@@ -184,17 +201,16 @@ Typical production infrastructure may include:
 
 Applications:
 
-- CRM frontend
-- Admin frontend
-- API backend
-- background workers
+- web, admin and website (Next.js)
+- api (BullMQ workers and the scheduler run in the same process)
+- admin-api
 
 Infrastructure:
 
-- database
-- redis
-- object storage
-- monitoring
+- PostgreSQL
+- Valkey (queues, caches, rate limits, Socket.IO fan-out)
+- Cloudflare R2 for files (S3 API)
+- Resend for email (SMTP)
 
 ---
 
@@ -237,11 +253,14 @@ Each application manages its own environment configuration.
 
 Applications:
 
-- CRM
-- Admin
-- API
+- web
+- admin
+- website
+- api
+- admin-api
 
-Each app may have different required variables.
+Each app may have different required variables. The backends validate theirs at boot
+(`apps/*/src/config/env.validation.ts`) and refuse to start when a required one is missing.
 
 Example categories:
 
@@ -253,9 +272,12 @@ Frontend:
 Backend:
 
 - database
-- redis
+- Redis / Valkey
 - auth secrets
 - internal config
+
+Frontend `NEXT_PUBLIC_*` values are baked in at build time, so the web image is built per
+environment.
 
 ---
 
@@ -264,18 +286,28 @@ Backend:
 Recommended pattern:
 
 ```text
-apps/crm/.env.local
+apps/web/.env.local
 apps/admin/.env.local
+apps/website/.env.local
 apps/api/.env
+apps/admin-api/.env
 ```
 
-Example templates should be committed as:
+Every Prisma command (`pnpm db:*`) reads `DATABASE_URL` from `apps/api/.env`, even for admin
+work.
+
+Committed templates:
 
 ```text
-apps/crm/.env.example
+apps/web/.env.example
 apps/admin/.env.example
+apps/website/.env.example
 apps/api/.env.example
+apps/admin-api/.env.example
 ```
+
+On a server, non-secret settings are in `infra/compose/<env>.env` and secrets in the server's
+own file (template: `infra/secrets.example.env`).
 
 Real secrets should not be committed.
 
@@ -283,23 +315,14 @@ Real secrets should not be committed.
 
 # Database Strategy by Environment
 
-Each environment should use separate databases.
+Each environment has its own PostgreSQL instance.
 
 Never share production database with local or staging.
 
-Examples:
-
-Local:
-
-- crmpro_dev
-
-Staging:
-
-- crmpro_staging
-
-Production:
-
-- crmpro_prod
+The database name is `crmpro` everywhere: local (`DATABASE_URL` in `apps/api/.env.example`),
+staging (the `postgres` service in `infra/compose/compose.yml`) and, later, production.
+Isolation comes from separate servers and Compose projects (`crmpro-staging`, `crmpro`), not
+from the name.
 
 Environment isolation is mandatory.
 
@@ -384,7 +407,7 @@ Production configuration must be treated as sensitive.
 
 # Meta Integration Environments
 
-Phase 2 Meta integrations have a separate provider-readiness boundary from CRMPro's normal
+Phase 2 Meta integrations have a separate provider-readiness boundary from Nomow's normal
 local/staging/production environments.
 
 ## Development and Test
@@ -399,11 +422,11 @@ Test assets and simulated ad data must remain isolated from production tenant da
 
 ## Production Readiness
 
-Before onboarding real tenants at scale, CRMPro requires legal company registration, Meta Business
+Before onboarding real tenants at scale, Nomow requires legal company registration, Meta Business
 Verification, the necessary App Review/access approvals, and a production System User token
 strategy. Each tenant separately owns and verifies its Meta business assets.
 
-The current planning assumption is a limit of 10 new tenant onboardings per week before CRMPro
+The current planning assumption is a limit of 10 new tenant onboardings per week before Nomow
 Business Verification and 200 per week afterward. Revalidate this external limit before launch.
 
 Production tokens are secrets. They must be encrypted at rest, excluded from logs and browser

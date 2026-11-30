@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { CopyButton } from "@/features/api-keys/components/copy-button";
 import { CreateApiKeyDialog } from "@/features/api-keys/components/create-api-key-dialog";
 import { RevokeApiKeyDialog } from "@/features/api-keys/components/revoke-api-key-dialog";

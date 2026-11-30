@@ -2,19 +2,19 @@
 
 import { useMemo, useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@crmpro/ui/badge";
+import { Button } from "@crmpro/ui/button";
+import { Checkbox } from "@crmpro/ui/checkbox";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
-} from "@/components/ui/sheet";
+} from "@crmpro/ui/sheet";
 import { useRole } from "@/features/roles/hooks";
 import { useUpdateRolePermissions } from "@/features/roles/mutations";
 import type { Role, RoleDetail } from "@/features/roles/types";

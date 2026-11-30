@@ -1,8 +1,8 @@
 "use client";
 
 import { IconChartBar } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@crmpro/ui/button";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { AllTimeStrip } from "@/features/performance/components/all-time-strip";
 import { BadgesGrid } from "@/features/performance/components/badges-grid";
 import { LeaderboardCard } from "@/features/performance/components/leaderboard-card";

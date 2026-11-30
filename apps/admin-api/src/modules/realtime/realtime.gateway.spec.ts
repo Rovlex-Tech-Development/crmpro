@@ -73,7 +73,10 @@ describe('RealtimeGateway (admin API)', () => {
 
       expect(client.join).toHaveBeenCalledWith('admin:admin-1');
       expect(client.join).toHaveBeenCalledWith('admin-broadcast');
-      expect(client.data.auth).toEqual({ adminId: 'admin-1' });
+      expect(client.data.auth).toEqual({
+        adminId: 'admin-1',
+        sessionId: 'session-1',
+      });
       expect(client.disconnect).not.toHaveBeenCalled();
     });
 

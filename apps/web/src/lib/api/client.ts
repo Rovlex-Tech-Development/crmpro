@@ -8,6 +8,7 @@ import {
   readOnlyAccessEndsAt,
   tenantReadOnlyMessage,
 } from "@/lib/api/tenant-read-only";
+import { clearSupportDrafts } from "@/lib/support-drafts";
 
 /**
  * Normalized API error thrown by the client for any non-success response.
@@ -52,6 +53,7 @@ let refreshPromise: Promise<string> | null = null;
 
 export function handleAuthFailure(): void {
   useAuthStore.getState().clearAuth();
+  clearSupportDrafts();
   getQueryClient()?.clear();
 
   if (typeof window !== "undefined") {
@@ -62,6 +64,25 @@ export function handleAuthFailure(): void {
   }
 }
 
+/**
+ * Runs a refresh while holding a lock shared by every tab of this site. Tabs
+ * share the refresh cookie, and each refresh rotates it, so two tabs
+ * refreshing at once would send the same secret twice; the API rejects the
+ * second (and, after its grace window, treats it as a replay). Without Web
+ * Locks it just runs.
+ */
+export function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator === "undefined" || !navigator.locks) {
+    return task();
+  }
+  return new Promise<T>((resolve, reject) => {
+    // The lock is held until the callback's promise settles: the task.
+    navigator.locks
+      .request("nomow-auth-refresh", () => task().then(resolve, reject))
+      .catch(reject);
+  });
+}
+
 async function refreshAccessToken(): Promise<string> {
   if (refreshPromise) {
     return refreshPromise;
@@ -69,17 +90,23 @@ async function refreshAccessToken(): Promise<string> {
 
   refreshPromise = (async () => {
     try {
-      const accessToken = await executeRequest<{ accessToken: string }>(
-        "POST",
-        "/auth/refresh",
-        undefined,
-        { skipAuth: true, skipRefresh: true },
+      const accessToken = await withRefreshLock(() =>
+        executeRequest<{ accessToken: string }>(
+          "POST",
+          "/auth/refresh",
+          undefined,
+          { skipAuth: true, skipRefresh: true },
+        ),
       );
 
       useAuthStore.getState().setAccessToken(accessToken.accessToken);
       return accessToken.accessToken;
     } catch (error) {
-      handleAuthFailure();
+      // Only a refused session signs the user out. A network error or a 5xx
+      // keeps them where they are; the request fails and can be retried.
+      if (error instanceof ApiError && error.status === 401) {
+        handleAuthFailure();
+      }
       throw error;
     } finally {
       refreshPromise = null;

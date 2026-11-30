@@ -1,8 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@crmpro/ui/input";
+import { Label } from "@crmpro/ui/label";
 
 /** Day thresholds as typed; "" = the rule is off for the stage. */
 export interface StageRuleDraft {

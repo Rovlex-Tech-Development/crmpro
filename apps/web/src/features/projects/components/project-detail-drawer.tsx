@@ -3,15 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@crmpro/ui/button";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@crmpro/ui/sheet";
+import { Skeleton } from "@crmpro/ui/skeleton";
 import { ProjectUpdatesFeed } from "@/features/project-updates/components/project-updates-feed";
 import { ProjectFilesList } from "@/features/projects/components/project-files-list";
 import { useProject, useProjectFiles } from "@/features/projects/hooks";

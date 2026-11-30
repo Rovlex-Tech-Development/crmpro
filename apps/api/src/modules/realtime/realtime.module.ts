@@ -7,7 +7,7 @@ import { TenantAccessModule } from '../../common/tenant-access/tenant-access.mod
 import { AuthModule } from '../auth/auth.module';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { StringValue } from 'ms';
+import { accessTokenJwtOptions } from '../auth/constants/jwt.constants';
 
 @Module({
   imports: [
@@ -18,14 +18,7 @@ import { StringValue } from 'ms';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.getOrThrow<string>('auth.accessSecret'),
-        signOptions: {
-          expiresIn: configService.getOrThrow<string>(
-            'auth.accessExpiration',
-          ) as StringValue,
-        },
-      }),
+      useFactory: accessTokenJwtOptions,
     }),
   ],
   providers: [RealtimeGateway, RealtimeService],

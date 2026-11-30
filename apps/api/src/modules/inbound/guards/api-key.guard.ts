@@ -17,7 +17,7 @@ import {
   RATE_LIMIT_CONFIG_KEYS,
   RATE_LIMIT_KEY_PREFIX,
 } from '../../../common/rate-limit/rate-limit.constants';
-import { RateLimitService } from '../../../common/rate-limit/rate-limit.service';
+import { RateLimitService } from '@crmpro/nest-common';
 import { TenantAccessService } from '../../../common/tenant-access/tenant-access.service';
 import { ApiKeysService } from '../../api-keys/api-keys.service';
 import {

@@ -26,7 +26,7 @@ export function buildAdminRefreshCookieOptions(
   const maxAge = ms(refreshExpiration as StringValue);
 
   if (maxAge === undefined) {
-    throw new Error('Invalid JWT_REFRESH_EXPIRATION');
+    throw new Error('Invalid REFRESH_TOKEN_EXPIRATION');
   }
 
   return {

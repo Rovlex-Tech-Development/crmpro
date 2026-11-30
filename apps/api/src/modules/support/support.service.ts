@@ -14,13 +14,14 @@ import { SupportMessageCreatedEvent } from '../../common/events/domain-event.typ
 import {
   buildPaginatedResponse,
   getPaginationParams,
-} from '../../common/pagination/utils/pagination.util';
-import type { PaginatedResponse } from '../../common/pagination/types/paginated-response.type';
+} from '@crmpro/nest-common';
+import type { PaginatedResponse } from '@crmpro/nest-common';
 import {
   CreateSupportConversationDto,
   CreateSupportMessageDto,
   GetSupportConversationsQueryDto,
 } from './dto/support.dto';
+import { REALTIME_EVENTS } from '@crmpro/shared/realtime';
 
 function previewOf(body: string): string {
   const trimmed = body.trim();
@@ -250,11 +251,11 @@ export class SupportService {
     });
 
     this.realtimeService.notifyUser(userId, {
-      event: 'invalidate',
+      event: REALTIME_EVENTS.INVALIDATE,
       data: { entity: 'support-messages', conversationId, actorId: 'system' },
     });
     this.realtimeService.notifyAdmins({
-      event: 'invalidate',
+      event: REALTIME_EVENTS.INVALIDATE,
       data: { entity: 'support-messages', conversationId, actorId: 'system' },
     });
     return toConversationListItem(updated);

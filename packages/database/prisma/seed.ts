@@ -93,7 +93,7 @@ const SUBSCRIPTION_PLANS = [
   {
     id: PLAN_IDS.starter,
     name: 'Starter',
-    description: 'For small agencies getting started with CRMPro.',
+    description: 'For small agencies getting started with Nomow.',
     isActive: true,
     defaultPrice: 3000,
     currency: 'EGP',
@@ -172,7 +172,6 @@ const PERMISSIONS = [
   { key: 'lead.create', description: 'Create new leads' },
   { key: 'lead.read', description: 'View leads' },
   { key: 'lead.update', description: 'Update lead details' },
-  { key: 'lead.delete', description: 'Delete leads' },
   { key: 'lead.assign', description: 'Assign leads to team members' },
   { key: 'lead.merge', description: 'Merge duplicate leads into one' },
   { key: 'lead.read-team', description: "View the team's leads and unassigned leads" },
@@ -208,12 +207,8 @@ const PERMISSIONS = [
   { key: 'user.create', description: 'Create users' },
   { key: 'user.read', description: 'View users' },
   { key: 'user.update', description: 'Update users' },
-  { key: 'user.delete', description: 'Delete users' },
   { key: 'user.manage', description: 'Reset passwords and revoke user sessions' },
-  { key: 'role.create', description: 'Create custom roles' },
   { key: 'role.read', description: 'View roles' },
-  { key: 'role.update', description: 'Update roles' },
-  { key: 'role.delete', description: 'Delete roles' },
   { key: 'role.manage', description: 'Manage custom roles and permissions' },
   { key: 'file.upload', description: 'Upload files' },
   { key: 'file.read', description: 'View and download files' },
@@ -231,7 +226,6 @@ const PERMISSIONS = [
   { key: 'support.create', description: 'Create support conversations' },
   { key: 'support.update', description: 'Reply to and update support conversations' },
   { key: 'audit.read', description: 'View business audit logs' },
-  { key: 'tenant.manage', description: 'Manage tenant settings' },
   { key: 'billing.manage', description: 'Manage billing and subscription' },
   { key: 'settings.read', description: 'View organization settings, plan and usage' },
   { key: 'settings.manage', description: 'Change organization settings and branding' },
@@ -1928,7 +1922,7 @@ function seedCredentials() {
 
 async function main(): Promise<void> {
   initFaker();
-  console.log('Seeding CRMPro database...\n');
+  console.log('Seeding the Nomow database...\n');
 
   const credentials = seedCredentials();
   const passwordHash = await argon2.hash(credentials.userPassword);

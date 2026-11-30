@@ -2,7 +2,7 @@
 
 import type { Table as TanstackTable } from "@tanstack/react-table";
 import { DataTable } from "@/components/data-table/data-table";
-import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import type { Lead } from "@/features/leads/types";
 import type { LeadsSortField } from "@/features/leads/stores/leads-table-store";
 import type { TableDensity } from "@/hooks/use-table-preferences";

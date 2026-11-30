@@ -1,4 +1,4 @@
-import { apiClient } from "@/lib/api/client";
+import { apiClient, withRefreshLock } from "@/lib/api/client";
 import type {
   AuthUser,
   UserAuthorization,
@@ -32,10 +32,12 @@ export function login(payload: LoginPayload) {
 }
 
 export function refreshSession() {
-  return apiClient.post<{ accessToken: string }>("/auth/refresh", undefined, {
-    skipAuth: true,
-    skipRefresh: true,
-  });
+  return withRefreshLock(() =>
+    apiClient.post<{ accessToken: string }>("/auth/refresh", undefined, {
+      skipAuth: true,
+      skipRefresh: true,
+    }),
+  );
 }
 
 export function logout() {

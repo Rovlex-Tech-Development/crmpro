@@ -4,7 +4,7 @@ import {
   buildPaginatedResponse,
   getPaginationParams,
   PaginatedResponse,
-} from '../../../common/pagination';
+} from '@crmpro/nest-common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { GetLeadActivitiesQueryDto } from '../dto/get-lead-activities-query.dto';
 import { LeadTimelineActivityResponse } from '../types/lead.types';

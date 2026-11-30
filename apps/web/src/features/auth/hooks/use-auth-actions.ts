@@ -9,6 +9,7 @@ import { authToast } from "@/features/auth/utils/auth-toast";
 import { ApiError } from "@/lib/api/client";
 import { getQueryClient } from "@/lib/query/query-client";
 import { useAuthStore } from "@/stores/auth-store";
+import { clearSupportDrafts } from "@/lib/support-drafts";
 
 export function useLogout() {
   const router = useRouter();
@@ -24,6 +25,7 @@ export function useLogout() {
     } finally {
       clearAuth();
       getQueryClient()?.clear();
+      clearSupportDrafts();
       setIsLoggingOut(false);
       authToast.signedOut();
       router.replace("/login");

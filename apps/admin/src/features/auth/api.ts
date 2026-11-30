@@ -1,4 +1,4 @@
-import { apiClient } from "@/lib/api/client";
+import { apiClient, withRefreshLock } from "@/lib/api/client";
 import type { AdminAuthorization, AuthUser } from "@/types/auth";
 
 export interface LoginPayload {
@@ -19,7 +19,9 @@ export async function login(payload: LoginPayload): Promise<LoginResult> {
 
 /** Rotates the httpOnly refresh cookie and returns a new access token. */
 export function refreshSession() {
-  return apiClient.authPost<{ accessToken: string }>("/auth/refresh");
+  return withRefreshLock(() =>
+    apiClient.authPost<{ accessToken: string }>("/auth/refresh"),
+  );
 }
 
 export function logout() {

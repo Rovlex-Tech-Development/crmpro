@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ContractStatus, Prisma, TenantStatus } from '@crmpro/database';
-import { PasswordService } from '../../../common/security/password.service';
+import { PasswordService } from '@crmpro/nest-common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import {
   AGENT_PERMISSION_KEYS,

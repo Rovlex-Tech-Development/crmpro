@@ -1,6 +1,6 @@
 "use client";
 
-import { AmountInput } from "@/components/ui/amount-input";
+import { AmountInput } from "@crmpro/ui/amount-input";
 import { TargetProgressBar } from "@/features/targets/components/target-progress-bar";
 import type { TargetMetric } from "@/features/targets/types";
 import {
