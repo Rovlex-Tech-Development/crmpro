@@ -2,7 +2,7 @@
 # one-shot `tools` service at deploy time (prisma migrate deploy, the demo seed), so it keeps the
 # database package's dev tools (prisma CLI, ts-node).
 # Build from the repository root: docker build -f apps/api/Dockerfile -t crmpro-api .
-FROM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS base
+FROM node:26-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS base
 RUN npm install --global pnpm@11.22.0
 WORKDIR /repo
 
