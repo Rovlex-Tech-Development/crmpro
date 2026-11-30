@@ -61,12 +61,16 @@ const en = {
       ],
       behind: "Behind",
       onTrack: "On track",
+      ofTarget: "of target",
     },
     arabic: {
       title: "Arabic and English",
       text: "The whole app works right to left. Each person picks their language.",
       sample: "متابعة العرض",
       sampleMeta: "نسمة فوزي · ساخن",
+      sampleOwn: "Follow up on the offer",
+      sampleOwnMeta: "Nesma Fawzy · Hot",
+      hoverHint: "Hover to switch",
     },
   },
 };
@@ -127,12 +131,16 @@ const ar: typeof en = {
       ],
       behind: "متأخر",
       onTrack: "على المسار",
+      ofTarget: "من الهدف",
     },
     arabic: {
       title: "العربية والإنجليزية",
       text: "يعمل التطبيق كله من اليمين إلى اليسار. يختار كل شخص لغته.",
       sample: "Follow up on the offer",
       sampleMeta: "Nesma Fawzy · Hot",
+      sampleOwn: "متابعة العرض",
+      sampleOwnMeta: "نسمة فوزي · ساخن",
+      hoverHint: "مرّر المؤشر للتبديل",
     },
   },
 };

@@ -12,8 +12,14 @@ import { Live } from "./live";
  */
 export function PreviewHero({ copy }: { copy: RedesignCopy["hero"] }) {
   return (
-    <section className="relative overflow-hidden pt-14 pb-20 sm:pt-20 sm:pb-28">
-      <Live className="mx-auto flex max-w-[960px] flex-col items-center px-5 text-center sm:px-8">
+    <section className="relative overflow-clip pt-14 pb-20 sm:pt-20 sm:pb-28">
+      {/* Decoration (static): a faint blueprint grid behind the headline and two soft washes. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[760px]">
+        <div className="nm-blueprint absolute inset-0" />
+        <div className="nm-wash-emerald absolute -top-48 start-[-8%] size-[640px]" />
+        <div className="nm-wash-gold absolute -top-24 end-[-10%] size-[560px]" />
+      </div>
+      <Live className="relative mx-auto flex max-w-[960px] flex-col items-center px-5 text-center sm:px-8">
         <span className="nm-rise inline-flex items-center gap-2 rounded-full border border-[var(--nm-line)] bg-white py-1 ps-1 pe-3.5 text-[13px] text-[var(--nm-text)] [--in:0ms]">
           <span className="rounded-full bg-[var(--nm-emerald-soft)] px-2.5 py-0.5 font-display text-[12px] font-semibold text-[var(--nm-emerald)]">
             {copy.badge}
@@ -74,8 +80,9 @@ export function PreviewHero({ copy }: { copy: RedesignCopy["hero"] }) {
       </Live>
 
       {/* The product on a navy plate over the photo. */}
-      <Live className="nm-rise mx-auto mt-14 max-w-[1240px] px-3 [--in:480ms] sm:mt-18 sm:px-8">
-        <div className="relative overflow-hidden rounded-[22px] bg-[var(--nm-ink)] p-2.5 sm:rounded-[30px] sm:p-7 lg:p-12">
+      <Live className="nm-rise relative mx-auto mt-14 max-w-[1240px] px-3 [--in:480ms] sm:mt-18 sm:px-8">
+        {/* Grows slightly as it scrolls into view (CSS scroll timeline, redesign.css). */}
+        <div className="nm-plate-scroll relative overflow-hidden rounded-[22px] bg-[var(--nm-ink)] p-2.5 sm:rounded-[30px] sm:p-7 lg:p-12">
           <Image
             src={residentialTowers}
             alt=""

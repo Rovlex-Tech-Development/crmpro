@@ -116,3 +116,94 @@ html:not(.js) .nm-anim {
 @keyframes nm-bar { from { transform: scale(0, 1); } }
 .nm-bar { transform: scale(var(--fill), 1); transform-origin: left center; animation: nm-bar 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--in, 0ms); }
 [dir="rtl"] .nm-bar { transform-origin: right center; }
+
+/*
+ * Decoration (static, painted once): a faint blueprint grid behind the hero, a dot field behind
+ * the sections, and soft colour washes. Radial gradients, never blur filters.
+ */
+.nm-blueprint {
+  background-image:
+    linear-gradient(to right, rgb(15 23 42 / 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 23 42 / 0.055) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: center top;
+  mask-image: radial-gradient(ellipse 62% 58% at 50% 32%, black 30%, transparent 78%);
+}
+/* A smaller plan grid inside the bento visuals (dark lines, or light ones on navy). */
+.nm-plan,
+.nm-plan-light {
+  background-size: 28px 28px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, black 20%, transparent 80%);
+}
+.nm-plan {
+  background-image:
+    linear-gradient(to right, rgb(15 23 42 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 23 42 / 0.05) 1px, transparent 1px);
+}
+.nm-plan-light {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+}
+.nm-dots {
+  background-image: radial-gradient(rgb(15 23 42 / 0.12) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 20%, transparent 75%);
+}
+.nm-wash-emerald { background: radial-gradient(closest-side, rgb(54 185 135 / 0.16), transparent); }
+.nm-wash-gold { background: radial-gradient(closest-side, rgb(232 168 90 / 0.18), transparent); }
+
+/* The product plate grows slightly as it scrolls into view, driven by the browser's own scroll
+   timeline (no JavaScript, runs off the main thread). Without support it simply stays still. */
+@keyframes nm-plate-scroll {
+  from { transform: scale(0.93) translate3d(0, 24px, 0); }
+  to { transform: none; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .nm-plate-scroll {
+      animation: nm-plate-scroll linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+      transform-origin: 50% 0;
+    }
+  }
+}
+
+/*
+ * Bento hover (pointer devices only): the card lifts and each visual reacts. Transitions on
+ * transform and opacity, plus one border colour; nothing that repaints large areas.
+ */
+@media (hover: hover) {
+  .nm-card { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s ease; }
+  .nm-card:hover { transform: translate3d(0, -4px, 0); }
+  .nm-card-light:hover { border-color: var(--nm-border); }
+
+  /* Lead flow: the steps rise one after another, and the joins turn gold. */
+  .nm-flow-step { transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: var(--hover-in, 0ms); }
+  .nm-card:hover .nm-flow-step { transform: translate3d(0, -6px, 0); }
+  .nm-flow-join { transition: opacity 0.3s ease; opacity: 0; }
+  .nm-card:hover .nm-flow-join { opacity: 1; }
+
+  /* Nudges: the row under the pointer highlights and its button turns into the action. */
+  .nm-row { transition: background-color 0.2s ease; }
+  .nm-row:hover { background-color: var(--nm-paper); }
+  .nm-row-cta { transition: opacity 0.2s ease, transform 0.2s ease; opacity: 0; transform: scale(0.92); }
+  .nm-row:hover .nm-row-cta { opacity: 1; transform: none; }
+
+  /* Targets: each row reveals how far along it is. */
+  .nm-target-share { transition: opacity 0.25s ease, transform 0.25s ease; opacity: 0; transform: translate3d(0, 4px, 0); }
+  .nm-target:hover .nm-target-share { opacity: 1; transform: none; }
+  .nm-target-glow { transition: opacity 0.25s ease; opacity: 0; }
+  .nm-target:hover .nm-target-glow { opacity: 1; }
+
+  /* Other language: the card flips to the page's own language. */
+  .nm-lang { transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .nm-lang-b { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.98); }
+  .nm-card:hover .nm-lang-a { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.98); }
+  .nm-card:hover .nm-lang-b { opacity: 1; transform: none; }
+}
+@media (hover: none) {
+  .nm-flow-join, .nm-row-cta, .nm-target-share, .nm-target-glow, .nm-lang-b { display: none; }
+}
