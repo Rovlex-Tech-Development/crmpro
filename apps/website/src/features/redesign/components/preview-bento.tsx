@@ -3,6 +3,7 @@ import { IconBell, IconBrandFacebook, IconCalendarClock, IconCheck, IconFlame, I
 import { cn } from "@/lib/utils";
 import type { RedesignCopy } from "../copy";
 import { Live } from "./live";
+import { SectionHeading } from "./section-heading";
 
 /**
  * One bento row (reference: cal.com's feature cards): each card is a small, real piece of
@@ -12,7 +13,7 @@ import { Live } from "./live";
  */
 export function PreviewBento({ copy }: { copy: RedesignCopy["bento"] }) {
   return (
-    <section id="how" className="relative scroll-mt-20 overflow-clip pt-8 pb-28">
+    <section id="how" className="relative scroll-mt-20 overflow-clip py-24 sm:py-28">
       {/* Decoration: a dot field and two soft washes behind the heading (static). */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent,black_160px)]">
         <div className="nm-dots absolute inset-x-0 top-0 h-[640px]" />
@@ -21,16 +22,7 @@ export function PreviewBento({ copy }: { copy: RedesignCopy["bento"] }) {
       </div>
 
       <div className="relative mx-auto max-w-[1200px] px-5 sm:px-8">
-        <div className="max-w-[760px]">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--nm-line)] bg-white px-3 py-1 font-display text-[12.5px] font-semibold text-[var(--nm-emerald)]">
-            <span className="size-1.5 rounded-full bg-[var(--nm-emerald)]" />
-            {copy.label}
-          </span>
-          <h2 className="mt-4 font-display text-[clamp(2rem,4.4vw,3.1rem)] leading-[1.08] font-bold tracking-[-0.035em] text-balance [html[lang=ar]_&]:leading-[1.35] [html[lang=ar]_&]:tracking-normal">
-            {copy.title}
-          </h2>
-          <p className="mt-4 max-w-[34em] text-[17px] leading-relaxed text-pretty text-[var(--nm-text)]">{copy.lede}</p>
-        </div>
+        <SectionHeading label={copy.label} title={copy.title} lede={copy.lede} />
 
         <div className="mt-12 grid gap-4 md:grid-cols-6">
           <Card className="md:col-span-4" title={copy.flow.title} text={copy.flow.text}>
@@ -51,7 +43,7 @@ export function PreviewBento({ copy }: { copy: RedesignCopy["bento"] }) {
   );
 }
 
-function Card({
+export function Card({
   title,
   text,
   tone = "light",
@@ -60,7 +52,7 @@ function Card({
 }: {
   title: string;
   text: string;
-  tone?: "light" | "navy" | "gold";
+  tone?: "light" | "navy" | "gold" | "mint";
   className?: string;
   children: ReactNode;
 }) {
@@ -71,6 +63,7 @@ function Card({
         tone === "light" && "nm-card-light border-[var(--nm-line)] bg-white",
         tone === "navy" && "border-transparent bg-[var(--nm-ink)] text-white",
         tone === "gold" && "border-[#f6d9b4] bg-[var(--nm-gold-soft)]",
+        tone === "mint" && "border-[#b6eccf] bg-[var(--nm-emerald-soft)]",
         className,
       )}
     >
@@ -80,6 +73,7 @@ function Card({
           tone === "light" && "bg-[var(--nm-paper)]",
           tone === "navy" && "bg-[var(--nm-ink-2)]",
           tone === "gold" && "bg-[#fff6ec]",
+          tone === "mint" && "bg-[#eefcf4]",
         )}
       >
         {/* A faint grid inside each visual, like a plan. */}

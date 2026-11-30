@@ -312,3 +312,47 @@ html:not(.js) .nm-anim {
   50% { transform: translate3d(0, -8px, 0); }
 }
 .nm-drift { animation: nm-drift 6s ease-in-out infinite; animation-delay: var(--in, 0ms); }
+
+/* Sections rise in softly as they scroll into view (CSS view timeline, no JavaScript; without
+   support they are simply there). Transform and opacity only. */
+@keyframes nm-reveal {
+  from { opacity: 0; transform: translate3d(0, 28px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .nm-reveal {
+      animation: nm-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+/* FAQ: the plus turns into a cross when an answer opens. */
+.nm-faq summary::-webkit-details-marker { display: none; }
+.nm-faq-icon { transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.nm-faq[open] .nm-faq-icon { transform: rotate(45deg); }
+
+/* Screens: the picture fades in when a tab changes. */
+@keyframes nm-fade-in { from { opacity: 0; transform: scale(0.99); } to { opacity: 1; transform: none; } }
+.nm-fade-in { animation: nm-fade-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* Feature screenshots zoom a touch on hover. */
+@media (hover: hover) {
+  .nm-shot { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .nm-card:hover .nm-shot { transform: scale(1.03); }
+}
+
+/* Bands: sections alternate between the page grey and white, with hairline edges, so each
+   one reads as its own block. */
+.nm-band {
+  background: #ffffff;
+  border-block: 1px solid var(--nm-line);
+}
+
+/* Selected text: solid emerald with white text, readable on light and navy alike. */
+.nm ::selection {
+  background: #00845b;
+  color: #ffffff;
+}

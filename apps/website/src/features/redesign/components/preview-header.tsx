@@ -3,6 +3,7 @@ import { Logo } from "@/components/brand/logo";
 import { LanguageLink } from "@/components/site/language-link";
 import type { Locale } from "@/i18n/config";
 import type { RedesignCopy } from "../copy";
+import type { SectionsCopy } from "../sections-copy";
 
 /**
  * Floating capsule navigation. At the top of the page it sits transparent over the hero;
@@ -13,10 +14,12 @@ import type { RedesignCopy } from "../copy";
  */
 export function PreviewHeader({
   copy,
+  extra,
   locale,
   signInHref,
 }: {
   copy: RedesignCopy["nav"];
+  extra: SectionsCopy["nav"];
   locale: Locale;
   signInHref: string;
 }) {
@@ -25,7 +28,9 @@ export function PreviewHeader({
   const otherAria = other === "ar" ? "اقرأ الصفحة بالعربي" : "Read this page in English";
   const links = [
     { href: "#how", label: copy.how },
-    { href: "#how", label: copy.features },
+    { href: "#features", label: copy.features },
+    { href: "#screens", label: extra.screens },
+    { href: "#faq", label: extra.faq },
   ];
 
   return (
