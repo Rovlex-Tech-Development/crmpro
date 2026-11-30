@@ -1,11 +1,12 @@
 import Image, { getImageProps } from "next/image";
-import { IconArrowRight, IconBolt, IconCheck, IconPhone } from "@tabler/icons-react";
+import { IconBolt, IconCheck, IconPhone } from "@tabler/icons-react";
 import residentialTowers from "@/assets/hero/residential-towers.jpg";
 import housePalms from "@/assets/hero/house-palms.jpg";
 import todayShot from "@/assets/product/light/today.jpg";
 import type { RedesignCopy } from "../copy";
 import { Live } from "./live";
 import { PhoneToday } from "./phone-today";
+import { PrimaryButton } from "./primary-button";
 
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
@@ -76,13 +77,7 @@ export function PreviewHero({ copy, phone }: { copy: RedesignCopy["hero"]; phone
         </p>
 
         <div className="nm-rise mt-8 flex flex-wrap items-center justify-center gap-3 [--in:360ms]">
-          <a
-            href="#demo"
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--nm-emerald)] px-6 font-display text-[15px] font-semibold text-white transition-colors hover:bg-[var(--nm-emerald-hover)]"
-          >
-            {copy.primary}
-            <IconArrowRight className="flip-rtl size-4" />
-          </a>
+          <PrimaryButton href="#demo" label={copy.primary} />
           <a
             href="#how"
             className="inline-flex h-12 items-center rounded-full border border-[var(--nm-border)] bg-white px-6 font-display text-[15px] font-semibold transition-colors hover:border-[var(--nm-ink)]"
