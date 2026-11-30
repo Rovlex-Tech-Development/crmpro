@@ -20,7 +20,7 @@ The app images are built from `apps/<app>/Dockerfile` (repository root as the co
 
 ## How a deploy runs
 
-1. A push to `main` builds `ghcr.io/build8-developments/crmpro-{api,admin-api,admin,website}:<tree>` and
+1. A push to `main` builds `ghcr.io/rovlex-tech-development/crmpro-{api,admin-api,admin,website}:<tree>` and
    `crmpro-web:<tree>-staging` (the web app bakes its host names in; the website is built once,
    for `nomow.app`).
 2. The deploy job pipes its registry token and a tarball of `infra/compose` + `infra/deploy.sh`
