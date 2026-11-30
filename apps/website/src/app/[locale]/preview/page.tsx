@@ -65,7 +65,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ locale
         <PreviewProblem copy={dict.problem} extra={more.problem} />
         <PreviewBento copy={copy.bento} />
         <PreviewFeatures copy={dict.features} extra={more.features} />
-        <section id="screens" className="scroll-mt-24 pb-28">
+        <section id="screens" className="scroll-mt-24 py-24 sm:py-28">
           <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
             <SectionHeading center label={dict.product.label} title={withWordmark(dict.product.title)} lede={dict.product.lede} />
             <div className="nm-reveal mt-10">
