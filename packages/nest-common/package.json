@@ -35,7 +35,7 @@
     "@nestjs/config": "^4.0.4",
     "@nestjs/platform-socket.io": "^11.2.12",
     "@socket.io/redis-adapter": "^8.3.0",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.11",
     "argon2": "^0.44.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
