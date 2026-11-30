@@ -26,7 +26,6 @@ const en = {
       { who: "Omar", what: "changed a deal's price", when: "3h" },
     ],
   },
-  screens: { swipe: "Swipe to look around" },
   audiences: {
     label: "Who it's for",
     title: "Built for the people who sell, and the people who lead them.",
@@ -102,7 +101,6 @@ const ar: typeof en = {
       { who: "عمر", what: "غيّر سعر صفقة", when: "3س" },
     ],
   },
-  screens: { swipe: "اسحب للتنقل في الشاشة" },
   audiences: {
     label: "لمن نومو",
     title: "لمن يبيع، ولمن يقود فريق البيع.",

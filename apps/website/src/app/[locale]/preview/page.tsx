@@ -69,7 +69,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ locale
           <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
             <SectionHeading center label={dict.product.label} title={withWordmark(dict.product.title)} lede={dict.product.lede} />
             <div className="nm-reveal mt-10">
-              <PreviewScreens copy={dict.product} swipe={more.screens.swipe} />
+              <PreviewScreens copy={dict.product} />
             </div>
           </div>
         </section>

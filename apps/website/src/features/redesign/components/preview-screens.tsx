@@ -1,31 +1,45 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import Image from "next/image";
-import { IconHandFinger } from "@tabler/icons-react";
+import { getImageProps } from "next/image";
 import dashboard from "@/assets/product/light/dashboard.jpg";
 import deals from "@/assets/product/light/deals.jpg";
 import leads from "@/assets/product/light/leads.jpg";
 import targets from "@/assets/product/light/targets.jpg";
 import today from "@/assets/product/light/today.jpg";
+import phoneDashboard from "@/assets/product/phone/dashboard.jpg";
+import phoneDeals from "@/assets/product/phone/deals.jpg";
+import phoneLeads from "@/assets/product/phone/leads.jpg";
+import phoneTargets from "@/assets/product/phone/targets.jpg";
+import phoneToday from "@/assets/product/phone/today.jpg";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
 
 const SHOTS = { today, dashboard, leads, deals, targets } as const;
+const PHONE_SHOTS = { today: phoneToday, dashboard: phoneDashboard, leads: phoneLeads, deals: phoneDeals, targets: phoneTargets } as const;
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 /**
  * Real screens, one at a time: tabs in a segmented capsule, the screen in a browser window
  * (fading in on change), its caption below. Only the chosen screen is in the page, so the
- * others aren't downloaded until asked for. Phones see the screen at a readable width and
- * swipe across it.
+ * others aren't downloaded until asked for. Phones see the same screen as the app shows it on
+ * a phone (captured by scripts/capture-phone-screenshots.mjs), in a phone frame; each device
+ * downloads only its own picture.
  */
-export function PreviewScreens({ copy, swipe }: { copy: Dictionary["product"]; swipe: string }) {
+export function PreviewScreens({ copy }: { copy: Dictionary["product"] }) {
   const [active, setActive] = useState(0);
   const tabs = copy.tabs;
   const id = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const tab = tabs[active];
-  const shot = SHOTS[tab.key as keyof typeof SHOTS];
+  const key = tab.key as keyof typeof SHOTS;
+  const { props: desktop } = getImageProps({
+    src: SHOTS[key],
+    alt: tab.alt,
+    quality: 80,
+    sizes: "(max-width: 1240px) 94vw, 1140px",
+  });
+  const { props: phone } = getImageProps({ src: PHONE_SHOTS[key], alt: tab.alt, quality: 82, sizes: "300px" });
 
   const onKey = (event: KeyboardEvent) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -53,7 +67,7 @@ export function PreviewScreens({ copy, swipe }: { copy: Dictionary["product"]; s
               tabIndex={index === active ? 0 : -1}
               onClick={() => setActive(index)}
               className={cn(
-                "shrink-0 rounded-full px-4 py-2 font-display text-[14px] font-semibold transition-colors",
+                "shrink-0 rounded-full px-4 py-2 font-display text-[14px] font-semibold transition-colors max-sm:px-2.5 max-sm:text-[12.5px]",
                 index === active ? "bg-[var(--nm-ink)] text-white" : "text-[var(--nm-text)] hover:bg-[var(--nm-paper)] hover:text-[var(--nm-ink)]",
               )}
             >
@@ -64,38 +78,42 @@ export function PreviewScreens({ copy, swipe }: { copy: Dictionary["product"]; s
       </div>
 
       <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${active}`} className="mt-8">
-        {/* A light plate, so the app's navy sidebar stands out from it. */}
-        <div className="relative overflow-hidden rounded-[26px] border border-[#b6eccf] bg-[var(--nm-emerald-soft)] p-2 sm:p-5 lg:p-7">
+        {/* Larger screens: a browser window on a light plate (so the app's navy sidebar stands out). */}
+        <div className="relative overflow-hidden rounded-[26px] border border-[#b6eccf] bg-[var(--nm-emerald-soft)] p-5 max-sm:hidden lg:p-7">
           <div className="nm-plan pointer-events-none absolute inset-0 [background-size:40px_40px]" />
           <div dir="ltr" className="relative overflow-hidden rounded-[14px] bg-white shadow-[0_30px_70px_-28px_rgb(0_101_70/0.55)] ring-1 ring-[#9fe1cb]">
-            <div className="flex h-8 items-center gap-1.5 border-b border-[var(--nm-line)] px-3.5 sm:h-9">
+            <div className="flex h-9 items-center gap-1.5 border-b border-[var(--nm-line)] px-3.5">
               <span className="size-2.5 rounded-full bg-[#e5e6e9]" />
               <span className="size-2.5 rounded-full bg-[#e5e6e9]" />
               <span className="size-2.5 rounded-full bg-[#e5e6e9]" />
-              <span className="mx-auto rounded-md bg-[var(--nm-paper)] px-10 py-0.5 text-[11px] text-[var(--nm-subtle)] max-sm:hidden">
+              <span className="mx-auto rounded-md bg-[var(--nm-paper)] px-10 py-0.5 text-[11px] text-[var(--nm-subtle)]">
                 prime-estates.nomow.app/{tab.key}
               </span>
             </div>
-            {/* Phones: the screen at a readable width, to swipe across. */}
-            <div className="overflow-x-auto max-sm:[scrollbar-width:none]">
-              <Image
-                key={tab.key}
-                src={shot}
-                alt={tab.alt}
-                sizes="(max-width: 639px) 900px, (max-width: 1240px) 94vw, 1140px"
-                quality={80}
-                className="nm-fade-in block h-auto w-full max-sm:w-[900px] max-sm:max-w-none"
-              />
+            <picture key={tab.key}>
+              <source media="(max-width: 639px)" srcSet={BLANK} />
+              <source media="(min-width: 640px)" srcSet={desktop.srcSet} sizes={desktop.sizes} />
+              <img {...desktop} alt={tab.alt} className="nm-fade-in block h-auto w-full" />
+            </picture>
+          </div>
+        </div>
+
+        {/* Phones: the app as it looks on a phone, in a phone frame on the same light plate. */}
+        <div className="relative overflow-hidden rounded-[26px] border border-[#b6eccf] bg-[var(--nm-emerald-soft)] px-4 py-8 sm:hidden">
+          <div className="nm-plan pointer-events-none absolute inset-0 [background-size:32px_32px]" />
+          <div className="relative mx-auto w-[min(290px,80vw)] rounded-[46px] bg-[#0b1120] p-[9px] shadow-[0_30px_60px_-20px_rgb(0_101_70/0.5)]">
+            <div className="overflow-hidden rounded-[38px] bg-white">
+              <picture key={tab.key}>
+                <source media="(min-width: 640px)" srcSet={BLANK} />
+                <source media="(max-width: 639px)" srcSet={phone.srcSet} sizes={phone.sizes} />
+                <img {...phone} alt={tab.alt} className="nm-fade-in block h-auto w-full" />
+              </picture>
             </div>
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-[46em] text-[16px] leading-relaxed text-pretty text-[var(--nm-text)]">{tab.caption}</p>
-          <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--nm-subtle)] sm:hidden">
-            <IconHandFinger className="size-4" stroke={1.7} />
-            {swipe}
-          </span>
-          <span className="rounded-full bg-[var(--nm-gold-soft)] px-3 py-1 text-[12.5px] font-semibold text-[var(--nm-gold-ink)] max-sm:hidden">{copy.sample}</span>
+          <span className="rounded-full bg-[var(--nm-gold-soft)] px-3 py-1 text-[12.5px] font-semibold text-[var(--nm-gold-ink)]">{copy.sample}</span>
         </div>
       </div>
     </div>
