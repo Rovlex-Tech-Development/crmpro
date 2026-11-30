@@ -1,0 +1,118 @@
+/*
+ * Redesign prototype (/[locale]/preview). Light only, the full brand palette.
+ *
+ * Motion rules (docs/website/README.md, performance budget): only opacity and transform
+ * animate, each loop runs only while its block is on screen (<Live> sets data-live), and the
+ * un-animated style of every element is its resting, readable state, so reduced motion and
+ * no-JS visitors see a complete page.
+ */
+.nm {
+  --nm-paper: #f5f7f9;
+  --nm-card: #ffffff;
+  --nm-ink: #0f172a; /* navy: headlines and dark plates */
+  --nm-ink-2: #1c2538;
+  --nm-text: #505561;
+  --nm-subtle: #6e737e;
+  --nm-line: #e5e6e9;
+  --nm-border: #d2d6db;
+  --nm-emerald: #00845b;
+  --nm-emerald-hover: #066b4a;
+  --nm-emerald-soft: #d8f9e7;
+  --nm-mint: #36b987;
+  --nm-gold: #e8a85a; /* sunset, from the ribbon */
+  --nm-gold-soft: #ffebd6;
+  --nm-gold-ink: #8f5a06;
+  --nm-rose: #c2410c;
+  background: var(--nm-paper);
+  color: var(--nm-ink);
+  color-scheme: light;
+}
+
+.nm-scope:not([data-live]) .nm-anim {
+  animation-play-state: paused;
+}
+html:not(.js) .nm-anim {
+  animation: none;
+}
+
+/* Hero headline chip: "Calling" → "Done", on a loop. */
+@keyframes nm-chip-calling {
+  0%, 44% { opacity: 1; transform: none; }
+  50%, 94% { opacity: 0; transform: translate3d(0, -40%, 0); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes nm-chip-done {
+  0%, 44% { opacity: 0; transform: translate3d(0, 40%, 0); }
+  50%, 94% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translate3d(0, 40%, 0); }
+}
+@keyframes nm-pulse {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  70%, 100% { transform: scale(2.2); opacity: 0; }
+}
+.nm-chip-calling { opacity: 0; animation: nm-chip-calling 4.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+.nm-chip-done { animation: nm-chip-done 4.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+.nm-pulse { animation: nm-pulse 1.6s ease-out infinite; }
+
+/* Hero: a new lead arrives over the product, then gets an owner and a time. */
+@keyframes nm-toast-a {
+  0%, 6% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+  12%, 82% { opacity: 1; transform: none; }
+  90%, 100% { opacity: 0; transform: translate3d(0, -8px, 0); }
+}
+@keyframes nm-toast-b {
+  0%, 34% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+  40%, 82% { opacity: 1; transform: none; }
+  90%, 100% { opacity: 0; transform: translate3d(0, -8px, 0); }
+}
+.nm-toast-a { animation: nm-toast-a 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+.nm-toast-b { animation: nm-toast-b 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+
+/* Entrance: the hero rises in once. */
+@keyframes nm-rise {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: none; }
+}
+.nm-rise { animation: nm-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--in, 0ms); }
+
+/* Bento: lead flow. Three steps light up in turn (resting faintly visible), joined by lines that draw between them. */
+@keyframes nm-step-1 { 0%, 4% { opacity: 0.35; transform: translate3d(0, 6px, 0); } 10%, 88% { opacity: 1; transform: none; } 96%, 100% { opacity: 0.35; } }
+@keyframes nm-step-2 { 0%, 24% { opacity: 0.35; transform: translate3d(0, 6px, 0); } 30%, 88% { opacity: 1; transform: none; } 96%, 100% { opacity: 0.35; } }
+@keyframes nm-step-3 { 0%, 44% { opacity: 0.35; transform: translate3d(0, 6px, 0); } 50%, 88% { opacity: 1; transform: none; } 96%, 100% { opacity: 0.35; } }
+@keyframes nm-line-1 { 0%, 12% { transform: scale(0, 1); } 24%, 88% { transform: none; } 96%, 100% { transform: scale(0, 1); } }
+@keyframes nm-line-2 { 0%, 32% { transform: scale(0, 1); } 44%, 88% { transform: none; } 96%, 100% { transform: scale(0, 1); } }
+.nm-step-1 { animation: nm-step-1 8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+.nm-step-2 { animation: nm-step-2 8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+.nm-step-3 { animation: nm-step-3 8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+.nm-line-1 { transform-origin: left center; animation: nm-line-1 8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.nm-line-2 { transform-origin: left center; animation: nm-line-2 8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+[dir="rtl"] .nm-line-1,
+[dir="rtl"] .nm-line-2 { transform-origin: right center; }
+@media (max-width: 767px) {
+  .nm-line-1, .nm-line-2,
+  [dir="rtl"] .nm-line-1, [dir="rtl"] .nm-line-2 { transform-origin: center top; animation-name: nm-vline-1; }
+  .nm-line-2, [dir="rtl"] .nm-line-2 { animation-name: nm-vline-2; }
+}
+@keyframes nm-vline-1 { 0%, 12% { transform: scale(1, 0); } 24%, 88% { transform: none; } 96%, 100% { transform: scale(1, 0); } }
+@keyframes nm-vline-2 { 0%, 32% { transform: scale(1, 0); } 44%, 88% { transform: none; } 96%, 100% { transform: scale(1, 0); } }
+
+/* Bento: nudges go out one agent at a time, then a toast confirms. */
+@keyframes nm-nudge-1-off { 0%, 14% { opacity: 1; } 18%, 90% { opacity: 0; } 96%, 100% { opacity: 1; } }
+@keyframes nm-nudge-1-on { 0%, 14% { opacity: 0; transform: scale(0.9); } 18%, 90% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
+@keyframes nm-nudge-2-off { 0%, 34% { opacity: 1; } 38%, 90% { opacity: 0; } 96%, 100% { opacity: 1; } }
+@keyframes nm-nudge-2-on { 0%, 34% { opacity: 0; transform: scale(0.9); } 38%, 90% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
+@keyframes nm-nudge-3-off { 0%, 54% { opacity: 1; } 58%, 90% { opacity: 0; } 96%, 100% { opacity: 1; } }
+@keyframes nm-nudge-3-on { 0%, 54% { opacity: 0; transform: scale(0.9); } 58%, 90% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
+@keyframes nm-nudge-toast { 0%, 60% { opacity: 0; transform: translate3d(0, 12px, 0); } 66%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translate3d(0, 12px, 0); } }
+.nm-nudge-1-off { opacity: 0; animation: nm-nudge-1-off 7s ease infinite; }
+.nm-nudge-1-on { animation: nm-nudge-1-on 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+.nm-nudge-2-off { opacity: 0; animation: nm-nudge-2-off 7s ease infinite; }
+.nm-nudge-2-on { animation: nm-nudge-2-on 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+.nm-nudge-3-off { opacity: 0; animation: nm-nudge-3-off 7s ease infinite; }
+.nm-nudge-3-on { animation: nm-nudge-3-on 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+.nm-nudge-toast { animation: nm-nudge-toast 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+
+/* Bento: target bars fill once, when the card comes into view. */
+@keyframes nm-bar { from { transform: scale(0, 1); } }
+.nm-bar { transform: scale(var(--fill), 1); transform-origin: left center; animation: nm-bar 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--in, 0ms); }
+[dir="rtl"] .nm-bar { transform-origin: right center; }
