@@ -26,7 +26,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ locale
     <div className="nm min-h-dvh">
       <PreviewHeader copy={copy.nav} locale={locale} signInHref={FIND_WORKSPACE_URL} />
       <main>
-        <PreviewHero copy={copy.hero} />
+        <PreviewHero copy={copy.hero} phone={copy.phone} />
         <PreviewBento copy={copy.bento} />
         <section id="demo" className="scroll-mt-20 px-3 pb-6 sm:px-8">
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-6 rounded-[30px] bg-[var(--nm-ink)] px-7 py-12 text-white sm:px-12">

@@ -5,7 +5,7 @@ import type { Locale } from "@/i18n/config";
  * design is approved. Claims only what the product does today (docs/website/README.md).
  */
 const en = {
-  nav: { product: "Product", how: "How it works", features: "Features", demo: "Book a demo", signIn: "Sign in" },
+  nav: { product: "Product", how: "How it works", features: "Features", demo: "Book a demo", signIn: "Sign in", menu: "Menu" },
   hero: {
     badge: "Coming soon",
     badgeText: "The CRM for real-estate sales teams in Egypt",
@@ -25,6 +25,40 @@ const en = {
     toastSource: "Facebook ad · Sheikh Zayed",
     toastAssigned: "Assigned to Nour",
     toastNext: "Call tomorrow, 11:00",
+  },
+  phone: {
+    time: "9:41",
+    page: "Today",
+    greeting: "Good morning, Nour",
+    date: "Tuesday, November 24",
+    done: "done",
+    calls: "Calls",
+    whatsapp: "WhatsApp",
+    upNext: "Up next",
+    overdueBy: "2d overdue",
+    task: "Follow up on the offer",
+    lead: "Nesma Fawzy",
+    hot: "Hot",
+    stage: "Proposal",
+    last: "Last: Offer sent",
+    call: "Call",
+    log: "Log & done",
+    overdue: "Overdue",
+    rows: [
+      { task: "Follow up, no next step", lead: "Habiba Ali", when: "7d overdue" },
+      { task: "Collect documents", lead: "Sameh Osman", when: "4h overdue" },
+      { task: "Retry call", lead: "Bassem Ramadan", when: "7d overdue" },
+    ],
+    notifyApp: "Nomow",
+    notifyNow: "now",
+    targetsTitle: "This month's targets",
+    targets: [
+      { label: "Deals", value: "3 / 5", fill: 0.6, behind: true },
+      { label: "Visits", value: "7 / 8", fill: 0.88, behind: false },
+    ],
+    behind: "Behind",
+    onTrack: "On track",
+    tabs: ["Today", "Leads", "Deals", "Targets"],
   },
   bento: {
     label: "How it works",
@@ -76,7 +110,7 @@ const en = {
 };
 
 const ar: typeof en = {
-  nav: { product: "المنتج", how: "طريقة العمل", features: "المزايا", demo: "اطلب عرضًا", signIn: "تسجيل الدخول" },
+  nav: { product: "المنتج", how: "طريقة العمل", features: "المزايا", demo: "اطلب عرضًا", signIn: "تسجيل الدخول", menu: "القائمة" },
   hero: {
     badge: "قريبًا",
     badgeText: "نظام إدارة العملاء لفرق مبيعات العقارات في مصر",
@@ -95,6 +129,40 @@ const ar: typeof en = {
     toastSource: "إعلان فيسبوك · الشيخ زايد",
     toastAssigned: "أُسند إلى نور",
     toastNext: "اتصال غدًا، 11:00",
+  },
+  phone: {
+    time: "9:41",
+    page: "اليوم",
+    greeting: "صباح الخير يا نور",
+    date: "الثلاثاء، 24 نوفمبر",
+    done: "مكتملة",
+    calls: "مكالمات",
+    whatsapp: "واتساب",
+    upNext: "التالي",
+    overdueBy: "متأخرة يومين",
+    task: "متابعة العرض",
+    lead: "نسمة فوزي",
+    hot: "ساخن",
+    stage: "عرض سعر",
+    last: "آخر تواصل: إرسال العرض",
+    call: "اتصال",
+    log: "تسجيل وإنهاء",
+    overdue: "متأخرة",
+    rows: [
+      { task: "متابعة بلا خطوة تالية", lead: "حبيبة علي", when: "متأخرة 7 أيام" },
+      { task: "استلام المستندات", lead: "سامح عثمان", when: "متأخرة 4 ساعات" },
+      { task: "إعادة الاتصال", lead: "باسم رمضان", when: "متأخرة 7 أيام" },
+    ],
+    notifyApp: "نومو",
+    notifyNow: "الآن",
+    targetsTitle: "أهداف هذا الشهر",
+    targets: [
+      { label: "الصفقات", value: "3 / 5", fill: 0.6, behind: true },
+      { label: "الزيارات", value: "7 / 8", fill: 0.88, behind: false },
+    ],
+    behind: "متأخر",
+    onTrack: "على المسار",
+    tabs: ["اليوم", "العملاء", "الصفقات", "الأهداف"],
   },
   bento: {
     label: "طريقة العمل",

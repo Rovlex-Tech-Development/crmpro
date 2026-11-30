@@ -1,18 +1,31 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { IconArrowRight, IconBolt, IconCheck, IconPhone } from "@tabler/icons-react";
 import residentialTowers from "@/assets/hero/residential-towers.jpg";
+import housePalms from "@/assets/hero/house-palms.jpg";
 import todayShot from "@/assets/product/light/today.jpg";
 import type { RedesignCopy } from "../copy";
 import { Live } from "./live";
+import { PhoneToday } from "./phone-today";
+
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 /**
  * Hero (reference: cal.com): a bold, centred headline with two small live pieces set in the
  * text, the actions, then the product itself on a navy plate over the towers photo, where a
  * new lead arrives and gets an owner. Everything moves on its own clock, never with scroll.
  */
-export function PreviewHero({ copy }: { copy: RedesignCopy["hero"] }) {
+export function PreviewHero({ copy, phone }: { copy: RedesignCopy["hero"]; phone: RedesignCopy["phone"] }) {
+  const { props: desktop } = getImageProps({
+    src: todayShot,
+    alt: copy.shotAlt,
+    quality: 80,
+    priority: true,
+    sizes: "(max-width: 1240px) 96vw, 1140px",
+  });
   return (
-    <section className="relative overflow-clip pt-14 pb-20 sm:pt-20 sm:pb-28">
+    // Pulled up under the floating header (h-14 plus its 12px/16px top gap), so the hero's grid
+    // and washes run behind it with no seam.
+    <section className="relative -mt-[4.25rem] overflow-clip pt-[calc(3.5rem+4.25rem)] pb-20 sm:-mt-[4.5rem] sm:pt-[calc(5rem+4.5rem)] sm:pb-28">
       {/* Decoration (static): a faint blueprint grid behind the headline and two soft washes. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[760px]">
         <div className="nm-blueprint absolute inset-0" />
@@ -33,7 +46,7 @@ export function PreviewHero({ copy }: { copy: RedesignCopy["hero"] }) {
             {copy.titleStart}{" "}
             {/* A photo set in the headline, like a word. */}
             <span className="relative mx-[0.06em] inline-block h-[0.78em] w-[1.3em] overflow-hidden rounded-[0.2em] align-[-0.08em] shadow-[inset_0_0_0_1px_rgb(15_23_42/0.08)]">
-              <Image src={residentialTowers} alt="" fill sizes="120px" quality={70} className="-scale-x-100 object-cover object-[50%_30%]" />
+              <Image src={housePalms} alt="" fill sizes="(max-width: 639px) 80px, 130px" quality={75} className="object-cover object-[50%_55%]" />
             </span>{" "}
             {copy.titleMiddle}
           </span>
@@ -91,7 +104,13 @@ export function PreviewHero({ copy }: { copy: RedesignCopy["hero"] }) {
             sizes="(max-width: 1240px) 100vw, 1240px"
             className="-scale-x-100 object-cover object-[50%_35%] opacity-45"
           />
-          <div dir="ltr" className="relative overflow-hidden rounded-[12px] bg-white shadow-[0_40px_90px_-24px_rgb(0_0_0/0.65)] sm:rounded-[16px]">
+          {/* Phones: the agent's Today page on a phone. */}
+          <div className="relative py-8 sm:hidden">
+            <PhoneToday copy={phone} notify={copy} />
+          </div>
+
+          {/* Larger screens: the real Today page in a browser window. */}
+          <div dir="ltr" className="relative overflow-hidden rounded-[12px] bg-white shadow-[0_40px_90px_-24px_rgb(0_0_0/0.65)] max-sm:hidden sm:rounded-[16px]">
             <div className="flex h-8 items-center gap-1.5 border-b border-[var(--nm-line)] px-3.5 sm:h-9">
               <span className="size-2.5 rounded-full bg-[#e5e6e9]" />
               <span className="size-2.5 rounded-full bg-[#e5e6e9]" />
@@ -100,11 +119,16 @@ export function PreviewHero({ copy }: { copy: RedesignCopy["hero"] }) {
                 prime-estates.nomow.app
               </span>
             </div>
-            <Image src={todayShot} alt={copy.shotAlt} priority quality={80} sizes="(max-width: 1240px) 96vw, 1140px" className="block h-auto w-full" />
+            {/* Phones never download it: below 640px the picture resolves to a 1px placeholder. */}
+            <picture>
+              <source media="(max-width: 639px)" srcSet={BLANK} />
+              <source media="(min-width: 640px)" srcSet={desktop.srcSet} sizes={desktop.sizes} />
+              <img {...desktop} alt={copy.shotAlt} className="block h-auto w-full" />
+            </picture>
           </div>
 
           {/* A new lead arrives and gets an owner (loops while on screen). */}
-          <div className="pointer-events-none absolute end-5 top-14 grid w-[min(300px,62%)] gap-2.5 text-start sm:end-12 sm:top-24 lg:end-20 lg:top-32">
+          <div className="pointer-events-none absolute end-5 top-14 max-sm:hidden grid w-[min(300px,62%)] gap-2.5 text-start sm:end-12 sm:top-24 lg:end-20 lg:top-32">
             <div className="nm-anim nm-toast-a flex items-center gap-3 rounded-2xl border border-[var(--nm-line)] bg-white p-3 shadow-[0_18px_40px_-12px_rgb(15_23_42/0.35)]">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--nm-gold-soft)] text-[var(--nm-gold-ink)]">
                 <IconBolt className="size-4.5" stroke={2} />

@@ -207,3 +207,17 @@ html:not(.js) .nm-anim {
 @media (hover: none) {
   .nm-flow-join, .nm-row-cta, .nm-target-share, .nm-target-glow, .nm-lang-b { display: none; }
 }
+
+/* Navigation: the white pill fades in over the first 96px of scroll (CSS scroll timeline, no
+   JavaScript). Where scroll timelines aren't supported it simply stays visible. */
+@keyframes nm-nav-shell {
+  from { opacity: 0; transform: scale(1.015); }
+  to { opacity: 1; transform: none; }
+}
+@supports (animation-timeline: scroll()) {
+  .nm-nav-shell {
+    animation: nm-nav-shell linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 96px;
+  }
+}
