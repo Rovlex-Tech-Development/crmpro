@@ -14,7 +14,7 @@ import { Input } from "@crmpro/ui/input";
 import { Label } from "@crmpro/ui/label";
 import {
   DealFields,
-  dealDraftError,
+  dealDraftIssue,
   dealDraftFromDeal,
   dealDraftToUpdateInput,
   type DealDraft,
@@ -52,7 +52,8 @@ export function EditDealDialog({ deal, lead, onClose }: DealDialogProps & { lead
   const [contractedDay, setContractedDay] = useState(initialContractedDay);
   const [expectedDay, setExpectedDay] = useState(initialExpectedDay);
   const [notes, setNotes] = useState(deal.notes ?? "");
-  const error = dealDraftError(draft);
+  const issue = dealDraftIssue(draft);
+  const error = issue?.message ?? null;
   const today = toDateInputValue(new Date(now));
 
   const handleSave = async () => {
@@ -99,6 +100,7 @@ export function EditDealDialog({ deal, lead, onClose }: DealDialogProps & { lead
           projects={projectOptions}
           agents={agents}
           currency={deal.currency}
+          issue={issue}
         />
 
         <div className="grid grid-cols-2 gap-3">
@@ -158,8 +160,6 @@ export function EditDealDialog({ deal, lead, onClose }: DealDialogProps & { lead
             className={textareaClass}
           />
         </div>
-
-        {error ? <p className="text-xs text-muted-foreground">{error}</p> : null}
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
