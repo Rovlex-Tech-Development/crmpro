@@ -64,8 +64,10 @@ function windowDays(
 
 /**
  * Revenue per local day (or 7-day bucket) of the window, side by side with
- * the same bucket index of the previous window. Previous buckets past the
- * current window's length (a 31-day month before a 30-day one) are left out.
+ * the same bucket index of the previous window. The two windows can differ
+ * in length (October has 31 days, November 30): the trend runs as long as
+ * the longer one, and a bucket outside a window is null on that side. So
+ * each side adds up to the window's total, the number the KPI cards show.
  */
 export function buildRevenueTrend(
   period: DashboardPeriod,
@@ -79,25 +81,29 @@ export function buildRevenueTrend(
   );
   const granularity = current.count <= DAILY_TREND_MAX_DAYS ? 'day' : 'week';
   const size = granularity === 'day' ? 1 : 7;
-  const buckets = Math.ceil(current.count / size);
+  const currentBuckets = Math.ceil(current.count / size);
+  const previousBuckets = Math.ceil(previous.count / size);
+  const buckets = Math.max(currentBuckets, previousBuckets);
 
   const points = Array.from({ length: buckets }, (_, index) => ({
-    date: addDays(current.first, index * size),
-    previousDate: addDays(previous.first, index * size),
-    current: 0,
-    previous: 0,
+    date: index < currentBuckets ? addDays(current.first, index * size) : null,
+    previousDate:
+      index < previousBuckets ? addDays(previous.first, index * size) : null,
+    current: index < currentBuckets ? 0 : null,
+    previous: index < previousBuckets ? 0 : null,
   }));
 
   for (const [day, revenue] of revenueByDay) {
     const currentIndex = dayDiff(current.first, day);
     if (currentIndex >= 0 && currentIndex < current.count) {
-      points[Math.floor(currentIndex / size)].current += revenue;
+      const point = points[Math.floor(currentIndex / size)];
+      point.current = (point.current ?? 0) + revenue;
       continue;
     }
     const previousIndex = dayDiff(previous.first, day);
     if (previousIndex >= 0 && previousIndex < previous.count) {
-      const bucket = Math.floor(previousIndex / size);
-      if (bucket < buckets) points[bucket].previous += revenue;
+      const point = points[Math.floor(previousIndex / size)];
+      point.previous = (point.previous ?? 0) + revenue;
     }
   }
 

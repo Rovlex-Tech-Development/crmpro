@@ -40,7 +40,8 @@ export function MoneySection({ period }: DashboardSectionProps) {
           Are we making money?
         </h2>
         <p className="text-[11px] text-muted-foreground">
-          Contracted deals count as revenue; cancelled deals never do. Compared {PREVIOUS_LABELS[period]}.
+          Contracted deals count as revenue and commission; cancelled deals never do. Compared{" "}
+          {PREVIOUS_LABELS[period]}.
         </p>
       </div>
 
@@ -81,6 +82,15 @@ function MoneyContent({ data }: { data: DashboardMoney }) {
   const previousLabel = PREVIOUS_LABELS[data.period.key];
   const { reserved, contracted, cancelled } = data.deals;
   const { can } = usePermissions();
+  const backlog = data.reservedBacklog;
+  // An empty month still has reservations on their way to a contract.
+  const backlogContext =
+    backlog.count > 0
+      ? {
+          text: `${count(backlog.count)} ${backlog.count === 1 ? "reservation" : "reservations"}, ${money(backlog.value)} waiting for a contract`,
+          href: dealsHref(backlog.listQuery),
+        }
+      : undefined;
   const noTargets =
     data.period.key === "this-month" &&
     data.revenue.target === null &&
@@ -106,9 +116,10 @@ function MoneyContent({ data }: { data: DashboardMoney }) {
           previousLabel={`${previousLabel}: ${money(data.revenue.previous)}`}
           progress={targetProgress(data.revenue.target, money)}
           footnote="No revenue target set"
+          context={data.revenue.current === 0 ? backlogContext : undefined}
         />
         <MoneyKpiCard
-          label="Commission"
+          label="Commission (contracted)"
           icon={AppIcons.percentage}
           value={money(data.commission.current)}
           href={dealsHref(contracted.listQuery)}
@@ -116,6 +127,11 @@ function MoneyContent({ data }: { data: DashboardMoney }) {
           previousLabel={`${previousLabel}: ${money(data.commission.previous)}`}
           progress={targetProgress(data.commission.target, money)}
           footnote="No commission target set"
+          context={
+            data.commission.current === 0 && backlog.count > 0
+              ? { text: "Earned once reserved deals are contracted", href: dealsHref(backlog.listQuery) }
+              : undefined
+          }
         />
         <MoneyKpiCard
           label="Deals reserved"
@@ -126,6 +142,11 @@ function MoneyContent({ data }: { data: DashboardMoney }) {
           previousLabel={`${money(reserved.value)} · ${previousLabel}: ${count(reserved.previousCount)}`}
           progress={targetProgress(reserved.target, count)}
           footnote="No deals target set"
+          context={
+            reserved.count === 0 && backlog.count > 0
+              ? { text: `${count(backlog.count)} reservations still open`, href: dealsHref(backlog.listQuery) }
+              : undefined
+          }
         />
         <MoneyKpiCard
           label="Deals contracted"
@@ -134,6 +155,7 @@ function MoneyContent({ data }: { data: DashboardMoney }) {
           href={dealsHref(contracted.listQuery)}
           changePercent={contracted.countChangePercent}
           previousLabel={`${money(contracted.value)} · ${previousLabel}: ${count(contracted.previousCount)}`}
+          context={contracted.count === 0 ? backlogContext : undefined}
         />
         <MoneyKpiCard
           label="Deals cancelled"
@@ -147,16 +169,23 @@ function MoneyContent({ data }: { data: DashboardMoney }) {
         <MoneyKpiCard
           label="Reserved, not contracted"
           icon={AppIcons.clock}
-          value={count(data.reservedBacklog.count)}
-          href={dealsHref(data.reservedBacklog.listQuery)}
+          value={count(backlog.count)}
+          href={dealsHref(backlog.listQuery)}
           changePercent={null}
-          previousLabel={`${money(data.reservedBacklog.value)} waiting for a contract`}
+          previousLabel={`${money(backlog.value)} waiting for a contract`}
           footnote="Live — all open reservations"
         />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <MoneyTrendChart trend={data.trend} currency={data.currency} previousLabel={previousLabel} />
+        <MoneyTrendChart
+          trend={data.trend}
+          period={data.period}
+          currency={data.currency}
+          previousLabel={previousLabel}
+          target={data.revenue.target}
+          emptyContext={backlogContext}
+        />
         <MoneyForecastTable forecast={data.forecast} currency={data.currency} />
       </div>
 

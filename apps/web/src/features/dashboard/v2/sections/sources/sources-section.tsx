@@ -9,7 +9,7 @@ import { Skeleton } from "@crmpro/ui/skeleton";
 import { DashboardSectionCard } from "@/features/dashboard/components/dashboard-section-card";
 import type { DashboardSectionProps } from "@/features/dashboard/v2/period";
 import { ApiError } from "@/lib/api/client";
-import { formatCompactMoney, formatNumber } from "@/lib/format";
+import { formatCompactMoney, formatNumber, formatReturn } from "@/lib/format";
 import { useDashboardSources } from "./sources-hooks";
 import { SourcesProjectDemand } from "./sources-project-demand";
 import { SourcesTable } from "./sources-table";
@@ -58,7 +58,9 @@ function SourcesContent({ data }: { data: DashboardSources }) {
   const badges = [
     `${formatNumber(totals.leads)} leads`,
     `${formatRate(totals.winRate)} win rate`,
-    ...(data.spendVisible ? [`${money(totals.costPerLead)} per lead`] : []),
+    ...(data.spendVisible
+      ? [`${money(totals.costPerLead)} per lead`, `${formatReturn(totals.returnOnSpend)} return`]
+      : []),
   ];
 
   const { can } = usePermissions();
@@ -112,7 +114,8 @@ function SourcesContent({ data }: { data: DashboardSources }) {
       </div>
       <p className="text-[11px] text-muted-foreground">
         Contacted = reached at least once; visited = a site visit or a &ldquo;visit done&rdquo;
-        outcome; win rate = won of those closed; revenue = their contracted deals. {spendNote(data)}
+        outcome; win rate = won of those closed; deals and deal value = their reserved and contracted
+        deals; revenue = the contracted ones; return = revenue ÷ spend. {spendNote(data)}
         {data.spendVisible ? (
           <>
             {" "}

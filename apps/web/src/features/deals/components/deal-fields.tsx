@@ -78,18 +78,31 @@ function percent(value: string): number | null {
   return parsed === null ? null : parsed;
 }
 
+/** What keeps the draft from being saved, and the field it belongs to. */
+export interface DealDraftIssue {
+  field: "unitType" | "price" | "downPaymentPct" | "commissionPct";
+  message: string;
+}
+
 /** First problem with the draft, or null when it can be saved. */
-export function dealDraftError(draft: DealDraft): string | null {
-  if (!draft.unitType.trim()) return "Add the unit type";
+export function dealDraftIssue(draft: DealDraft): DealDraftIssue | null {
+  if (!draft.unitType.trim()) return { field: "unitType", message: "Add the unit type" };
   const price = parseAmount(draft.price);
-  if (price === null || price <= 0) return "Add the price";
+  if (price === null || price <= 0) return { field: "price", message: "Add the price" };
   const down = percent(draft.downPaymentPct);
-  if (down !== null && down > 100) return "Down payment is a percentage (0–100)";
+  if (down !== null && down > 100) {
+    return { field: "downPaymentPct", message: "Down payment is a percentage (0–100)" };
+  }
   const commission = percent(draft.commissionPct);
   if (commission !== null && commission > 100) {
-    return "Commission is a percentage (0–100)";
+    return { field: "commissionPct", message: "Commission is a percentage (0–100)" };
   }
   return null;
+}
+
+/** First problem with the draft as a sentence, or null when it can be saved. */
+export function dealDraftError(draft: DealDraft): string | null {
+  return dealDraftIssue(draft)?.message ?? null;
 }
 
 /** The commission that will be saved: typed amount, else price × %. */
@@ -160,9 +173,32 @@ interface DealFieldsProps {
     ownerDefault: boolean;
   };
   currency?: string;
+  /**
+   * Shown under the field it belongs to, so a disabled save button explains
+   * itself where the fix is. Omit to show nothing.
+   */
+  issue?: DealDraftIssue | null;
 }
 
 const NO_PROJECT = "__none__";
+
+/** Required-field marker; the label stays readable for screen readers. */
+function Required() {
+  return (
+    <span className="text-destructive" aria-hidden>
+      *
+    </span>
+  );
+}
+
+function FieldIssue({ id, issue, field }: { id: string; issue?: DealDraftIssue | null; field: DealDraftIssue["field"] }) {
+  if (!issue || issue.field !== field) return null;
+  return (
+    <p id={id} className="text-xs font-medium text-amber-700 dark:text-amber-400">
+      {issue.message}
+    </p>
+  );
+}
 const OWNER = "__owner__";
 
 /** Deal details form: required unit type + price, the rest optional. */
@@ -172,6 +208,7 @@ export function DealFields({
   projects,
   agents,
   currency = "EGP",
+  issue,
 }: DealFieldsProps) {
   const id = useId();
   const set = (key: keyof DealDraft) => (next: string) =>
@@ -225,9 +262,13 @@ export function DealFields({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-unit-type`}>Unit type</Label>
+          <Label htmlFor={`${id}-unit-type`}>
+            Unit type <Required />
+          </Label>
           <Input
             id={`${id}-unit-type`}
+            aria-required
+            aria-describedby={issue?.field === "unitType" ? `${id}-unit-type-issue` : undefined}
             list={`${id}-unit-types`}
             value={value.unitType}
             onChange={(event) => set("unitType")(event.target.value)}
@@ -240,6 +281,7 @@ export function DealFields({
               <option key={type} value={type} />
             ))}
           </datalist>
+          <FieldIssue id={`${id}-unit-type-issue`} issue={issue} field="unitType" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-unit-code`}>Unit code (optional)</Label>
@@ -255,14 +297,19 @@ export function DealFields({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-price`}>Price ({currency})</Label>
+        <Label htmlFor={`${id}-price`}>
+          Price ({currency}) <Required />
+        </Label>
         <AmountInput
           id={`${id}-price`}
+          aria-required
+          aria-describedby={issue?.field === "price" ? `${id}-price-issue` : undefined}
           value={value.price}
           onValueChange={set("price")}
           placeholder="e.g. 5,250,000"
           className="tabular-nums"
         />
+        <FieldIssue id={`${id}-price-issue`} issue={issue} field="price" />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -275,7 +322,9 @@ export function DealFields({
             onChange={(event) => set("downPaymentPct")(event.target.value.replace(/[^\d.]/g, ""))}
             placeholder="e.g. 10"
             className="tabular-nums"
+            aria-invalid={issue?.field === "downPaymentPct" || undefined}
           />
+          <FieldIssue id={`${id}-down-issue`} issue={issue} field="downPaymentPct" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-plan`}>Payment plan (optional)</Label>
@@ -299,7 +348,9 @@ export function DealFields({
             onChange={(event) => set("commissionPct")(event.target.value.replace(/[^\d.]/g, ""))}
             placeholder="e.g. 2.5"
             className="tabular-nums"
+            aria-invalid={issue?.field === "commissionPct" || undefined}
           />
+          <FieldIssue id={`${id}-commission-issue`} issue={issue} field="commissionPct" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-commission-amount`}>Commission ({currency})</Label>

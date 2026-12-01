@@ -21,6 +21,7 @@ const plural = (count: number, one: string, many: string) =>
 
 /**
  * Spec §5.1 — "Needs attention now": live counts (the period does not apply),
+ * ordered by urgency (today's misses in red, slipping work in amber, backlog),
  * each linking to the leads list that shows the same leads, with reassign and
  * nudge for managers.
  */
@@ -80,6 +81,7 @@ function AttentionContent({ data }: { data: DashboardAttention }) {
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/60 shadow-sm sm:grid-cols-3 xl:grid-cols-6">
         <AttentionTile
           label="SLA breaches today"
+          tone="urgent"
           icon={AppIcons.clock}
           count={data.slaBreachesToday.count}
           href={leadsHref(data.slaBreachesToday.listQuery)}
@@ -87,7 +89,17 @@ function AttentionContent({ data }: { data: DashboardAttention }) {
           reassignHref={reassign(leadsHref(data.slaBreachesToday.listQuery))}
         />
         <AttentionTile
+          label={`Hot, untouched > ${hot.hours}h`}
+          tone="urgent"
+          icon={AppIcons.activity}
+          count={hot.count}
+          href={leadsHref(hot.listQuery)}
+          hint="Hot leads not contacted"
+          reassignHref={reassign(leadsHref(hot.listQuery))}
+        />
+        <AttentionTile
           label="Overdue tasks"
+          tone="warning"
           icon={AppIcons.alertTriangle}
           count={overdue.leadCount}
           href={leadsHref(overdue.listQuery)}
@@ -99,23 +111,8 @@ function AttentionContent({ data }: { data: DashboardAttention }) {
           reassignHref={reassign(leadsHref(overdue.listQuery))}
         />
         <AttentionTile
-          label={`Hot, untouched > ${hot.hours}h`}
-          icon={AppIcons.activity}
-          count={hot.count}
-          href={leadsHref(hot.listQuery)}
-          hint="Hot leads not contacted"
-          reassignHref={reassign(leadsHref(hot.listQuery))}
-        />
-        <AttentionTile
-          label="No next step"
-          icon={AppIcons.userQuestion}
-          count={data.noNextStep.count}
-          href={leadsHref(data.noNextStep.listQuery)}
-          hint="Assigned, no open task"
-          reassignHref={reassign(leadsHref(data.noNextStep.listQuery))}
-        />
-        <AttentionTile
           label="Stuck deals"
+          tone="warning"
           icon={AppIcons.stageChange}
           count={data.stuck.count}
           href={stuckHref}
@@ -132,7 +129,17 @@ function AttentionContent({ data }: { data: DashboardAttention }) {
           reassignHref={reassign(stuckHref)}
         />
         <AttentionTile
+          label="No next step"
+          tone="warning"
+          icon={AppIcons.userQuestion}
+          count={data.noNextStep.count}
+          href={leadsHref(data.noNextStep.listQuery)}
+          hint="Assigned, no open task"
+          reassignHref={reassign(leadsHref(data.noNextStep.listQuery))}
+        />
+        <AttentionTile
           label="Unassigned"
+          tone="neutral"
           icon={AppIcons.userOff}
           count={data.unassigned.count}
           href={leadsHref(data.unassigned.listQuery)}

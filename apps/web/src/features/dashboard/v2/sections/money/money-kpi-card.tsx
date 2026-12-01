@@ -21,6 +21,8 @@ interface MoneyKpiCardProps {
     expectedPercent?: number | null;
   };
   footnote?: string;
+  /** Shown under the number when it is zero, so an empty card still says something useful. */
+  context?: { text: string; href: string };
 }
 
 function ChangeBadge({ value, higherIsWorse }: { value: number; higherIsWorse?: boolean }) {
@@ -51,6 +53,7 @@ export function MoneyKpiCard({
   previousLabel,
   progress,
   footnote,
+  context,
 }: MoneyKpiCardProps) {
   const barPercent = Math.min(100, Math.max(0, progress?.percent ?? 0));
   const behind =
@@ -78,6 +81,15 @@ export function MoneyKpiCard({
           ) : null}
         </div>
         <p className="truncate text-[11px] text-muted-foreground">{previousLabel}</p>
+        {context ? (
+          <Link
+            href={context.href}
+            className="block truncate text-[11px] font-medium text-primary hover:underline"
+            title={context.text}
+          >
+            {context.text} →
+          </Link>
+        ) : null}
       </div>
 
       {progress ? (

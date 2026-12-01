@@ -124,10 +124,14 @@ describe('SourceSpendService', () => {
         // 00:30 on 1 Nov in Cairo → November.
         {
           reservedAt: new Date('2026-10-31T22:30:00Z'),
+          status: DealStatus.CONTRACTED,
+          price: new Prisma.Decimal(5_000_000),
           lead: { sourceId: FACEBOOK },
         },
         {
           reservedAt: new Date('2026-10-20T10:00:00Z'),
+          status: DealStatus.RESERVED,
+          price: new Prisma.Decimal(3_000_000),
           lead: { sourceId: FACEBOOK },
         },
       ]);
@@ -148,20 +152,27 @@ describe('SourceSpendService', () => {
         leads: 80,
         visits: 8,
         deals: 1,
+        revenue: 5_000_000,
         costPerLead: 2500,
         costPerVisit: 25_000,
         costPerDeal: 200_000,
+        returnOnSpend: 25,
       });
+      // A reserved deal counts as a deal but not as revenue; no spend, no return.
       expect(facebook.months[0]).toMatchObject({
         amount: null,
         leads: 30,
         deals: 1,
+        revenue: 0,
         costPerLead: null,
+        returnOnSpend: null,
       });
       expect(grid.totals[1]).toMatchObject({
         amount: 200_000,
         leads: 100,
+        revenue: 5_000_000,
         costPerLead: 2000,
+        returnOnSpend: 25,
       });
       expect(grid.totals[0].amount).toBeNull();
     });

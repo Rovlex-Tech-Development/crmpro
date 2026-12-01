@@ -268,16 +268,24 @@ the filtered list behind it.
    nudge agent, open list).
 2. **Are we making money?** — Revenue & commission (contracted) vs target ·
    deals reserved / contracted / cancelled · **weighted pipeline forecast**
-   (open leads × historical stage-to-won rate) · trend vs previous period.
+   (open leads × historical stage-to-won rate) · cumulative revenue trend vs
+   the previous period and an even pace to the revenue target. Commission is
+   earned on contracted deals everywhere (the Deals page shows reserved
+   commission separately, as pending).
 3. **Is the team doing the work?** — team table: interactions today/week,
    task completion %, overdue, SLA compliance %, median first response,
    visits, deals, target %; activity heatmap (hour × weekday).
 4. **Which leads are worth it?** — source table: leads, contact rate, visit
-   rate, win rate, revenue, **cost per lead / per visit / per deal** (with
-   spend); project demand (interest) vs sales.
+   rate, win rate, deals and their value (reserved and contracted), revenue
+   (contracted), **cost per lead / per visit / per deal** and return (revenue ÷
+   spend) (with spend); project demand (interest) vs sales.
 5. **Where do we lose?** — stage-to-stage conversion (cohort by created month),
    average days per stage, **lost reasons** breakdown by source and agent,
    recycled leads won back.
+
+The period is kept in the URL (`?period=`). Without one, the page opens on
+"This month", or on "Last 30 days" during the first 7 days of a month, when
+the month is nearly empty.
 
 Managers see the same, scoped to their team. The current KPI strip, funnel and
 trend charts are kept but move under sections 2 and 5.

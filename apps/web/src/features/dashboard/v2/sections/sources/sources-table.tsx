@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/data-table/data-table";
 import { useDataTable } from "@/components/data-table/use-data-table";
-import { formatCompactMoney, formatNumber } from "@/lib/format";
+import { formatCompactMoney, formatNumber, formatReturn } from "@/lib/format";
 import {
   formatRate,
   NO_SOURCE_LINK_HINT,
@@ -22,11 +22,13 @@ type SortKey =
   | "visitRate"
   | "winRate"
   | "deals"
+  | "dealValue"
   | "revenue"
   | "spend"
   | "costPerLead"
   | "costPerVisit"
-  | "costPerDeal";
+  | "costPerDeal"
+  | "returnOnSpend";
 
 /** Nulls last in either direction; ties by name. */
 function sortRows(rows: Row[], key: SortKey, order: "asc" | "desc"): Row[] {
@@ -103,13 +105,19 @@ function useColumns(currency: string, spendVisible: boolean, period: SourcesPeri
       },
       {
         id: "deals",
-        header: "Deals",
+        header: () => <span title="Reserved and contracted, not cancelled">Deals</span>,
         meta: { sortable: true, align: "right" },
         cell: ({ row }) => <span className="tabular-nums">{formatNumber(row.original.deals)}</span>,
       },
       {
+        id: "dealValue",
+        header: () => <span title="Price of the deals counted: reserved and contracted">Deal value</span>,
+        meta: { sortable: true, align: "right" },
+        cell: ({ row }) => <span className="tabular-nums">{money(row.original.dealValue)}</span>,
+      },
+      {
         id: "revenue",
-        header: "Revenue",
+        header: () => <span title="Price of the contracted deals only">Revenue</span>,
         meta: { sortable: true, align: "right", hideBelow: "lg" },
         cell: ({ row }) => <span className="tabular-nums">{money(row.original.revenue)}</span>,
       },
@@ -141,6 +149,14 @@ function useColumns(currency: string, spendVisible: boolean, period: SourcesPeri
         meta: { sortable: true, align: "right" },
         cell: ({ row }) => <span className="tabular-nums">{money(row.original.costPerDeal)}</span>,
       },
+      {
+        id: "returnOnSpend",
+        header: () => <span title="Revenue ÷ spend">Return</span>,
+        meta: { sortable: true, align: "right" },
+        cell: ({ row }) => (
+          <span className="tabular-nums font-medium">{formatReturn(row.original.returnOnSpend)}</span>
+        ),
+      },
     ];
   }, [currency, spendVisible, period]);
 }
@@ -164,11 +180,13 @@ function SourceCard({
     ["Visited", formatRate(row.visitRate)],
     ["Win rate", formatRate(row.winRate)],
     ["Deals", formatNumber(row.deals)],
+    ["Deal value", money(row.dealValue)],
     ["Revenue", money(row.revenue)],
     ...(spendVisible
       ? ([
           ["Per lead", money(row.costPerLead)],
           ["Per deal", money(row.costPerDeal)],
+          ["Return", formatReturn(row.returnOnSpend)],
         ] as Array<[string, string]>)
       : []),
   ];

@@ -72,7 +72,7 @@ describe('DealsService', () => {
       groupBy: jest.Mock;
     };
     lead: { findFirst: jest.Mock };
-    project: { findFirst: jest.Mock };
+    project: { findFirst: jest.Mock; findMany: jest.Mock };
     user: { findFirst: jest.Mock };
     $transaction: jest.Mock;
   };
@@ -105,7 +105,7 @@ describe('DealsService', () => {
         groupBy: jest.fn().mockResolvedValue([]),
       },
       lead: { findFirst: jest.fn() },
-      project: { findFirst: jest.fn() },
+      project: { findFirst: jest.fn(), findMany: jest.fn() },
       user: {
         findFirst: jest
           .fn()
@@ -282,6 +282,74 @@ describe('DealsService', () => {
       await expect(
         service.list('t', { sortBy: 'unitCode' }, own),
       ).rejects.toMatchObject({ status: 400 });
+    });
+  });
+
+  describe('summaryByProject', () => {
+    it('counts live deals and contracted revenue per project and developer', async () => {
+      prisma.deal.groupBy.mockResolvedValue([
+        {
+          projectId: 'p-1',
+          status: 'RESERVED',
+          _count: { _all: 2 },
+          _sum: { price: new Prisma.Decimal(9_000_000) },
+        },
+        {
+          projectId: 'p-1',
+          status: 'CONTRACTED',
+          _count: { _all: 3 },
+          _sum: { price: new Prisma.Decimal(12_000_000) },
+        },
+        {
+          projectId: 'p-2',
+          status: 'CONTRACTED',
+          _count: { _all: 1 },
+          _sum: { price: new Prisma.Decimal(4_000_000) },
+        },
+      ]);
+      prisma.project.findMany.mockResolvedValue([
+        { id: 'p-1', developerId: 'dev-1' },
+        { id: 'p-2', developerId: 'dev-1' },
+      ]);
+
+      const result = await service.summaryByProject('tenant-1', own);
+
+      expect(prisma.deal.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['projectId', 'status'],
+          where: expect.objectContaining({
+            tenantId: 'tenant-1',
+            status: { not: 'CANCELLED' },
+            lead: {
+              tenantId: 'tenant-1',
+              deletedAt: null,
+              OR: [
+                { assignedUserId: { in: ['agent-1'] } },
+                { assignedUserId: null },
+              ],
+            },
+          }),
+        }),
+      );
+      expect(prisma.project.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenantId: 'tenant-1', id: { in: ['p-1', 'p-2'] } },
+        }),
+      );
+      expect(result.projects).toEqual([
+        { projectId: 'p-1', deals: 5, revenue: 12_000_000 },
+        { projectId: 'p-2', deals: 1, revenue: 4_000_000 },
+      ]);
+      expect(result.developers).toEqual([
+        { developerId: 'dev-1', deals: 6, revenue: 16_000_000 },
+      ]);
+    });
+
+    it('skips the project lookup when there are no deals', async () => {
+      const result = await service.summaryByProject('tenant-1', own);
+
+      expect(prisma.project.findMany).not.toHaveBeenCalled();
+      expect(result).toEqual({ projects: [], developers: [] });
     });
   });
 

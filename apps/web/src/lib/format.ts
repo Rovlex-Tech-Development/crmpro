@@ -1,5 +1,8 @@
 /**
- * Display and time formatting helpers for dashboard UI.
+ * Display and time formatting helpers. One money style across the app:
+ * the amount, then the currency code, no decimals ("7,000 EGP", "751.1M EGP").
+ * Dates leave the year out only inside the current year ("Nov 3",
+ * "Nov 3, 2025").
  */
 
 export function formatPercent(value: number): string {
@@ -30,8 +33,9 @@ const compactNumberFormat = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 1,
 });
+// Whole units: piastres are noise next to real-estate prices.
 const moneyNumberFormat = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 0,
 });
 
 /** "4.5M", "120K", "950". */
@@ -39,7 +43,7 @@ export function formatCompactNumber(value: number): string {
   return compactNumberFormat.format(value);
 }
 
-/** "5,250,000 EGP", or "5.3M EGP" when compact. */
+/** "5,250,000 EGP", or "5.3M EGP" when compact. Never decimals for exact amounts. */
 export function formatMoney(
   amount: number,
   currency = "EGP",
@@ -49,6 +53,12 @@ export function formatMoney(
     ? compactNumberFormat.format(amount)
     : moneyNumberFormat.format(amount);
   return `${number} ${currency}`;
+}
+
+/** Revenue ÷ spend: "119×", "2.5×", or "—" without spend. */
+export function formatReturn(value: number | null): string {
+  if (value === null) return "—";
+  return `${value >= 10 ? Math.round(value) : value.toFixed(1).replace(/\.0$/, "")}×`;
 }
 
 /** "4.5M EGP" — dashboards, targets and lead budgets. */
@@ -61,6 +71,16 @@ export function formatChartDate(date: string): string {
   return parsed.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
+  });
+}
+
+/** "Nov 3", or "Nov 3, 2025" outside the current year. */
+export function formatShortDate(value: string | Date, now: Date = new Date()): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    ...(date.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
   });
 }
 
@@ -99,10 +119,7 @@ export function formatRelativeTime(isoDate: string): string {
     return `${diffDays}d ago`;
   }
 
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+  return formatShortDate(date, now);
 }
 
 export function getInitials(name: string): string {

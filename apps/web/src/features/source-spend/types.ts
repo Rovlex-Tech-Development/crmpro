@@ -5,9 +5,13 @@ export interface SpendCell {
   leads: number;
   visits: number;
   deals: number;
+  /** Contracted price of those deals. */
+  revenue: number;
   costPerLead: number | null;
   costPerVisit: number | null;
   costPerDeal: number | null;
+  /** revenue ÷ amount; null without spend. */
+  returnOnSpend: number | null;
 }
 
 export interface SourceSpendRow {
