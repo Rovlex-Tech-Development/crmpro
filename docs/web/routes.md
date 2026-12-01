@@ -13,11 +13,15 @@ When the two disagree, the code is right; update this file.
 - A route lists the permissions it needs (`requiredPermissions`). The user must hold **all** of
   them. An empty list means any signed-in user.
 - The protected layout (`app/(protected)/protected-layout-client.tsx`) sends signed-out users to
-  `/login` and users without the route's permissions to `/403`. The sidebar, command palette and
-  topbar hide routes the user can't open.
+  `/login`. Users without the route's permissions stay on the URL and see "no access" inside the
+  app shell (`components/layout/access-denied.tsx`), with a link to their home page. The sidebar,
+  command palette and topbar hide routes the user can't open.
 - This is UX only. The API checks every request again.
 - The app is served on each workspace's own host (`<slug>.nomow.app`). On the apex host, `/login`
   shows "find my workspace" instead of the sign-in form.
+- Browser tab titles come from the same labels: each `page.tsx` exports
+  `routeMetadata("/path")` (`lib/page-metadata.ts`), and the root layout adds "· Nomow"
+  ("Users · Settings · Nomow").
 - There are no dynamic routes. Detail views open in a drawer on the list page, keyed by a query
   parameter (for example `/leads?id=<leadId>`, `/projects?id=<projectId>`).
 
@@ -30,7 +34,7 @@ When the two disagree, the code is right; update this file.
 | `/reset-password` | Set a new password from the emailed link | none |
 | `/accept-invite` | Accept an invitation and set a password | none |
 | `/` | Redirects to the home route (Today or Dashboard) or `/login` | none |
-| `/403` | Access denied | none |
+| `/403` | Access denied: inside the app shell when signed in, a sign-in prompt otherwise | none |
 
 ## Sidebar
 
