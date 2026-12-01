@@ -121,6 +121,7 @@ export interface LeadWorkflowResult {
 
 export interface LeadNoteAuthorSummary {
   id: string;
+  name: string;
   email: string;
 }
 
@@ -134,6 +135,7 @@ export interface LeadNoteResponse {
 
 export interface LeadActivityActorSummary {
   id: string;
+  name: string;
   email: string;
 }
 
@@ -290,6 +292,17 @@ export interface LeadStageThreshold {
 export interface LeadStageThresholds {
   stuck: LeadStageThreshold[];
   stale: LeadStageThreshold[];
+}
+
+/** Open leads in scope per quick view of the leads list. */
+export interface LeadQuickCounts {
+  unassigned: number;
+  noNextStep: number;
+  overdue: number;
+  neverContacted: number;
+  hot: number;
+  stale: number;
+  stuck: number;
 }
 
 export interface LeadExportParams extends LeadListFilters {

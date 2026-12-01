@@ -99,7 +99,9 @@ export class LeadExportService {
     };
   }
 
-  buildOrderBy(params: LeadExportParams): Prisma.LeadOrderByWithRelationInput {
+  buildOrderBy(
+    params: LeadExportParams,
+  ): Prisma.LeadOrderByWithRelationInput[] {
     return this.leadsService.buildLeadsOrderBy(
       params.sortBy,
       params.sortOrder as SortOrder | undefined,

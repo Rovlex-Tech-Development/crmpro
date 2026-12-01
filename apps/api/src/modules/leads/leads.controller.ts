@@ -65,6 +65,18 @@ export class LeadsController {
     return { success: true, data };
   }
 
+  /** Open leads in scope per quick view (Unassigned, Overdue, …). */
+  @Get('quick-counts')
+  @RequirePermission(PERMISSIONS.LEAD_READ)
+  async getQuickCounts(
+    @CurrentUser() user: AuthenticatedUser,
+    @CurrentLeadScope() scope: LeadScope,
+  ) {
+    const data = await this.leadsService.getQuickCounts(user.tenantId, scope);
+
+    return { success: true, data };
+  }
+
   @Post()
   @RequirePermission(PERMISSIONS.LEAD_CREATE)
   async createLead(

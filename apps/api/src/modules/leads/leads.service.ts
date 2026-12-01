@@ -4,7 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LeadActivityEventType, LeadStatus, Prisma } from '@crmpro/database';
+import {
+  LeadActivityEventType,
+  LeadHeat,
+  LeadStatus,
+  Prisma,
+} from '@crmpro/database';
 import { API_ERROR_CODES } from '@crmpro/shared/errors';
 import { dayBoundsInZone } from '@crmpro/shared/workflow';
 import { isEmail } from 'class-validator';
@@ -49,6 +54,12 @@ import {
   toStageThresholds,
   UNASSIGNED_OPEN_LEAD_WHERE,
 } from './utils/lead-filter-where.util';
+import {
+  LEAD_ATTENTION_FLAT_ORDER,
+  LEAD_ATTENTION_SORT,
+  leadAttentionBuckets,
+  planLeadAttentionPage,
+} from './utils/lead-attention-sort.util';
 import { LeadActivityService } from './services/lead-activity.service';
 import { TaskLifecycleService } from '../workflow/common/task-lifecycle.service';
 import { DomainEventBus } from '../../common/events/domain-event-bus.service';
@@ -67,6 +78,7 @@ import {
   SystemLeadResult,
   LeadListFilters,
   LeadMutationResult,
+  LeadQuickCounts,
   LeadResponse,
 } from './types/lead.types';
 
@@ -77,10 +89,13 @@ export const LEAD_SORT_FIELDS = [
   'lastContactedAt',
   'nextTaskDueAt',
   'stageEnteredAt',
+  LEAD_ATTENTION_SORT,
 ] as const;
 
 const LEAD_SORT_CONFIG = {
-  allowedFields: LEAD_SORT_FIELDS,
+  allowedFields: LEAD_SORT_FIELDS.filter(
+    (field) => field !== LEAD_ATTENTION_SORT,
+  ),
   defaultField: 'createdAt' as const,
   defaultOrder: SortOrder.DESC,
 };
@@ -112,6 +127,16 @@ export class LeadsService {
         leadScopeWhere(scope),
       ],
     };
+    if (query.sortBy === LEAD_ATTENTION_SORT) {
+      return this.listLeadsByAttention(
+        tenantId,
+        where,
+        page,
+        limit,
+        skip,
+        take,
+      );
+    }
     const orderBy = this.buildOrderBy(query);
 
     const [leads, totalItems] = await this.prisma.$transaction([
@@ -131,6 +156,91 @@ export class LeadsService {
       limit,
       totalItems,
     );
+  }
+
+  /** One page of the "attention" sort (see lead-attention-sort.util.ts). */
+  private async listLeadsByAttention(
+    tenantId: string,
+    where: Prisma.LeadWhereInput,
+    page: number,
+    limit: number,
+    skip: number,
+    take: number,
+  ): Promise<PaginatedResponse<LeadResponse>> {
+    const today = await this.tenantTodayBounds(tenantId);
+    const buckets = leadAttentionBuckets(new Date(), today.end);
+    const bucketWhere = (index: number): Prisma.LeadWhereInput => ({
+      AND: [where, buckets[index].where],
+    });
+
+    const counts = await this.prisma.$transaction(
+      buckets.map((_bucket, index) =>
+        this.prisma.lead.count({ where: bucketWhere(index) }),
+      ),
+    );
+    const slices = planLeadAttentionPage(counts, skip, take);
+    const pages =
+      slices.length === 0
+        ? []
+        : await this.prisma.$transaction(
+            slices.map((slice) =>
+              this.prisma.lead.findMany({
+                where: bucketWhere(slice.bucket),
+                orderBy: buckets[slice.bucket].orderBy,
+                select: leadSelect,
+                skip: slice.skip,
+                take: slice.take,
+              }),
+            ),
+          );
+
+    return buildPaginatedResponse(
+      pages.flat().map((lead) => toLeadResponse(lead)),
+      page,
+      limit,
+      counts.reduce((sum, count) => sum + count, 0),
+    );
+  }
+
+  /**
+   * How many open leads in scope each quick view of the list holds. Built
+   * from the list's own filters, so a count equals the list behind its chip.
+   */
+  async getQuickCounts(
+    tenantId: string,
+    scope: LeadScope,
+  ): Promise<LeadQuickCounts> {
+    const views: Record<keyof LeadQuickCounts, LeadListFilters> = {
+      unassigned: { unassignedOnly: true },
+      noNextStep: { nextStep: 'none' },
+      overdue: { nextStep: 'overdue' },
+      neverContacted: { lastContact: 'never' },
+      hot: { heat: [LeadHeat.HOT] },
+      stale: { staleOnly: true },
+      stuck: { stuck: true },
+    };
+    const context = await this.loadFilterContext(tenantId, { stuck: true });
+    const keys = Object.keys(views) as Array<keyof LeadQuickCounts>;
+    const counts = await this.prisma.$transaction(
+      keys.map((key) =>
+        this.prisma.lead.count({
+          where: {
+            AND: [
+              this.buildLeadsWhereInput(tenantId, {
+                ...views[key],
+                openOnly: true,
+                ...context,
+              }),
+              leadScopeWhere(scope),
+            ],
+          },
+        }),
+      ),
+    );
+
+    return Object.fromEntries(
+      keys.map((key, index) => [key, counts[index]]),
+    ) as unknown as LeadQuickCounts;
   }
 
   async getLead(
@@ -809,8 +919,9 @@ export class LeadsService {
   buildLeadsOrderBy(
     sortBy?: string,
     sortOrder?: SortOrder,
-  ): Prisma.LeadOrderByWithRelationInput {
-    return buildOrderBy(sortBy, sortOrder, LEAD_SORT_CONFIG);
+  ): Prisma.LeadOrderByWithRelationInput[] {
+    if (sortBy === LEAD_ATTENTION_SORT) return LEAD_ATTENTION_FLAT_ORDER;
+    return [buildOrderBy(sortBy, sortOrder, LEAD_SORT_CONFIG)];
   }
 
   buildLeadsWhereInput(
@@ -1256,7 +1367,7 @@ export class LeadsService {
 
   private buildOrderBy(
     query: GetLeadsQueryDto,
-  ): Prisma.LeadOrderByWithRelationInput {
+  ): Prisma.LeadOrderByWithRelationInput[] {
     return this.buildLeadsOrderBy(query.sortBy, query.sortOrder);
   }
 
