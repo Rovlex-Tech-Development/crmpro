@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@crmpro/database';
+import { LeadActivityEventType, Prisma } from '@crmpro/database';
 import {
   buildPaginatedResponse,
   getPaginationParams,
@@ -19,10 +19,17 @@ const timelineActivitySelect = {
   actor: {
     select: {
       id: true,
+      name: true,
       email: true,
     },
   },
 } satisfies Prisma.LeadActivitySelect;
+
+/** Events whose metadata names a project by id only (older rows, the seed). */
+const PROJECT_EVENTS = new Set<string>([
+  LeadActivityEventType.PROJECT_LINKED,
+  LeadActivityEventType.PROJECT_UNLINKED,
+]);
 
 type TimelineActivityRecord = Prisma.LeadActivityGetPayload<{
   select: typeof timelineActivitySelect;
@@ -60,21 +67,62 @@ export class LeadTimelineService {
       this.prisma.leadActivity.count({ where }),
     ]);
 
+    const projectNames = await this.loadProjectNames(tenantId, activities);
+
     return buildPaginatedResponse(
-      activities.map((activity) => this.toTimelineActivity(activity)),
+      activities.map((activity) =>
+        this.toTimelineActivity(activity, projectNames),
+      ),
       page,
       limit,
       totalItems,
     );
   }
 
+  /** Names of the projects that project events on this page refer to. */
+  private async loadProjectNames(
+    tenantId: string,
+    activities: TimelineActivityRecord[],
+  ): Promise<Map<string, string>> {
+    const projectIds = new Set<string>();
+    for (const activity of activities) {
+      const projectId = this.metadataProjectId(activity);
+      if (projectId) projectIds.add(projectId);
+    }
+    if (projectIds.size === 0) return new Map();
+
+    const projects = await this.prisma.project.findMany({
+      where: { tenantId, id: { in: [...projectIds] } },
+      select: { id: true, name: true },
+    });
+    return new Map(projects.map((project) => [project.id, project.name]));
+  }
+
+  private metadataProjectId(activity: TimelineActivityRecord): string | null {
+    if (!PROJECT_EVENTS.has(activity.eventType)) return null;
+    const metadata = activity.metadata;
+    if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+      return null;
+    }
+    const projectId = (metadata as Record<string, unknown>).projectId;
+    return typeof projectId === 'string' ? projectId : null;
+  }
+
   private toTimelineActivity(
     activity: TimelineActivityRecord,
+    projectNames: Map<string, string>,
   ): LeadTimelineActivityResponse {
+    const projectId = this.metadataProjectId(activity);
+    const projectName = projectId ? projectNames.get(projectId) : undefined;
+    const metadata =
+      projectName && !(activity.metadata as Record<string, unknown>).projectName
+        ? { ...(activity.metadata as Record<string, unknown>), projectName }
+        : activity.metadata;
+
     return {
       id: activity.id,
       eventType: activity.eventType,
-      metadata: activity.metadata,
+      metadata,
       actor: activity.actor,
       createdAt: activity.createdAt,
     };

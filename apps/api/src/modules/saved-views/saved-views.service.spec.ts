@@ -76,6 +76,29 @@ describe('SavedViewsService', () => {
     );
   });
 
+  it('keeps the attention sort and the show-closed-leads flag', async () => {
+    const { service, prisma } = build();
+    await service.create(
+      't',
+      'u',
+      {
+        name: 'Everything, most urgent first',
+        filters: { includeClosed: true },
+        sort: { sortBy: 'attention', sortOrder: 'desc' },
+      },
+      false,
+    );
+
+    expect(prisma.savedView.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          filters: { includeClosed: true },
+          sort: { sortBy: 'attention', sortOrder: 'desc' },
+        }),
+      }),
+    );
+  });
+
   it.each([
     ['an unknown filter', { filters: { hacked: true } }],
     ['an invalid filter value', { filters: { heat: ['LAVA'] } }],

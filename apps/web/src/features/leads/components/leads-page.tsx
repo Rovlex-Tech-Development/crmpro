@@ -14,6 +14,7 @@ import {
 import { useLeads, useLeadsListParams } from "@/features/leads/hooks";
 import { useLeadsUrlFilters } from "@/features/leads/hooks/use-leads-url-filters";
 import {
+  buildLeadSelectionFilters,
   getSelectedLeadIds,
   useLeadsTableStore,
 } from "@/features/leads/stores/leads-table-store";
@@ -28,7 +29,10 @@ import { LEADS_DEFAULT_HIDDEN } from "@/features/leads/table/columns";
 import { TableViewMenu } from "@/components/crm/table-view-menu";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { useTablePreferences, type TablePreferences } from "@/hooks/use-table-preferences";
-import { countActiveLeadFilters } from "@/features/leads/utils/lead-filters";
+import {
+  countActiveLeadFilters,
+  LEADS_PAGE_SIZE_OPTIONS,
+} from "@/features/leads/utils/lead-filters";
 import { LeadDetailDrawer } from "./lead-detail-drawer";
 import { CreateLeadDialog } from "./create-lead-dialog";
 import { AssignLeadDialog } from "./assign-lead-dialog";
@@ -58,7 +62,6 @@ export function LeadsPage() {
   const filters = useLeadsTableStore((s) => s.filters);
   const rowSelection = useLeadsTableStore((s) => s.rowSelection);
   const setPage = useLeadsTableStore((s) => s.setPage);
-  const limit = useLeadsTableStore((s) => s.limit);
   const setLimit = useLeadsTableStore((s) => s.setLimit);
   const setSort = useLeadsTableStore((s) => s.setSort);
   const setFilters = useLeadsTableStore((s) => s.setFilters);
@@ -115,6 +118,10 @@ export function LeadsPage() {
     sortOrder: _sortOrder,
     ...matchingFilters
   } = listParams;
+  // The board has Won and Lost columns, so it skips the open-leads default.
+  const boardFilters = buildLeadSelectionFilters(listParams.search ?? "", filters, {
+    openByDefault: false,
+  });
 
   const table = useLeadsTable({
     data: leads,
@@ -169,8 +176,6 @@ export function LeadsPage() {
           search={search}
           onSearchChange={setSearch}
           totalItems={pagination?.totalItems ?? 0}
-          pageSize={limit}
-          onPageSizeChange={setLimit}
           filters={filters}
           onFiltersChange={setFilters}
           onClearFilters={() => {
@@ -202,7 +207,7 @@ export function LeadsPage() {
         />
 
         {layout === "board" ? (
-          <LeadsBoard filters={matchingFilters} />
+          <LeadsBoard filters={boardFilters} />
         ) : (
         <>
         <BulkActionsToolbar
@@ -236,6 +241,8 @@ export function LeadsPage() {
                 pagination={pagination}
                 onPageChange={setPage}
                 itemLabel="leads"
+                pageSizeOptions={LEADS_PAGE_SIZE_OPTIONS}
+                onPageSizeChange={setLimit}
               />
             ) : null}
           </>

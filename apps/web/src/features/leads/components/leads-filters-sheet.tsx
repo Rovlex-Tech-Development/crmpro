@@ -30,9 +30,12 @@ import {
   HEAT_OPTIONS,
   INTEREST_LEVEL_OPTIONS,
   LAST_CONTACT_OPTIONS,
-  LEAD_STATUS_OPTIONS,
+  LEAD_STATUS_VIEW_OPTIONS,
+  leadStatusView,
   NEXT_STEP_OPTIONS,
+  statusViewFilters,
   UNANSWERED_OPTIONS,
+  type LeadStatusView,
 } from "@/features/leads/utils/lead-filters";
 import { FilterChips, FilterMultiSelect, FilterSelect } from "./filter-select";
 
@@ -205,13 +208,13 @@ export function LeadsFiltersSheet({
               />
               <FilterSelect
                 label="Status"
-                placeholder="Open & archived"
-                value={filters.status}
+                placeholder="Open leads"
+                value={leadStatusView(filters)}
                 open={openFilter === "status"}
                 onOpenChange={setFilterOpen("status")}
-                options={LEAD_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-                onChange={(status) =>
-                  onFiltersChange({ status: status as LeadsTableFilters["status"] | undefined })
+                options={LEAD_STATUS_VIEW_OPTIONS}
+                onChange={(view) =>
+                  onFiltersChange(statusViewFilters((view as LeadStatusView | undefined) ?? "open"))
                 }
               />
             </div>

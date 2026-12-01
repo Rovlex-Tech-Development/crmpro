@@ -2,6 +2,13 @@
 
 import { AppIcons } from "@/components/icons/app-icons";
 import { Button } from "@crmpro/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@crmpro/ui/select";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { PaginationMeta } from "@/types/pagination";
@@ -13,6 +20,9 @@ interface DataTablePaginationProps {
   itemLabel?: string;
   /** Render nothing when everything fits on one page. */
   hideOnSinglePage?: boolean;
+  /** Adds a "Rows" page-size picker to the footer. */
+  pageSizeOptions?: readonly number[];
+  onPageSizeChange?: (size: number) => void;
   className?: string;
 }
 
@@ -32,9 +42,11 @@ export function DataTablePagination({
   onPageChange,
   itemLabel,
   hideOnSinglePage = false,
+  pageSizeOptions,
+  onPageSizeChange,
   className,
 }: DataTablePaginationProps) {
-  const { page, totalPages, hasNextPage, hasPreviousPage } = pagination;
+  const { page, limit, totalPages, hasNextPage, hasPreviousPage } = pagination;
 
   if (hideOnSinglePage && totalPages <= 1) return null;
 
@@ -49,6 +61,30 @@ export function DataTablePagination({
         {paginationRangeLabel(pagination, itemLabel)}
       </p>
       <div className="flex items-center gap-1">
+        {pageSizeOptions && onPageSizeChange ? (
+          <div className="mr-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="shrink-0">Rows</span>
+            <Select
+              value={String(limit)}
+              onValueChange={(value) => onPageSizeChange(Number(value))}
+            >
+              <SelectTrigger
+                size="sm"
+                className="h-9 w-[4.5rem] sm:h-7"
+                aria-label="Rows per page"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {pageSizeOptions.map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
         <Button
           type="button"
           variant="outline"
