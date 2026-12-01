@@ -10,7 +10,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { PERMISSIONS } from '@crmpro/shared/auth';
-import { PermissionsGuard, RequirePermission } from '../../common/auth';
+import {
+  CurrentLeadScope,
+  type LeadScope,
+  PermissionsGuard,
+  RequirePermission,
+} from '../../common/auth';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { AuthenticatedUser } from '../auth/types/jwt-payload.type';
@@ -23,6 +28,7 @@ import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { UsersService } from './users.service';
 import { InviteUserDto } from './dto/invite-user.dto';
 import { UserInvitationsService } from './services/user-invitations.service';
+import { AssignableUsersService } from './services/assignable-users.service';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -30,6 +36,7 @@ export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly invitations: UserInvitationsService,
+    private readonly assignableUsers: AssignableUsersService,
   ) {}
 
   @Get()
@@ -40,6 +47,21 @@ export class UsersController {
   ) {
     const data = await this.usersService.listUsers(user.tenantId, query);
     return { success: true, data };
+  }
+
+  /**
+   * Ids and names of the people the actor works with on leads (their team,
+   * or everyone with a tenant-wide lead scope). For owner names and the
+   * "Assigned to" filter, so it needs lead access rather than `user.read`.
+   */
+  @Get('assignable')
+  @RequirePermission(PERMISSIONS.LEAD_READ)
+  async listAssignableUsers(
+    @CurrentUser() user: AuthenticatedUser,
+    @CurrentLeadScope() scope: LeadScope,
+  ) {
+    const items = await this.assignableUsers.list(user.tenantId, scope);
+    return { success: true, data: { items } };
   }
 
   @Get('quota')
