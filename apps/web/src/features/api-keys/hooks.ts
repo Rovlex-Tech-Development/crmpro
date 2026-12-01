@@ -9,12 +9,12 @@ import { useApiMutation } from "@/lib/query/use-api-mutation";
 
 export const API_KEYS_QUERY_KEY = ["api-keys"] as const;
 
-export function useApiKeys() {
+export function useApiKeys(options?: { enabled?: boolean }) {
   const { can } = usePermissions();
   return useQuery({
     queryKey: API_KEYS_QUERY_KEY,
     queryFn: async () => (await getApiKeys()).items,
-    enabled: can("settings.manage"),
+    enabled: can("settings.manage") && (options?.enabled ?? true),
     // 403 = the plan has no API access; retrying won't change that.
     retry: (failureCount, error) =>
       !(error instanceof ApiError && error.status === 403) && failureCount < 1,

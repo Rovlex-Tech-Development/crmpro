@@ -298,6 +298,7 @@ export class OrganizationService {
         features: {
           analytics: featureFlags.analytics === true,
           importExport: featureFlags.importExport === true,
+          apiAccess: featureFlags.apiAccess === true,
         },
       },
       status: tenant.status,

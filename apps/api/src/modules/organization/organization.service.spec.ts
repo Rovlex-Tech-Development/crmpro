@@ -221,7 +221,7 @@ describe('OrganizationService', () => {
       await expect(service.getUsage('tenant-1')).resolves.toEqual({
         plan: {
           name: 'Growth',
-          features: { analytics: true, importExport: false },
+          features: { analytics: true, importExport: false, apiAccess: false },
         },
         status: 'ACTIVE',
         contract: null,
@@ -269,7 +269,11 @@ describe('OrganizationService', () => {
               maxProjects: 20,
               maxStorageBytes: '1000',
             },
-            featureFlags: { analytics: false, importExport: true },
+            featureFlags: {
+              analytics: false,
+              importExport: true,
+              apiAccess: true,
+            },
             capturedAt: '2026-01-01T09:00:00.000Z',
           },
         })
@@ -282,7 +286,7 @@ describe('OrganizationService', () => {
 
       expect(usage.plan).toEqual({
         name: 'Growth (2026)',
-        features: { analytics: false, importExport: true },
+        features: { analytics: false, importExport: true, apiAccess: true },
       });
       expect(usage.limits).toEqual({
         source: 'snapshot',
