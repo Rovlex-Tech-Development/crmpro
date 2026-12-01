@@ -4,7 +4,9 @@ import { DataTable } from "@/components/data-table/data-table";
 import { useDataTable } from "@/components/data-table/use-data-table";
 import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import { DeveloperRowContextMenu } from "@/features/developers/components/developer-row-actions";
-import { developerColumns } from "@/features/developers/table/columns";
+import { useMemo } from "react";
+import { useDealCatalogStats } from "@/features/deals/hooks";
+import { buildDeveloperColumns } from "@/features/developers/table/columns";
 import type { Developer, DevelopersSortField } from "@/features/developers/types";
 
 interface DevelopersTableProps {
@@ -24,7 +26,9 @@ export function DevelopersTable({
   highlightedDeveloperId,
   onHighlightDeveloper,
 }: DevelopersTableProps) {
-  const table = useDataTable({ data: developers, columns: developerColumns });
+  const dealStats = useDealCatalogStats();
+  const columns = useMemo(() => buildDeveloperColumns(dealStats), [dealStats]);
+  const table = useDataTable({ data: developers, columns });
 
   return (
     <DataTable

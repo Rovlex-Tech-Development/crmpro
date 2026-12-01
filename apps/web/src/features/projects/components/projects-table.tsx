@@ -4,7 +4,9 @@ import { DataTable } from "@/components/data-table/data-table";
 import { useDataTable } from "@/components/data-table/use-data-table";
 import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import { ProjectRowContextMenu } from "@/features/projects/components/project-row-actions";
-import { projectColumns } from "@/features/projects/table/columns";
+import { useMemo } from "react";
+import { useDealCatalogStats } from "@/features/deals/hooks";
+import { buildProjectColumns } from "@/features/projects/table/columns";
 import type { Project, ProjectsSortField } from "@/features/projects/types";
 
 interface ProjectsTableProps {
@@ -24,7 +26,9 @@ export function ProjectsTable({
   highlightedProjectId,
   onOpenProject,
 }: ProjectsTableProps) {
-  const table = useDataTable({ data: projects, columns: projectColumns });
+  const dealStats = useDealCatalogStats();
+  const columns = useMemo(() => buildProjectColumns(dealStats), [dealStats]);
+  const table = useDataTable({ data: projects, columns });
 
   return (
     <DataTable
