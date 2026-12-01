@@ -31,7 +31,17 @@ import {
   formatAuditAction,
   formatAuditEntityType,
 } from "@/lib/audit-labels";
-import { formatNumber, formatRelativeTime } from "@/lib/format";
+import {
+  CONTRACT_STATUS_LABELS,
+  PAYMENT_FREQUENCY_PERIODS,
+  type ContractStatus,
+} from "@/features/contracts/types";
+import {
+  formatCount,
+  formatMoney,
+  formatNumber,
+  formatRelativeTime,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/use-permissions";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
@@ -182,13 +192,17 @@ export function TenantDetailPage({ tenantId }: TenantDetailPageProps) {
                 label="Status"
                 value={
                   <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
-                    {tenant.contract.status}
+                    {contractStatusLabel(tenant.contract.status)}
                   </Badge>
                 }
               />
               <MetaRow
                 label="Price"
-                value={`${formatNumber(tenant.contract.agreedPrice)} ${tenant.contract.currency}`}
+                value={formatMoney(
+                  tenant.contract.agreedPrice,
+                  tenant.contract.currency,
+                  PAYMENT_FREQUENCY_PERIODS[tenant.contract.paymentFrequency],
+                )}
               />
             </dl>
           ) : (
@@ -233,7 +247,7 @@ export function TenantDetailPage({ tenantId }: TenantDetailPageProps) {
         title="Users"
         description={
           usersData
-            ? `${formatNumber(usersData.pagination.totalItems)} workspace users`
+            ? usersSummary(usersData.pagination.totalItems, usage?.users.used)
             : "Workspace users for this agency"
         }
       >
@@ -289,7 +303,7 @@ export function TenantDetailPage({ tenantId }: TenantDetailPageProps) {
         {usersData && usersData.pagination.totalItems > usersData.items.length ? (
           <p className="mt-3 text-[11px] text-muted-foreground">
             Showing {usersData.items.length} of{" "}
-            {formatNumber(usersData.pagination.totalItems)} users
+            {formatCount(usersData.pagination.totalItems, "user")}
           </p>
         ) : null}
       </MetaCard>
@@ -347,6 +361,18 @@ export function TenantDetailPage({ tenantId }: TenantDetailPageProps) {
       ) : null}
     </div>
   );
+}
+
+/** "12 users · 11 active": the usage bar counts active users only. */
+function usersSummary(total: number, active: number | undefined): string {
+  const users = formatCount(total, "user");
+  return active === undefined ? users : `${users} · ${formatNumber(active)} active`;
+}
+
+function contractStatusLabel(status: string): string {
+  return status in CONTRACT_STATUS_LABELS
+    ? CONTRACT_STATUS_LABELS[status as ContractStatus]
+    : status;
 }
 
 function getUsageWarnings(usage: TenantUsage): string[] {
@@ -431,7 +457,7 @@ function UsageBars({ usage }: { usage: TenantUsage }) {
   return (
     <div className="space-y-4">
       <UsageBar
-        label="Users"
+        label="Active users"
         usedLabel={formatNumber(usage.users.used)}
         limitLabel={limitLabel(usage.users)}
         percent={usagePercent(usage.users.used, usage.users.limit)}
@@ -489,9 +515,9 @@ function UsageBar({
   unlimited: boolean;
 }) {
   const tone =
-    !unlimited && percent >= 90
+    percent >= 90
       ? "bg-destructive"
-      : !unlimited && percent >= 70
+      : percent >= 70
         ? "bg-amber-500"
         : "bg-primary";
 
@@ -500,18 +526,27 @@ function UsageBar({
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-medium text-foreground">{label}</span>
         <span className="tabular-nums text-muted-foreground">
-          {usedLabel} / {limitLabel}
+          {unlimited ? `${usedLabel} · Unlimited` : `${usedLabel} / ${limitLabel}`}
         </span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+      {/* No limit, nothing to fill: a bar would read as low usage. */}
+      {unlimited ? null : (
         <div
-          className={cn(
-            "h-full rounded-full transition-[width]",
-            unlimited ? "bg-muted-foreground/30" : tone,
-          )}
-          style={{ width: unlimited ? "8%" : `${Math.max(percent, 2)}%` }}
-        />
-      </div>
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-label={`${label} usage`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(percent)}
+        >
+          {percent > 0 ? (
+            <div
+              className={cn("h-full rounded-full transition-[width]", tone)}
+              style={{ width: `${Math.max(percent, 2)}%` }}
+            />
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }
