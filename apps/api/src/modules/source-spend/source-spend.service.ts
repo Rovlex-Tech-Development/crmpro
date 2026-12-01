@@ -31,7 +31,16 @@ interface Counts {
   leads: number;
   visits: number;
   deals: number;
+  /** Contracted price of those deals. */
+  revenue: number;
 }
+
+const emptyCounts = (): Counts => ({
+  leads: 0,
+  visits: 0,
+  deals: 0,
+  revenue: 0,
+});
 
 const cellKey = (sourceId: string, period: string) => `${sourceId}:${period}`;
 
@@ -39,6 +48,15 @@ const cellKey = (sourceId: string, period: string) => `${sourceId}:${period}`;
 export function costPer(amount: number | null, count: number): number | null {
   if (amount === null || count === 0) return null;
   return Math.round((amount / count) * 100) / 100;
+}
+
+/** revenue ÷ spend with one decimal (12.5 = 12.5×); null without spend. */
+export function returnOn(
+  revenue: number,
+  amount: number | null,
+): number | null {
+  if (amount === null || amount <= 0) return null;
+  return Math.round((revenue / amount) * 10) / 10;
 }
 
 function toCell(
@@ -55,6 +73,7 @@ function toCell(
     costPerLead: costPer(amount, counts.leads),
     costPerVisit: costPer(amount, counts.visits),
     costPerDeal: costPer(amount, counts.deals),
+    returnOnSpend: returnOn(counts.revenue, amount),
   };
 }
 
@@ -139,7 +158,12 @@ export class SourceSpendService {
             reservedAt: { gte: rangeStart, lt: rangeEnd },
             lead: { sourceId: { not: null }, deletedAt: null },
           },
-          select: { reservedAt: true, lead: { select: { sourceId: true } } },
+          select: {
+            reservedAt: true,
+            status: true,
+            price: true,
+            lead: { select: { sourceId: true } },
+          },
         }),
       ]);
 
@@ -148,7 +172,7 @@ export class SourceSpendService {
       const key = cellKey(sourceId, period);
       let entry = counts.get(key);
       if (!entry) {
-        entry = { leads: 0, visits: 0, deals: 0 };
+        entry = emptyCounts();
         counts.set(key, entry);
       }
       return entry;
@@ -165,8 +189,12 @@ export class SourceSpendService {
     });
     for (const deal of deals) {
       const sourceId = deal.lead.sourceId;
-      if (sourceId)
-        countsOf(sourceId, periodOf(deal.reservedAt, timeZone)).deals += 1;
+      if (!sourceId) continue;
+      const entry = countsOf(sourceId, periodOf(deal.reservedAt, timeZone));
+      entry.deals += 1;
+      if (deal.status === DealStatus.CONTRACTED) {
+        entry.revenue += deal.price.toNumber();
+      }
     }
 
     const spendOf = new Map(
@@ -184,24 +212,21 @@ export class SourceSpendService {
           period,
           spend?.amount ?? null,
           spend?.note ?? null,
-          counts.get(cellKey(source.id, period)) ?? {
-            leads: 0,
-            visits: 0,
-            deals: 0,
-          },
+          counts.get(cellKey(source.id, period)) ?? emptyCounts(),
         );
       }),
     }));
 
     const totals = periods.map((period, index) => {
       let amount: number | null = null;
-      const sum: Counts = { leads: 0, visits: 0, deals: 0 };
+      const sum = emptyCounts();
       for (const row of rows) {
         const cell = row.months[index];
         if (cell.amount !== null) amount = (amount ?? 0) + cell.amount;
         sum.leads += cell.leads;
         sum.visits += cell.visits;
         sum.deals += cell.deals;
+        sum.revenue += cell.revenue;
       }
       return toCell(period, amount, null, sum);
     });

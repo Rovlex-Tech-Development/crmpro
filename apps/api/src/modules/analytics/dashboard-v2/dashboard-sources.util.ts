@@ -13,6 +13,12 @@ export function costPer(spend: number | null, count: number): number | null {
   return Math.round(spend / count);
 }
 
+/** revenue / spend with one decimal (12.5 = 12.5×); null without spend. */
+export function returnOn(revenue: number, spend: number | null): number | null {
+  if (spend === null || spend <= 0) return null;
+  return Math.round((revenue / spend) * 10) / 10;
+}
+
 /**
  * Share of a month's spend entry that belongs to the window.
  *

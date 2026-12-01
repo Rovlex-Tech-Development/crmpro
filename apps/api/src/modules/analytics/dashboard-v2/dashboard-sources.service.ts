@@ -13,7 +13,12 @@ import type {
   DashboardSourceRow,
   DashboardSourcesResponse,
 } from './dashboard-sources.types';
-import { costPer, prorateSpend, rate } from './dashboard-sources.util';
+import {
+  costPer,
+  prorateSpend,
+  rate,
+  returnOn,
+} from './dashboard-sources.util';
 
 const DEFAULT_CURRENCY = 'EGP';
 const NO_SOURCE_NAME = 'No source';
@@ -28,6 +33,7 @@ interface CohortRow {
   won: number;
   closed: number;
   deals: number;
+  dealValue: number | null;
   revenue: number | null;
 }
 
@@ -45,7 +51,14 @@ type ProjectRecord = {
 
 type Counts = Pick<
   DashboardSourceRow,
-  'leads' | 'contacted' | 'visited' | 'won' | 'closed' | 'deals' | 'revenue'
+  | 'leads'
+  | 'contacted'
+  | 'visited'
+  | 'won'
+  | 'closed'
+  | 'deals'
+  | 'dealValue'
+  | 'revenue'
 >;
 
 /**
@@ -56,7 +69,7 @@ type Counts = Pick<
  * the price of their contracted deals, whenever the contract was signed.
  * Spend is the owner's monthly SourceSpend fitted to the window (see
  * `spendShare`); costs are spend divided by the cohort's leads / visited
- * leads / live deals.
+ * leads / live deals, and return is contracted revenue divided by spend.
  *
  * Project demand vs sales: interest added in the period per project against
  * deals reserved and revenue contracted in the period on that project.
@@ -91,11 +104,13 @@ export class DashboardSourcesService {
                  COUNT(*) FILTER (WHERE s."closeType" = 'WON')::int AS "won",
                  COUNT(*) FILTER (WHERE s."closeType" IS NOT NULL)::int AS "closed",
                  COALESCE(SUM(d."deals"), 0)::int AS "deals",
+                 COALESCE(SUM(d."dealValue"), 0)::float8 AS "dealValue",
                  COALESCE(SUM(d."revenue"), 0)::float8 AS "revenue"
           FROM "Lead" l
           JOIN "PipelineStage" s ON s."id" = l."pipelineStageId"
           LEFT JOIN LATERAL (
             SELECT COUNT(*) FILTER (WHERE dl."status" <> 'CANCELLED') AS "deals",
+                   SUM(dl."price") FILTER (WHERE dl."status" <> 'CANCELLED') AS "dealValue",
                    SUM(dl."price") FILTER (WHERE dl."status" = 'CONTRACTED') AS "revenue"
             FROM "Deal" dl
             WHERE dl."leadId" = l."id" AND dl."tenantId" = l."tenantId"
@@ -224,6 +239,7 @@ export class DashboardSourcesService {
         won: sum.won + row.won,
         closed: sum.closed + row.closed,
         deals: sum.deals + row.deals,
+        dealValue: sum.dealValue + row.dealValue,
         revenue: sum.revenue + row.revenue,
       }),
       toCounts(undefined),
@@ -262,6 +278,7 @@ function toCounts(row: CohortRow | undefined): Counts {
     won: row?.won ?? 0,
     closed: row?.closed ?? 0,
     deals: row?.deals ?? 0,
+    dealValue: Number(row?.dealValue ?? 0),
     revenue: Number(row?.revenue ?? 0),
   };
 }
@@ -284,6 +301,7 @@ export function buildRow(
     costPerLead: costPer(spent, counts.leads),
     costPerVisit: costPer(spent, counts.visited),
     costPerDeal: costPer(spent, counts.deals),
+    returnOnSpend: returnOn(counts.revenue, spent),
   };
 }
 
