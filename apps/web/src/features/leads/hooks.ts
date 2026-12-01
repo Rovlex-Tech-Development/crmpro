@@ -59,6 +59,36 @@ export function useLeads(params?: LeadsListParams) {
   });
 }
 
+/** Shortest typed text that searches leads (names, phones). */
+export const LEAD_QUICK_SEARCH_MIN_LENGTH = 2;
+
+/**
+ * Top matches for a quick lookup (command palette): the leads list search
+ * (name, phone in any format, email), every status, most recently updated
+ * first. Off until `enabled` and enough text is typed.
+ */
+export function useLeadQuickSearch(search: string, enabled: boolean) {
+  const status = useAuthStore((state) => state.status);
+  const term = useDebouncedValue(search.trim(), 250);
+  const params: LeadsListParams = {
+    search: term,
+    page: 1,
+    limit: 6,
+    sortBy: "updatedAt",
+    sortOrder: "desc",
+  };
+
+  return useQuery({
+    queryKey: queryKeys.leads.list(params),
+    queryFn: () => getLeads(params),
+    enabled:
+      enabled &&
+      status === "authenticated" &&
+      term.length >= LEAD_QUICK_SEARCH_MIN_LENGTH,
+    staleTime: 30 * 1000,
+  });
+}
+
 export function useLead(id: string | undefined) {
   const status = useAuthStore((state) => state.status);
 
