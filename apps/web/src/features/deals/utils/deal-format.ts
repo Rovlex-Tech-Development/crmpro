@@ -1,4 +1,5 @@
 import type { DealStatus } from "@/features/deals/types";
+import { formatShortDate } from "@/lib/format";
 
 export const DEAL_STATUS_LABELS: Record<DealStatus, string> = {
   RESERVED: "Reserved",
@@ -21,14 +22,9 @@ export const UNIT_TYPE_SUGGESTIONS = [
   "Clinic",
 ] as const;
 
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-
+/** "Nov 3", "Nov 3, 2025" outside the current year, or "—". */
 export function formatDealDate(iso: string | null): string {
-  return iso ? dateFormat.format(new Date(iso)) : "—";
+  return iso ? formatShortDate(iso) : "—";
 }
 
 /** Digits (and one dot) typed into an amount field → number, or null. */
