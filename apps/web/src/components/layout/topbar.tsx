@@ -27,6 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getRouteBreadcrumbs } from "@/config/routes";
 import { quickActions } from "@/config/quick-actions";
+import { useRunQuickAction } from "@/hooks/use-run-quick-action";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useLogout } from "@/features/auth/hooks/use-auth-actions";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
@@ -92,6 +93,13 @@ function CompactCommandTrigger({ onOpen }: { onOpen?: () => void }) {
 
 /* ─── Quick actions ───────────────────────────────────────────────────────── */
 
+const QUICK_ACTION_BUTTON = cn(
+  "h-8 w-8 gap-1.5 rounded-md px-0 text-xs font-semibold shadow-xs sm:w-auto sm:px-2.5",
+  "bg-primary text-primary-foreground hover:bg-primary/90",
+  "ring-1 ring-primary/20 transition-all duration-150",
+  "dark:ring-primary/30",
+);
+
 function QuickActions({
   open,
   onOpenChange,
@@ -99,26 +107,36 @@ function QuickActions({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const router = useRouter();
+  const runQuickAction = useRunQuickAction();
   const { canAccessRoute } = usePermissions();
   const visible = quickActions.filter(canAccessRoute);
   if (visible.length === 0) return null;
 
+  // One action (an agent's "New lead"): a plain button, not a one-item menu.
+  if (visible.length === 1) {
+    const action = visible[0];
+    return (
+      <Button
+        size="sm"
+        className={QUICK_ACTION_BUTTON}
+        aria-label={action.label}
+        onClick={() => {
+          onOpenChange?.(false);
+          runQuickAction(action);
+        }}
+      >
+        <AppIcons.create className="size-3.5" stroke={2.5} />
+        <span className="hidden sm:inline">{action.label}</span>
+      </Button>
+    );
+  }
+
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
-        <Button
-          size="sm"
-          className={cn(
-            "h-8 w-8 gap-1.5 rounded-md px-0 text-xs font-semibold shadow-xs sm:w-auto sm:px-2.5",
-            "bg-primary text-primary-foreground hover:bg-primary/90",
-            "ring-1 ring-primary/20 transition-all duration-150",
-            "dark:ring-primary/30",
-          )}
-        >
+        <Button size="sm" className={QUICK_ACTION_BUTTON} aria-label="Create new">
           <AppIcons.create className="size-3.5" stroke={2.5} />
           <span className="hidden sm:inline">New</span>
-          <span className="mx-0.5 hidden h-3.5 w-px bg-primary-foreground/25 sm:block" />
           <AppIcons.chevronDown
             className="hidden size-3 text-primary-foreground/85 sm:block"
             stroke={2.5}
@@ -133,7 +151,7 @@ function QuickActions({
               key={action.label}
               onSelect={() => {
                 onOpenChange?.(false);
-                router.push(action.href);
+                runQuickAction(action);
               }}
             >
               <Icon className="size-4" stroke={1.75} />
@@ -273,6 +291,7 @@ function UserMenu({
         <Button
           variant="ghost"
           className="h-8 shrink-0 gap-1 rounded-lg px-1 transition-all duration-150 sm:gap-2 sm:px-1.5"
+          aria-label={`Account menu for ${name}`}
         >
           <Avatar className="size-6 ring-1 ring-border">
             <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">

@@ -19,6 +19,7 @@ import {
 } from "@/config/routes";
 import { quickActions } from "@/config/quick-actions";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useRunQuickAction } from "@/hooks/use-run-quick-action";
 import { useUIStore } from "@/stores/ui-store";
 
 /**
@@ -36,6 +37,7 @@ export function CommandPalette() {
   const toggle = useUIStore((state) => state.toggleCommandPalette);
   const close = useUIStore((state) => state.closeCommandPalette);
   const { canAccessRoute } = usePermissions();
+  const runQuickAction = useRunQuickAction();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -111,7 +113,10 @@ export function CommandPalette() {
                   <CommandItem
                     key={action.label}
                     value={action.label}
-                    onSelect={() => go(action.href)}
+                    onSelect={() => {
+                      close();
+                      runQuickAction(action);
+                    }}
                   >
                     <Icon className="size-4" stroke={1.75} />
                     <span>{action.label}</span>
