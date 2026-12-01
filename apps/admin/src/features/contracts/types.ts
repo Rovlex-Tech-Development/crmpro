@@ -194,6 +194,18 @@ export const PAYMENT_FREQUENCY_LABELS: Record<PaymentFrequency, string> = {
   CUSTOM: "Custom",
 };
 
+/** The period an agreed price covers, for "EGP 42,000 /quarter". */
+export const PAYMENT_FREQUENCY_PERIODS: Record<
+  PaymentFrequency,
+  string | null
+> = {
+  MONTHLY: "mo",
+  QUARTERLY: "quarter",
+  SEMI_ANNUAL: "6 mo",
+  ANNUAL: "yr",
+  CUSTOM: null,
+};
+
 export const TERMINATION_MODE_LABELS: Record<ContractTerminationMode, string> = {
   FULL_ACCESS: "Full access",
   READ_ONLY: "Read-only",

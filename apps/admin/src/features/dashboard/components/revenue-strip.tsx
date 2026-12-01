@@ -1,5 +1,5 @@
 import type { PlatformRevenueStats } from "@/features/dashboard/types";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatCount, formatMoney } from "@/lib/format";
 
 interface RevenueStripProps {
   revenue: PlatformRevenueStats;
@@ -25,10 +25,10 @@ export function RevenueStrip({ revenue }: RevenueStripProps) {
           className="inline-flex items-baseline gap-1.5 text-[11px]"
         >
           <span className="font-medium tabular-nums text-foreground">
-            {formatMoney(row.mrr, row.currency)}
+            {formatMoney(row.mrr, row.currency, "mo")}
           </span>
           <span className="text-muted-foreground">
-            /mo · {formatNumber(row.contractCount)} contracts
+            · {formatCount(row.contractCount, "contract")}
           </span>
         </span>
       ))}

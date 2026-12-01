@@ -16,7 +16,7 @@ import type {
   AdminStatusFilter,
 } from "@/features/admins/types";
 import { usePermissions } from "@/hooks/use-permissions";
-import { formatNumber } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
 
@@ -120,7 +120,7 @@ export function AdminsToolbar({
           isFetching && "opacity-70",
         )}
       >
-        {formatNumber(totalItems)} admins
+        {formatCount(totalItems, "admin")}
       </span>
 
       {can(ADMIN_PERMISSIONS.ADMIN_MANAGE) ? (

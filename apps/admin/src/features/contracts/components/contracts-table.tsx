@@ -7,6 +7,7 @@ import { ContractStatusBadge } from "@/features/contracts/components/contract-st
 import type { ContractListItem } from "@/features/contracts/types";
 import {
   PAYMENT_FREQUENCY_LABELS,
+  PAYMENT_FREQUENCY_PERIODS,
   PAYMENT_METHOD_LABELS,
 } from "@/features/contracts/types";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -78,7 +79,11 @@ export function ContractsTable({
                     <ContractStatusBadge status={contract.status} />
                   </td>
                   <td className="px-3 py-2 text-xs tabular-nums text-muted-foreground">
-                    {formatMoney(contract.agreedPrice, contract.currency)}
+                    {formatMoney(
+                      contract.agreedPrice,
+                      contract.currency,
+                      PAYMENT_FREQUENCY_PERIODS[contract.paymentFrequency],
+                    )}
                   </td>
                   <td className="hidden px-3 py-2 text-xs text-muted-foreground md:table-cell">
                     {PAYMENT_METHOD_LABELS[contract.paymentMethod]}

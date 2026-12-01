@@ -284,6 +284,7 @@ export class PlatformAnalyticsService {
           planName: contract.plan.name,
           agreedPrice: Number(contract.agreedPrice),
           currency: contract.currency,
+          paymentFrequency: contract.paymentFrequency,
         })),
         usageAtRiskTenants,
         failedImports,

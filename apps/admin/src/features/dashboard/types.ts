@@ -1,3 +1,5 @@
+import type { PaymentFrequency } from "@/features/contracts/types";
+
 /**
  * Platform analytics dashboard types from admin-api
  * `platform-analytics.types.ts`.
@@ -88,6 +90,7 @@ export interface PlatformAttentionContract {
   planName: string;
   agreedPrice: number;
   currency: string;
+  paymentFrequency: PaymentFrequency;
 }
 
 export interface PlatformUsageAtRiskTenant {
