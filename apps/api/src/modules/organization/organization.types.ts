@@ -57,7 +57,8 @@ export interface OrganizationContractTerms {
 export interface OrganizationUsageResponse {
   plan: {
     name: string;
-    features: { analytics: boolean; importExport: boolean };
+    /** Plan entitlements (the same flags the API enforces). */
+    features: { analytics: boolean; importExport: boolean; apiAccess: boolean };
   };
   status: string;
   /** The contract in force: active, else the latest terminated/expired one. */

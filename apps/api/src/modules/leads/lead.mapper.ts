@@ -67,8 +67,11 @@ export const leadSelect = {
       name: true,
     },
   },
+  // The first interest is the lead's primary project everywhere (list, sheet,
+  // board, Today): interests added together share a createdAt, so the project
+  // id breaks the tie and every query returns the same order.
   leadProjectInterests: {
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ createdAt: 'asc' }, { projectId: 'asc' }],
     select: {
       projectId: true,
       interestLevel: true,

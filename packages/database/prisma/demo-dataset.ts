@@ -1,15 +1,22 @@
 /**
- * Demo CRM dataset for the prime-estates tenant.
+ * Demo CRM dataset for a seeded workspace.
  *
- * Generates a believable eight-month history so every dashboard widget has
- * something to say: steady growth with a weekly rhythm and ad-campaign
- * spikes, sources that differ in volume *and* quality, agents that differ in
- * speed and win rate, full stage journeys (with STAGE_CHANGED activities the
- * trend and closing-time queries read), stale and unassigned leads, and
- * project interest that follows real Egyptian price bands.
+ * Generates a believable history so every dashboard widget has something to
+ * say: steady growth with a weekly rhythm and ad-campaign spikes, sources that
+ * differ in volume *and* quality, agents that differ in speed and win rate,
+ * full stage journeys (with STAGE_CHANGED activities the trend and
+ * closing-time queries read), stale and unassigned leads, and project interest
+ * that follows typical price bands.
  *
- * Everything is relative to "now" so the 7/30/90-day windows are always full,
- * and seeded through faker so a run is reproducible for a given day.
+ * Timing follows the workspace's working hours: leads arrive at any hour
+ * (evening ads), but assignments, calls, WhatsApps, visits, stage moves and
+ * tasks happen inside the workday, so first-reply times and the activity
+ * heatmap look like a real sales floor.
+ *
+ * Everything is relative to the dataset's "now" so the 7/30/90-day windows are
+ * always full, and seeded through faker so a run is reproducible for a given
+ * day. `generateDemoDataset` builds the rows in memory (so the seed can shape
+ * the demo agent's day before saving), `writeDemoDataset` saves them.
  */
 import { faker } from '@faker-js/faker';
 import {
@@ -27,14 +34,26 @@ import {
   type PrismaClient,
 } from '@prisma/client';
 import { normalizePhone } from '@crmpro/shared/leads';
-import { computeLeadHeat, NEXT_STEP_DEFAULTS } from '@crmpro/shared/workflow';
+import {
+  addWorkingMinutes,
+  computeLeadHeat,
+  getZonedParts,
+  isWorkingTime,
+  NEXT_STEP_DEFAULTS,
+  nextWorkingStart,
+  workingMinutesBetween,
+  zonedTimeToUtc,
+  type WorkSchedule,
+} from '@crmpro/shared/workflow';
 
-const HOUR = 60 * 60 * 1000;
-const DAY = 24 * HOUR;
-/** Egypt is UTC+2 outside summer time; close enough for working hours. */
-const CAIRO_OFFSET_HOURS = 2;
+export const MINUTE = 60_000;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
 
 export const DEMO_HISTORY_DAYS = 240;
+
+/** Rule R1's first-contact SLA (TenantSettings default), in working minutes. */
+const FIRST_CONTACT_SLA_MINUTES = 15;
 
 // ---------------------------------------------------------------------------
 // Inputs
@@ -46,8 +65,8 @@ export interface DemoAgentProfile {
   capacity: number;
   /** Multiplier on the base win probability. */
   skill: number;
-  /** Typical hours from lead creation to the agent's first call/WhatsApp. */
-  responseHours: number;
+  /** Typical working minutes from assignment to the first call/WhatsApp. */
+  responseMinutes: number;
   /** Leads created before this many days ago are never routed to them. */
   joinedDaysAgo?: number;
 }
@@ -69,7 +88,10 @@ export interface DemoProjectProfile {
   /** Typical unit price band in EGP. */
   priceMin: number;
   priceMax: number;
+  /** Unit types sold there (values of the "Unit type" custom field). */
   units: readonly string[];
+  /** Delivery year, or 'Ready to move'. */
+  delivery: string;
 }
 
 export interface DemoStage {
@@ -100,6 +122,12 @@ export interface DemoDatasetInput {
   userNames: Map<string, string>;
   /** Tenant lost reasons by name (DEFAULT_LOST_REASONS). */
   lostReasons: Map<string, string>;
+  /** The workspace's working hours (TenantSettings). */
+  schedule: WorkSchedule;
+  /** The dataset's "now" (ms). Default: the real now. */
+  now?: number;
+  /** Fill the demo custom fields (unit_type, bedrooms, …) on each lead. */
+  customFields?: boolean;
 }
 
 export interface DemoLeadSummary {
@@ -112,6 +140,38 @@ export interface DemoLeadSummary {
   stageName: string;
 }
 
+export type DemoLeadRow = Prisma.LeadCreateManyInput & { id: string };
+export type DemoTaskRow = Prisma.TaskCreateManyInput & { id: string };
+export type DemoDealRow = Prisma.DealCreateManyInput & { id: string };
+export type DemoInteractionRow = Prisma.InteractionCreateManyInput & {
+  id: string;
+};
+
+/** One generated lead and what the seed needs to change it later. */
+export interface DemoLeadContext {
+  row: DemoLeadRow;
+  summary: DemoLeadSummary;
+  openStages: DemoStage[];
+  wonStage: DemoStage;
+  mainProject: DemoProjectProfile;
+  projectIds: string[];
+  unit: string;
+  price: number;
+  plan: string;
+}
+
+export interface DemoDataset {
+  tenantId: string;
+  clock: DemoClock;
+  leads: DemoLeadContext[];
+  activities: Prisma.LeadActivityCreateManyInput[];
+  notes: Prisma.LeadNoteCreateManyInput[];
+  interests: Prisma.LeadProjectInterestCreateManyInput[];
+  interactions: DemoInteractionRow[];
+  tasks: DemoTaskRow[];
+  deals: DemoDealRow[];
+}
+
 // ---------------------------------------------------------------------------
 // Static vocabulary
 // ---------------------------------------------------------------------------
@@ -120,7 +180,7 @@ const MALE_FIRST = [
   'Ahmed', 'Mohamed', 'Mahmoud', 'Mostafa', 'Omar', 'Youssef', 'Karim',
   'Hassan', 'Ali', 'Amr', 'Tarek', 'Sherif', 'Hossam', 'Khaled', 'Islam',
   'Ibrahim', 'Waleed', 'Hany', 'Ayman', 'Sameh', 'Ziad', 'Adham', 'Marwan',
-  'Seif', 'Bassem', 'Ehab', 'Ramy', 'Fady', 'Mina', 'Kirollos', 'Hesham',
+  'Bassem', 'Ehab', 'Ramy', 'Fady', 'Mina', 'Kirollos', 'Hesham',
   'Nader', 'Yasser', 'Wael', 'Essam', 'Moataz', 'Abdelrahman', 'Belal',
 ] as const;
 
@@ -153,36 +213,43 @@ const OCCUPATIONS = [
 
 const RESIDENCE_AREAS = [
   'Nasr City', 'Heliopolis', 'Maadi', 'New Cairo', 'Sheikh Zayed', '6th of October',
-  'Mohandessin', 'Dokki', 'Zamalek', 'Shorouk', 'Obour', 'Rehab', 'Madinaty', 'Alexandria',
+  'Mohandessin', 'Dokki', 'Zamalek', 'Shorouk', 'Obour', 'Ain Shams', 'Shubra', 'Alexandria',
   'Mansoura', 'Tanta', 'Riyadh (KSA)', 'Dubai (UAE)',
 ] as const;
 
-const FIRST_TOUCH_NOTES = [
-  'Called — interested in {unit} at {project}. Wants a brochure on WhatsApp.',
-  'Sent price list for {project} on WhatsApp. Will review with family.',
-  'Asked about delivery dates and maintenance fees at {project}.',
-  'Prefers ground floor with garden. Budget around {budget}.',
-  'Currently renting in Nasr City, looking to move within a year.',
-  'Comparing {project} with another compound. Price is the main concern.',
-  'Works abroad (KSA). Prefers calls after 8 PM Cairo time.',
-  'Asked for 10% down payment options over 8 years.',
-] as const;
+/** First answered touch, by channel: a "Called" note only follows a call. */
+const FIRST_TOUCH_NOTES: Readonly<Record<'CALL' | 'WHATSAPP', readonly string[]>> = {
+  CALL: [
+    'Called — interested in {unit} at {project}. Wants a brochure on WhatsApp.',
+    'Called — asked about delivery dates and maintenance fees at {project}.',
+    'Called — prefers ground floor with garden. Budget around {budget}.',
+    'Called — currently renting in Nasr City, looking to move within a year.',
+    'Called — comparing {project} with another compound. Price is the main concern.',
+    'Called — asked for 10% down payment options over 8 years.',
+    'Called — works abroad (KSA), prefers WhatsApp during the week.',
+  ],
+  WHATSAPP: [
+    'Sent the {project} price list on WhatsApp. Will review with family.',
+    'Shared the {project} brochure and payment plan on WhatsApp.',
+    'Replied on WhatsApp — wants {unit} options around {budget}.',
+  ],
+};
 
 const PROGRESS_NOTES = [
-  'Site visit booked for Saturday at {project} sales center.',
-  'Visited {project} with spouse — liked the club house and phase 2 units.',
+  'Site visit booked for Saturday at the {project} sales center.',
+  'Visited {project} with spouse — liked the clubhouse and phase 2 units.',
   'Sent payment plan: {plan}. Waiting for feedback.',
   'Asked for a discount on cash payment. Escalated to manager.',
   'Shortlisted two units in {project}. Wants to see finishing samples.',
   'Will decide after selling current apartment.',
-  'Requested comparison sheet between {project} and nearby launches.',
-  'Follow-up call: still interested, waiting on bank transfer timing.',
+  'Requested a comparison sheet between {project} and nearby launches.',
+  'Follow-up: still interested, waiting on bank transfer timing.',
 ] as const;
 
-const WON_NOTES = [
+export const WON_NOTES = [
   'Reservation paid for {unit} at {project}. Contract signing next week.',
-  'Signed contract — {unit}, {plan}. Commission request sent.',
-  'Deal closed at {project}. Client asked about referral bonus.',
+  'Reserved {unit} at {project}, {plan}. Collecting documents for the contract.',
+  'Deal closed at {project}. Client asked about the referral bonus.',
 ] as const;
 
 /** Lost reason (by DEFAULT_LOST_REASONS name), how often, and a typical note. */
@@ -197,7 +264,7 @@ const LOST_REASONS: ReadonlyArray<{ reason: string; weight: number; note: string
 ];
 
 /** Outcome of the touch that moves a lead into open stage #i (0-based). */
-const STAGE_ENTRY_OUTCOMES: ReadonlyArray<ReadonlyArray<[InteractionChannel, InteractionOutcome]>> = [
+export const STAGE_ENTRY_OUTCOMES: ReadonlyArray<ReadonlyArray<[InteractionChannel, InteractionOutcome]>> = [
   [['CALL', 'ANSWERED_INTERESTED']],
   [['CALL', 'ANSWERED_INTERESTED'], ['WHATSAPP', 'ANSWERED_INTERESTED']],
   [['CALL', 'MEETING_BOOKED'], ['CALL', 'VISIT_BOOKED'], ['WHATSAPP', 'VISIT_BOOKED']],
@@ -215,7 +282,14 @@ const TASK_TYPE_FOR_CHANNEL: Record<InteractionChannel, TaskType> = {
   SMS: 'OTHER',
 };
 
-const UNANSWERED: readonly InteractionOutcome[] = ['NO_ANSWER', 'BUSY', 'SWITCHED_OFF'];
+export const UNANSWERED: readonly InteractionOutcome[] = ['NO_ANSWER', 'BUSY', 'SWITCHED_OFF'];
+
+export const SKIP_REASONS = [
+  'Client is travelling, will call next week',
+  'Client asked for a call after the weekend',
+  'Waiting for the new price list',
+  'Spoke to the client on another lead',
+] as const;
 
 const PLANS = [
   '10% down, 8 years',
@@ -225,11 +299,23 @@ const PLANS = [
   'cash with 25% discount',
 ] as const;
 
+export const PREFERRED_FLOORS = ['Ground with garden', 'Middle floors', 'Top floor', 'No preference'] as const;
+
+const BEDROOMS: Readonly<Record<string, readonly number[]>> = {
+  Apartment: [2, 3, 3],
+  Duplex: [3, 4],
+  Penthouse: [3, 4],
+  Townhouse: [3, 4],
+  'Twin House': [4],
+  Villa: [4, 5],
+  Chalet: [2, 3],
+};
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function weightedPick<T>(items: readonly T[], weight: (item: T) => number): T {
+export function weightedPick<T>(items: readonly T[], weight: (item: T) => number): T {
   const weights = items.map((i) => Math.max(0, weight(i)));
   const total = weights.reduce((a, b) => a + b, 0);
   let r = faker.number.float({ min: 0, max: total });
@@ -240,26 +326,15 @@ function weightedPick<T>(items: readonly T[], weight: (item: T) => number): T {
   return items[items.length - 1];
 }
 
-/** Log-normal-ish delay around a median, in ms. */
-function delayAround(medianHours: number, spread = 0.9): number {
+/** Log-normal-ish value around a median (same unit as the median). */
+export function lognormal(median: number, spread = 0.9): number {
   const z =
     Math.sqrt(-2 * Math.log(faker.number.float({ min: 1e-6, max: 1 }))) *
     Math.cos(2 * Math.PI * faker.number.float({ min: 0, max: 1 }));
-  return Math.max(0.05, medianHours * Math.exp(z * spread)) * HOUR;
+  return median * Math.exp(z * spread);
 }
 
-/** Push a timestamp into Cairo working hours (10:00–21:00). */
-function intoWorkingHours(t: number): number {
-  const d = new Date(t);
-  const cairoHour = (d.getUTCHours() + CAIRO_OFFSET_HOURS) % 24;
-  if (cairoHour >= 10 && cairoHour < 21) return t;
-  const next = new Date(t);
-  if (cairoHour >= 21) next.setUTCDate(next.getUTCDate() + 1);
-  next.setUTCHours(10 - CAIRO_OFFSET_HOURS, faker.number.int({ min: 0, max: 59 }), 0, 0);
-  return next.getTime() + faker.number.int({ min: 0, max: 90 }) * 60_000;
-}
-
-function fillTemplate(
+export function fillTemplate(
   template: string,
   ctx: { project: string; unit: string; budget: string; plan: string },
 ): string {
@@ -270,14 +345,14 @@ function fillTemplate(
     .replaceAll('{plan}', ctx.plan);
 }
 
-function formatEgp(value: number): string {
+export function formatEgp(value: number): string {
   if (value >= 1_000_000) {
     return `${(value / 1_000_000).toFixed(value >= 10_000_000 ? 0 : 1)}M EGP`;
   }
   return `${Math.round(value / 1000)}K EGP`;
 }
 
-function roundTo(value: number, step: number): number {
+export function roundTo(value: number, step: number): number {
   return Math.round(value / step) * step;
 }
 
@@ -298,11 +373,10 @@ function personName(): { first: string; last: string; full: string } {
   return { first, last, full };
 }
 
-/** Daily lead-volume multiplier: growth, weekly rhythm and holidays. */
-function dayFactor(daysAgo: number, historyDays: number, date: Date): number {
+/** Daily lead-volume multiplier: growth and a weekly rhythm (Friday is off). */
+function dayFactor(daysAgo: number, historyDays: number, weekday: number): number {
   // ~2.6x more leads today than at the start of the history.
   const growth = 0.55 + 0.9 * (1 - daysAgo / historyDays) ** 1.4;
-  const weekday = date.getUTCDay(); // 5 = Friday, 6 = Saturday
   const weekly = weekday === 5 ? 0.45 : weekday === 6 ? 0.8 : weekday === 0 ? 1.15 : 1;
   return growth * weekly;
 }
@@ -313,25 +387,147 @@ function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
+/**
+ * The workspace clock: "now" plus its working hours. Every helper returns
+ * epoch milliseconds.
+ */
+export class DemoClock {
+  constructor(
+    readonly now: number,
+    readonly schedule: WorkSchedule,
+  ) {}
+
+  isWorking(t: number): boolean {
+    return isWorkingTime(new Date(t), this.schedule);
+  }
+
+  /**
+   * `t` when it is working time, else some time in the first part of the next
+   * workday (spread out, so mornings are busy without a spike at opening).
+   */
+  inWork(t: number): number {
+    if (this.isWorking(t)) return t;
+    const start = nextWorkingStart(new Date(t), this.schedule).getTime();
+    const window = this.window(start + MINUTE);
+    const span = window ? Math.floor((window.end - window.start) / MINUTE) : 120;
+    return start + faker.number.int({ min: 3, max: Math.max(10, Math.floor(span * 0.6)) }) * MINUTE;
+  }
+
+  /** `t` + `minutes` of working time. */
+  add(t: number, minutes: number): number {
+    return addWorkingMinutes(new Date(t), minutes, this.schedule).getTime();
+  }
+
+  /** Working minutes between `a` and `b`. */
+  between(a: number, b: number): number {
+    return workingMinutesBetween(new Date(a), new Date(b), this.schedule);
+  }
+
+  /** Local midnight of the day containing `t`, shifted by `days`. */
+  dayStart(t: number, days = 0): number {
+    const p = getZonedParts(new Date(t), this.schedule.timeZone);
+    const d = new Date(Date.UTC(p.year, p.month - 1, p.day + days));
+    return zonedTimeToUtc(
+      d.getUTCFullYear(),
+      d.getUTCMonth() + 1,
+      d.getUTCDate(),
+      0,
+      0,
+      this.schedule.timeZone,
+    ).getTime();
+  }
+
+  /** `minuteOfDay` local time on the day containing `t`, shifted by `days`. */
+  at(t: number, days: number, minuteOfDay: number): number {
+    const p = getZonedParts(new Date(t), this.schedule.timeZone);
+    const d = new Date(Date.UTC(p.year, p.month - 1, p.day + days));
+    return zonedTimeToUtc(
+      d.getUTCFullYear(),
+      d.getUTCMonth() + 1,
+      d.getUTCDate(),
+      Math.floor(minuteOfDay / 60),
+      minuteOfDay % 60,
+      this.schedule.timeZone,
+    ).getTime();
+  }
+
+  weekday(t: number): number {
+    return getZonedParts(new Date(t), this.schedule.timeZone).weekday;
+  }
+
+  isWorkingDay(t: number): boolean {
+    return this.schedule.workingDays.includes(this.weekday(t));
+  }
+
+  /** Opening and closing time of the working day containing `t` (null: day off). */
+  window(t: number, days = 0): { start: number; end: number } | null {
+    const noon = this.at(t, days, 12 * 60);
+    if (!this.isWorkingDay(noon)) return null;
+    return {
+      start: this.at(noon, 0, this.schedule.startMinute),
+      end: this.at(noon, 0, this.schedule.endMinute),
+    };
+  }
+
+  /** Working time shortly before `limit` (or late in the previous workday). */
+  latestBefore(limit: number): number {
+    const today = this.window(limit);
+    if (today && limit > today.start + 2 * MINUTE) {
+      const end = Math.min(limit, today.end);
+      const room = Math.floor((end - today.start) / MINUTE) - 1;
+      return end - faker.number.int({ min: 1, max: Math.max(1, Math.min(45, room)) }) * MINUTE;
+    }
+    for (let back = 1; back <= 14; back++) {
+      const previous = this.window(limit, -back);
+      if (previous) {
+        return previous.end - faker.number.int({ min: 5, max: 90 }) * MINUTE;
+      }
+    }
+    return limit - HOUR;
+  }
+
+  /** `inWork(t)`, or the latest working time before `limit` when that is later. */
+  before(t: number, limit: number): number {
+    const placed = this.inWork(t);
+    return placed <= limit ? placed : this.latestBefore(limit);
+  }
+}
+
+/** Custom field values of a lead (keys match the seeded definitions). */
+function customFieldValues(project: DemoProjectProfile, unit: string): Record<string, unknown> {
+  const values: Record<string, unknown> = { unit_type: unit };
+  if (faker.datatype.boolean({ probability: 0.7 })) {
+    values.bedrooms = faker.helpers.arrayElement(BEDROOMS[unit] ?? [3]);
+  }
+  if (faker.datatype.boolean({ probability: 0.45 })) {
+    values.preferred_floor = faker.helpers.arrayElement(PREFERRED_FLOORS);
+  }
+  if (faker.datatype.boolean({ probability: 0.55 })) {
+    values.delivery_year = project.delivery;
+  }
+  return values;
+}
+
 // ---------------------------------------------------------------------------
 // Generator
 // ---------------------------------------------------------------------------
 
-export async function seedDemoDataset(
-  prisma: PrismaClient,
-  input: DemoDatasetInput,
-): Promise<DemoLeadSummary[]> {
-  const now = Date.now();
-  const leads: Prisma.LeadCreateManyInput[] = [];
-  const activities: Prisma.LeadActivityCreateManyInput[] = [];
-  const notes: Prisma.LeadNoteCreateManyInput[] = [];
-  const interests: Prisma.LeadProjectInterestCreateManyInput[] = [];
-  const interactions: Prisma.InteractionCreateManyInput[] = [];
-  const tasks: Prisma.TaskCreateManyInput[] = [];
-  const deals: Prisma.DealCreateManyInput[] = [];
-  const summaries: DemoLeadSummary[] = [];
+export function generateDemoDataset(input: DemoDatasetInput): DemoDataset {
+  const now = input.now ?? Date.now();
+  const clock = new DemoClock(now, input.schedule);
+  const timeZone = input.schedule.timeZone;
+  const ds: DemoDataset = {
+    tenantId: input.tenantId,
+    clock,
+    leads: [],
+    activities: [],
+    notes: [],
+    interests: [],
+    interactions: [],
+    tasks: [],
+    deals: [],
+  };
   const usedPhones = new Set<string>();
-
   const assigners = [...input.managerIds, input.ownerId];
 
   for (const pipeline of input.pipelines) {
@@ -342,8 +538,12 @@ export async function seedDemoDataset(
     // Spread the target over the history using the day factors.
     const days = Array.from({ length: pipeline.historyDays + 1 }, (_, i) => {
       const daysAgo = pipeline.historyDays - i;
-      const date = new Date(now - daysAgo * DAY);
-      return { daysAgo, date, factor: dayFactor(daysAgo, pipeline.historyDays, date) };
+      const date = clock.dayStart(now, -daysAgo);
+      return {
+        daysAgo,
+        date,
+        factor: dayFactor(daysAgo, pipeline.historyDays, clock.weekday(date + 12 * HOUR)),
+      };
     });
     const factorSum = days.reduce((a, d) => a + d.factor, 0);
     const perUnit = pipeline.targetLeads / factorSum;
@@ -364,21 +564,22 @@ export async function seedDemoDataset(
         (faker.number.float({ min: 0, max: 1 }) < expected % 1 ? 1 : 0);
 
       for (let n = 0; n < count; n++) {
-        // Time of day: Cairo 09:00–24:00, heavier in the evening.
-        const cairoHour = weightedPick(
+        // Leads arrive 09:00–24:00 local time, heavier in the evening (ads).
+        const localHour = weightedPick(
           Array.from({ length: 15 }, (_, i) => i + 9),
           (h) => (h >= 19 && h <= 23 ? 2.2 : h >= 12 && h <= 16 ? 1.3 : 0.8),
         );
-        const created = new Date(day.date);
-        created.setUTCHours(
-          (cairoHour - CAIRO_OFFSET_HOURS + 24) % 24,
+        const p = getZonedParts(new Date(day.date + 12 * HOUR), timeZone);
+        let createdAt = zonedTimeToUtc(
+          p.year,
+          p.month,
+          p.day,
+          localHour,
           faker.number.int({ min: 0, max: 59 }),
-          faker.number.int({ min: 0, max: 59 }),
-          0,
-        );
-        let createdAt = created.getTime();
-        if (createdAt > now - 10 * 60_000) {
-          createdAt = now - faker.number.int({ min: 10, max: 600 }) * 60_000;
+          timeZone,
+        ).getTime() + faker.number.int({ min: 0, max: 59 }) * 1000;
+        if (createdAt > now - 10 * MINUTE) {
+          createdAt = now - faker.number.int({ min: 10, max: 600 }) * MINUTE;
         }
         const ageDays = (now - createdAt) / DAY;
 
@@ -389,24 +590,44 @@ export async function seedDemoDataset(
           return s.volume * (burst ? burst[2] : 1);
         });
 
-        // Routing: unassigned mostly among the newest leads.
+        // Routing: a manager assigns within working time, so a lead that
+        // arrived overnight waits for the morning (and stays unassigned until
+        // then). A few fresh leads are still waiting for someone to pick them.
         const eligible = input.agents.filter(
           (a) => a.joinedDaysAgo === undefined || ageDays <= a.joinedDaysAgo,
         );
-        const unassigned =
-          ageDays < 4
-            ? faker.datatype.boolean({ probability: 0.3 })
-            : faker.datatype.boolean({ probability: 0.02 });
-        const agent = unassigned ? null : weightedPick(eligible, (a) => a.capacity);
+        const leftUnassigned = faker.datatype.boolean({
+          probability: ageDays < 1 ? 0.12 : ageDays < 4 ? 0.05 : 0.01,
+        });
+        let agent: DemoAgentProfile | null =
+          leftUnassigned || eligible.length === 0
+            ? null
+            : weightedPick(eligible, (a) => a.capacity);
+        let assignedAt: number | null = null;
+        if (agent) {
+          // Overnight leads are distributed during the morning.
+          const delay = clock.isWorking(createdAt) ? lognormal(12, 1) : lognormal(60, 0.9);
+          assignedAt = clock.add(createdAt, Math.max(1, delay));
+          if (assignedAt > now - 2 * MINUTE) {
+            agent = null;
+            assignedAt = null;
+          }
+        }
+        // The agent's first attempt, in working minutes after assignment.
+        const firstTouchAt =
+          agent && assignedAt !== null
+            ? clock.add(assignedAt, Math.max(2, lognormal(agent.responseMinutes, 0.8)))
+            : null;
+        const reached = firstTouchAt !== null && firstTouchAt < now - MINUTE;
 
         // Project interest and budget.
         const interestCount = weightedPick([0, 1, 1, 1, 2, 2, 3], () => 1);
         const pickedProjects: DemoProjectProfile[] = [];
         for (let k = 0; k < interestCount; k++) {
-          const p = weightedPick(input.projects, (x) =>
+          const picked = weightedPick(input.projects, (x) =>
             pickedProjects.includes(x) ? 0 : x.popularity,
           );
-          if (!pickedProjects.includes(p)) pickedProjects.push(p);
+          if (!pickedProjects.includes(picked)) pickedProjects.push(picked);
         }
         const mainProject = pickedProjects[0] ?? weightedPick(input.projects, (x) => x.popularity);
         const unit = faker.helpers.arrayElement(mainProject.units);
@@ -417,7 +638,8 @@ export async function seedDemoDataset(
 
         // Outcome.
         const closeChance = Math.min(0.95, ageDays / 40);
-        const isClosed = ageDays > 2 && faker.number.float({ min: 0, max: 1 }) < closeChance;
+        const isClosed =
+          reached && ageDays > 2 && faker.number.float({ min: 0, max: 1 }) < closeChance;
         const winChance = Math.min(
           0.72,
           0.26 * source.quality * (agent?.skill ?? 0.5) * (pickedProjects.length ? 1.1 : 0.7),
@@ -428,28 +650,34 @@ export async function seedDemoDataset(
             ? 'WON'
             : 'LOST';
 
-        // Which stages the lead walks through.
+        // Which stages the lead walks through. A lead nobody has reached yet
+        // stays in the first stage; young leads can already be qualified.
         let path: DemoStage[];
         if (outcome === 'WON') {
           path = [...openStages, wonStage];
         } else if (outcome === 'LOST') {
-          const reached = weightedPick(
+          const furthest = weightedPick(
             openStages.map((_, i) => i),
             (i) => [5, 4, 3, 2, 1.5][i] ?? 1,
           );
-          path = [...openStages.slice(0, reached + 1), lostStage];
+          path = [...openStages.slice(0, furthest + 1), lostStage];
+        } else if (!reached) {
+          path = openStages.slice(0, 1);
         } else {
-          const maxIdx = Math.min(openStages.length - 1, Math.floor(ageDays / 6));
-          const reached = weightedPick(
+          // A day-old lead can already be qualified; a few days, at proposal.
+          const maxIdx = Math.min(
+            openStages.length - 1,
+            ageDays < 0.25 ? 0 : 1 + Math.floor(ageDays / 1.2),
+          );
+          const furthest = weightedPick(
             openStages.slice(0, maxIdx + 1).map((_, i) => i),
             (i) =>
               i === 0
-                ? ageDays < 3 ? 6 : ageDays < 10 ? 1.2 : 0.15
+                ? ageDays < 1 ? 1.6 : ageDays < 3 ? 0.8 : ageDays < 10 ? 0.4 : 0.15
                 : 2.2 - i * 0.25,
           );
-          path = openStages.slice(0, reached + 1);
+          path = openStages.slice(0, furthest + 1);
         }
-        const finalStage = path[path.length - 1];
 
         // Why a lost lead was lost — unreachable when the agent never got through.
         let lostReasonName: string | null = null;
@@ -491,19 +719,19 @@ export async function seedDemoDataset(
           actorUserId: string | null,
           metadata: Prisma.InputJsonValue = {},
         ) => {
-          activities.push({
+          ds.activities.push({
             tenantId: input.tenantId,
             leadId,
             actorUserId,
             eventType,
             metadata,
-            createdAt: new Date(Math.min(at, now - 60_000)),
+            createdAt: new Date(Math.min(at, now - MINUTE)),
           });
         };
         const addNote = (authorId: string, content: string, at: number) => {
           const noteId = faker.string.uuid();
-          const createdNoteAt = new Date(Math.min(at, now - 60_000));
-          notes.push({
+          const createdNoteAt = new Date(Math.min(at, now - MINUTE));
+          ds.notes.push({
             id: noteId,
             tenantId: input.tenantId,
             leadId,
@@ -518,14 +746,12 @@ export async function seedDemoDataset(
           source: source.name,
         });
 
-        let cursor = createdAt;
-        let lastTouch: number | null = null;
         const actor = agent?.userId ?? null;
+        let cursor = createdAt;
 
         // Contact facts the lead row keeps (spec §2.3).
         let firstContactAt: number | null = null;
-        // When the owner got the lead: the SLA and speed-to-lead clocks start here.
-        let assignedAt: number | null = null;
+        let lastTouch: number | null = null;
         let attempts = 0;
         let streak = 0;
         let lastOutcome: InteractionOutcome | null = null;
@@ -534,18 +760,18 @@ export async function seedDemoDataset(
 
         /**
          * One real touch: an Interaction + its timeline entry, closing the
-         * task that was planned for it (planned a bit earlier, sometimes late).
+         * task that was planned for it. `at` is working time before now.
          */
         const touch = (
           channel: InteractionChannel,
           result: InteractionOutcome,
           at: number,
-          options: { planned?: boolean } = {},
-        ) => {
-          if (!actor || at >= now) return;
-          const occurredAt = Math.min(at, now - 60_000);
+          options: { firstCall?: boolean } = {},
+        ): boolean => {
+          if (!actor || at >= now - MINUTE) return false;
+          const occurredAt = at;
           const interactionId = faker.string.uuid();
-          interactions.push({
+          ds.interactions.push({
             id: interactionId,
             tenantId: input.tenantId,
             leadId,
@@ -561,23 +787,73 @@ export async function seedDemoDataset(
             occurredAt: new Date(occurredAt),
             createdAt: new Date(occurredAt),
           });
-          if (options.planned !== false && firstContactAt !== null) {
-            const dueAt = occurredAt - faker.number.float({ min: -2, max: 8 }) * HOUR;
+          if (options.firstCall && assignedAt !== null) {
+            // Rule R1's first-contact task, created on assignment.
+            ds.tasks.push({
+              id: faker.string.uuid(),
+              tenantId: input.tenantId,
+              leadId,
+              assigneeId: actor,
+              createdByUserId: null,
+              type: TaskType.CALL,
+              title: 'First call — new lead',
+              dueAt: new Date(clock.add(assignedAt, FIRST_CONTACT_SLA_MINUTES)),
+              priority: TaskPriority.URGENT,
+              origin: TaskOrigin.SYSTEM,
+              ruleKey: 'first_contact',
+              status: TaskStatus.DONE,
+              completedAt: new Date(occurredAt),
+              completedInteractionId: interactionId,
+              createdAt: new Date(assignedAt),
+            });
+          } else if (firstContactAt !== null) {
+            // The next step planned at the previous touch, done now (on time
+            // or a little late).
             const suggestion = lastOutcome ? NEXT_STEP_DEFAULTS[lastOutcome] : undefined;
-            tasks.push({
+            const plannedAt = lastTouch ?? occurredAt;
+            const dueAt = Math.max(
+              plannedAt + 10 * MINUTE,
+              Math.min(
+                clock.inWork(occurredAt - faker.number.float({ min: -0.3, max: 5 }) * HOUR),
+                occurredAt + 20 * MINUTE,
+              ),
+            );
+            ds.tasks.push({
+              id: faker.string.uuid(),
               tenantId: input.tenantId,
               leadId,
               assigneeId: actor,
               createdByUserId: actor,
               type: suggestion?.type ?? TASK_TYPE_FOR_CHANNEL[channel],
               title: suggestion?.title ?? 'Follow up',
-              dueAt: new Date(Math.min(dueAt, occurredAt + 30 * 60_000)),
+              dueAt: new Date(dueAt),
               status: TaskStatus.DONE,
               completedAt: new Date(occurredAt),
               completedInteractionId: interactionId,
               origin: TaskOrigin.SELF,
-              createdAt: new Date(Math.min(dueAt, occurredAt) - 2 * HOUR),
+              createdAt: new Date(plannedAt),
             });
+            // Not every planned step happens: weaker agents skip more of them.
+            const gap = clock.between(plannedAt, occurredAt);
+            const skipChance = Math.min(0.2, Math.max(0.03, 0.08 + (1.2 - (agent?.skill ?? 1)) * 0.15));
+            if (gap > 90 && faker.datatype.boolean({ probability: skipChance })) {
+              const skippedDue = clock.add(plannedAt, gap / 2);
+              ds.tasks.push({
+                id: faker.string.uuid(),
+                tenantId: input.tenantId,
+                leadId,
+                assigneeId: actor,
+                createdByUserId: actor,
+                type: TaskType.WHATSAPP,
+                title: 'Send WhatsApp follow-up',
+                dueAt: new Date(skippedDue),
+                status: TaskStatus.SKIPPED,
+                skipReason: faker.helpers.arrayElement(SKIP_REASONS),
+                completedAt: new Date(Math.min(skippedDue + 30 * MINUTE, occurredAt)),
+                origin: TaskOrigin.SELF,
+                createdAt: new Date(plannedAt),
+              });
+            }
           }
           push(LeadActivityEventType.INTERACTION_LOGGED, occurredAt, actor, {
             interactionId,
@@ -591,43 +867,52 @@ export async function seedDemoDataset(
           lastOutcome = result;
           lastOutcomeAt = occurredAt;
           lastTouch = Math.max(lastTouch ?? 0, occurredAt);
+          return true;
         };
 
-        if (agent) {
+        if (agent && assignedAt !== null) {
           const assigner = faker.helpers.arrayElement(assigners);
-          cursor = intoWorkingHours(createdAt + delayAround(0.4, 1.1));
-          assignedAt = cursor;
-          push(LeadActivityEventType.ASSIGNED, cursor, assigner, {
+          cursor = assignedAt;
+          push(LeadActivityEventType.ASSIGNED, assignedAt, assigner, {
             assignedUserId: agent.userId,
             assignedUserName: input.userNames.get(agent.userId) ?? null,
           });
 
           // First touch by the agent — their speed shows in response time.
-          const touchAt = createdAt + delayAround(agent.responseHours, 0.8);
-          if (touchAt < now) {
-            cursor = Math.max(cursor, touchAt);
+          if (reached && firstTouchAt !== null) {
+            let t = firstTouchAt;
             // Often the first call goes unanswered and a retry reaches them.
             if (faker.datatype.boolean({ probability: 0.35 })) {
-              touch('CALL', faker.helpers.arrayElement(UNANSWERED), cursor, { planned: false });
-              cursor += delayAround(2.5, 0.6);
+              touch('CALL', faker.helpers.arrayElement(UNANSWERED), t, { firstCall: true });
+              t = clock.add(t, Math.max(20, lognormal(150, 0.6)));
             }
-            touch(
-              faker.helpers.arrayElement(['CALL', 'CALL', 'WHATSAPP'] as const),
+            const channel = faker.helpers.arrayElement(['CALL', 'CALL', 'WHATSAPP'] as const);
+            const answered = touch(
+              channel,
               faker.helpers.arrayElement(['ANSWERED_INTERESTED', 'CALLBACK_REQUESTED'] as const),
-              cursor,
+              t,
+              { firstCall: attempts === 0 },
             );
-            if (faker.datatype.boolean({ probability: 0.6 })) {
+            if (answered && faker.datatype.boolean({ probability: 0.6 })) {
               addNote(
                 agent.userId,
-                fillTemplate(faker.helpers.arrayElement(FIRST_TOUCH_NOTES), ctx),
-                cursor + 5 * 60_000,
+                fillTemplate(faker.helpers.arrayElement(FIRST_TOUCH_NOTES[channel]), ctx),
+                clock.before(t + faker.number.int({ min: 3, max: 9 }) * MINUTE, now - MINUTE),
               );
             }
+            cursor = Math.max(cursor, lastTouch ?? cursor);
           }
         }
 
-        // Project links shortly after the first touch.
-        pickedProjects.forEach((p, idx) => {
+        // Project links shortly after the first touch, primary first.
+        const linkedAt = Math.max(
+          createdAt + 1000,
+          Math.min(
+            clock.before(cursor + lognormal(120, 1) * MINUTE, now - MINUTE),
+            now - MINUTE - pickedProjects.length * 1000,
+          ),
+        );
+        pickedProjects.forEach((proj, idx) => {
           const level =
             outcome === 'WON' && idx === 0
               ? InterestLevel.HOT
@@ -641,20 +926,23 @@ export async function seedDemoDataset(
                     return depth <= 2 ? 2.5 : 0.8;
                   },
                 );
-          const at = Math.min(now - 60_000, cursor + delayAround(2, 1));
-          interests.push({
+          const at = linkedAt + idx * 1000;
+          ds.interests.push({
             leadId,
-            projectId: p.id,
+            projectId: proj.id,
             interestLevel: level,
             createdAt: new Date(at),
           });
-          push(LeadActivityEventType.PROJECT_LINKED, at, actor, { projectId: p.id });
+          push(LeadActivityEventType.PROJECT_LINKED, at, actor, {
+            projectId: proj.id,
+            projectName: proj.name,
+          });
         });
 
         // Stage journey. Closed leads finish at closeAt; open ones stop
         // somewhere before now (and some go quiet → stale).
         const goesStale =
-          outcome === 'OPEN' && ageDays > 9 && faker.datatype.boolean({ probability: 0.22 });
+          outcome === 'OPEN' && reached && ageDays > 9 && faker.datatype.boolean({ probability: 0.22 });
         const closeAt =
           outcome === 'WON'
             ? createdAt + Math.min(ageDays * 0.92, faker.number.float({ min: 9, max: 62 })) * DAY
@@ -663,31 +951,54 @@ export async function seedDemoDataset(
               : goesStale
                 ? createdAt + (ageDays - faker.number.float({ min: 8, max: Math.max(8.5, ageDays - 1) })) * DAY
                 : now - faker.number.float({ min: 0, max: Math.min(5, ageDays * 0.8) }) * DAY;
-        const journeyEnd = Math.max(cursor + HOUR, Math.min(closeAt, now - 60_000));
+        const journeyStart = Math.max(cursor, lastTouch ?? cursor);
+        const journeyEnd = clock.before(
+          Math.max(journeyStart + HOUR, Math.min(closeAt, now - MINUTE)),
+          now - MINUTE,
+        );
+        const room = journeyEnd > journeyStart ? clock.between(journeyStart, journeyEnd) : 0;
+        if (outcome === 'OPEN' && path.length > 1 && room < 40 * (path.length - 1)) {
+          path = path.slice(0, 1);
+        }
+        const finalStage = path[path.length - 1];
         const transitions = path.length - 1;
+
+        // When each transition's conversation happens (working time, in order).
+        const touchTimes: number[] = [];
+        for (let s = 1; s <= transitions; s++) {
+          const isLast = s === transitions && path[s].isClosed;
+          const planned = isLast
+            ? journeyEnd - 20 * MINUTE
+            : clock.add(journeyStart, (room * s) / (transitions + 1) * faker.number.float({ min: 0.85, max: 1.05 }));
+          const previous = touchTimes[s - 2] ?? journeyStart;
+          let at = Math.max(previous + 30 * MINUTE, planned);
+          if (!clock.isWorking(at)) at = isLast ? journeyEnd - MINUTE : clock.inWork(at);
+          touchTimes.push(Math.min(at, journeyEnd - MINUTE));
+        }
 
         for (let s = 1; s <= transitions; s++) {
           const from = path[s - 1];
           const to = path[s];
-          const at =
-            s === transitions && to.isClosed
-              ? journeyEnd
-              : intoWorkingHours(cursor + ((journeyEnd - cursor) * s) / (transitions + 1) * faker.number.float({ min: 0.7, max: 1.1 }));
-          const ts = Math.max(cursor + 10 * 60_000, Math.min(at, journeyEnd));
+          const touchAt = touchTimes[s - 1];
+          const ts = to.isClosed && s === transitions ? journeyEnd : Math.min(touchAt + 15 * MINUTE, journeyEnd);
           cursor = ts;
           // The conversation that moved the lead.
           if (to.closeType === PipelineCloseType.WON) {
-            touch('MEETING', 'RESERVED', ts - 20 * 60_000);
+            touch('MEETING', 'RESERVED', touchAt);
           } else if (to.closeType === PipelineCloseType.LOST) {
             if (lostReasonName === 'Unreachable') {
-              for (let k = 0; k < 4; k++) touch('CALL', 'NO_ANSWER', ts - (4 - k) * 26 * HOUR);
+              const start = Math.max(journeyStart, lastTouch ?? journeyStart);
+              const span = clock.between(start, touchAt);
+              for (let k = 1; k <= 4; k++) {
+                touch('CALL', 'NO_ANSWER', clock.add(start, (span * k) / 5));
+              }
             } else {
-              touch('CALL', 'NOT_INTERESTED', ts - 15 * 60_000);
+              touch('CALL', 'NOT_INTERESTED', touchAt);
             }
           } else {
             const options = STAGE_ENTRY_OUTCOMES[Math.min(s, STAGE_ENTRY_OUTCOMES.length - 1)];
             const [channel, result] = faker.helpers.arrayElement(options);
-            touch(channel, result, ts - 15 * 60_000);
+            touch(channel, result, touchAt);
           }
           stageEnteredAt = ts;
           push(LeadActivityEventType.STAGE_CHANGED, ts, actor ?? faker.helpers.arrayElement(assigners), {
@@ -703,11 +1014,13 @@ export async function seedDemoDataset(
           });
 
           if (actor && !to.isClosed) {
-            // A touch or two between stages.
+            // A touch or two before the next move.
+            const nextBoundary = touchTimes[s] ?? journeyEnd;
             const touches = faker.number.int({ min: 0, max: 2 });
+            let tAt = ts;
             for (let t = 0; t < touches; t++) {
-              const tAt = ts + delayAround(20, 0.7);
-              if (tAt >= journeyEnd) break;
+              tAt = clock.add(tAt, Math.max(30, lognormal(540, 0.7)));
+              if (tAt >= nextBoundary - 20 * MINUTE || tAt >= now - MINUTE) break;
               touch(
                 faker.helpers.arrayElement(['CALL', 'WHATSAPP', 'WHATSAPP'] as const),
                 faker.helpers.arrayElement([
@@ -720,7 +1033,11 @@ export async function seedDemoDataset(
               );
             }
             if (s >= 2 && faker.datatype.boolean({ probability: 0.55 })) {
-              addNote(actor, fillTemplate(faker.helpers.arrayElement(PROGRESS_NOTES), ctx), ts + 30 * 60_000);
+              addNote(
+                actor,
+                fillTemplate(faker.helpers.arrayElement(PROGRESS_NOTES), ctx),
+                clock.before(ts + 30 * MINUTE, now - MINUTE),
+              );
             }
           }
         }
@@ -731,15 +1048,14 @@ export async function seedDemoDataset(
           const soldPrice = roundTo(price * faker.number.float({ min: 0.94, max: 1 }), 10_000);
           const commissionPct = faker.helpers.arrayElement([1.5, 2, 2, 2.5, 3]);
           const commissionAmount = Math.round((soldPrice * commissionPct) / 100);
-          const contractAt = journeyEnd + faker.number.float({ min: 7, max: 28 }) * DAY;
+          const contractAt = clock.inWork(journeyEnd + faker.number.float({ min: 7, max: 28 }) * DAY);
           const contracted = contractAt < now - HOUR;
-          const dealAgent = agent?.userId ?? null;
-          deals.push({
+          ds.deals.push({
             id: dealId,
             tenantId: input.tenantId,
             leadId,
             projectId: mainProject.id,
-            agentId: dealAgent,
+            agentId: actor,
             unitType: unit,
             unitCode: faker.datatype.boolean({ probability: 0.6 })
               ? `${faker.string.alpha({ length: 1, casing: 'upper' })}${faker.number.int({ min: 1, max: 12 })}-${faker.number.int({ min: 101, max: 1204 })}`
@@ -753,7 +1069,7 @@ export async function seedDemoDataset(
             status: contracted ? 'CONTRACTED' : 'RESERVED',
             reservedAt: new Date(journeyEnd),
             contractedAt: contracted ? new Date(contractAt) : null,
-            createdByUserId: dealAgent,
+            createdByUserId: actor,
             createdAt: new Date(journeyEnd),
             updatedAt: new Date(contracted ? contractAt : journeyEnd),
           });
@@ -764,27 +1080,37 @@ export async function seedDemoDataset(
             unitType: unit,
             projectName: mainProject.name,
           };
-          push(LeadActivityEventType.DEAL_RESERVED, journeyEnd + 60_000, dealAgent, dealMeta);
+          push(LeadActivityEventType.DEAL_RESERVED, journeyEnd + MINUTE, actor, dealMeta);
           if (contracted) {
-            push(LeadActivityEventType.DEAL_CONTRACTED, contractAt, dealAgent, dealMeta);
+            push(LeadActivityEventType.DEAL_CONTRACTED, contractAt, actor, dealMeta);
           }
         }
 
         if (actor && outcome === 'WON') {
-          addNote(actor, fillTemplate(faker.helpers.arrayElement(WON_NOTES), ctx), journeyEnd + 20 * 60_000);
+          addNote(
+            actor,
+            fillTemplate(faker.helpers.arrayElement(WON_NOTES), ctx),
+            Math.min(journeyEnd + 20 * MINUTE, now - MINUTE),
+          );
         }
         if (actor && outcome === 'LOST' && lostNote) {
-          addNote(actor, `Lost — ${lostNote}`, journeyEnd + 10 * 60_000);
+          addNote(actor, `Lost — ${lostNote}`, Math.min(journeyEnd + 10 * MINUTE, now - MINUTE));
         }
 
         // Open, still-active leads get a recent touch; some keep not answering.
-        if (actor && outcome === 'OPEN' && !goesStale && ageDays > 1) {
-          const recent = now - faker.number.float({ min: 0.1, max: Math.min(6, ageDays) }) * DAY;
-          if (recent > (lastTouch ?? 0)) {
+        if (actor && reached && outcome === 'OPEN' && !goesStale && ageDays > 1) {
+          const recent = clock.before(
+            now - faker.number.float({ min: 0.1, max: Math.min(6, ageDays) }) * DAY,
+            now - 5 * MINUTE,
+          );
+          if (recent > (lastTouch ?? 0) + 30 * MINUTE) {
             if (faker.datatype.boolean({ probability: 0.22 })) {
               const misses = faker.number.int({ min: 1, max: 4 });
               for (let k = misses; k > 0; k--) {
-                touch('CALL', faker.helpers.arrayElement(UNANSWERED), recent - (k - 1) * 20 * HOUR);
+                const at = clock.before(recent - (k - 1) * 20 * HOUR, now - 5 * MINUTE);
+                if (at > (lastTouch ?? 0) + 30 * MINUTE) {
+                  touch('CALL', faker.helpers.arrayElement(UNANSWERED), at);
+                }
               }
             } else {
               const stageIdx = openStages.indexOf(finalStage);
@@ -796,78 +1122,96 @@ export async function seedDemoDataset(
           }
         }
 
-        // The next step (spec §2.2). Active leads have one; stale leads
-        // either lost theirs or let it slip; brand-new leads wait for a
-        // first call (rule R1 creates it in W2 — modelled here already).
+        // The next step (spec §2.2). Active leads have one; some stale leads
+        // let it slip; a lead not reached yet waits for its first call (rule R1).
         const heat = computeLeadHeat({
           lastOutcome,
           lastOutcomeAt: lastOutcomeAt === null ? null : new Date(lastOutcomeAt),
-          hasHotInterest: interests.some(
+          hasHotInterest: ds.interests.some(
             (i) => i.leadId === leadId && i.interestLevel === InterestLevel.HOT,
           ),
           unansweredStreak: streak,
           now: new Date(now),
         });
         let nextTaskDueAt: number | null = null;
-        if (outcome === 'OPEN' && actor) {
-          const planOpenTask = (dueAt: number, origin: TaskOrigin = TaskOrigin.SELF) => {
-            const suggestion = lastOutcome ? NEXT_STEP_DEFAULTS[lastOutcome] : undefined;
-            const firstCall = firstContactAt === null;
-            tasks.push({
+        if (outcome === 'OPEN' && actor && assignedAt !== null) {
+          if (firstContactAt === null) {
+            const dueAt = clock.add(assignedAt, FIRST_CONTACT_SLA_MINUTES);
+            ds.tasks.push({
+              id: faker.string.uuid(),
               tenantId: input.tenantId,
               leadId,
               assigneeId: actor,
-              createdByUserId: firstCall ? null : actor,
-              type: firstCall ? TaskType.CALL : (suggestion?.type ?? TaskType.CALL),
-              title: firstCall ? 'First call — new lead' : (suggestion?.title ?? 'Follow up'),
+              createdByUserId: null,
+              type: TaskType.CALL,
+              title: 'First call — new lead',
               dueAt: new Date(dueAt),
-              priority: firstCall
-                ? TaskPriority.URGENT
-                : heat === 'HOT'
-                  ? TaskPriority.HIGH
-                  : TaskPriority.NORMAL,
-              origin: firstCall ? TaskOrigin.SYSTEM : origin,
-              ruleKey: firstCall ? 'first_contact' : null,
+              priority: TaskPriority.URGENT,
+              origin: TaskOrigin.SYSTEM,
+              ruleKey: 'first_contact',
               status: TaskStatus.OPEN,
-              createdAt: new Date(Math.min(dueAt, lastTouch ?? createdAt)),
+              createdAt: new Date(assignedAt),
             });
             nextTaskDueAt = dueAt;
-          };
-          if (firstContactAt === null) {
-            planOpenTask(createdAt + 15 * 60_000);
-          } else if (goesStale) {
-            if (faker.datatype.boolean({ probability: 0.5 })) {
-              planOpenTask(
-                intoWorkingHours((lastTouch ?? createdAt) + faker.number.float({ min: 1, max: 4 }) * DAY),
-              );
-            }
           } else {
-            const roll = faker.number.float({ min: 0, max: 1 });
-            const dueAt =
-              roll < 0.18
-                ? now - faker.number.float({ min: 0.5, max: 52 }) * HOUR
-                : roll < 0.5
-                  ? now + faker.number.float({ min: 0.3, max: 7 }) * HOUR
-                  : now + faker.number.float({ min: 1, max: 7 }) * DAY;
-            // Agents plan follow-ups inside working hours.
-            const planned = Math.max(dueAt, (lastTouch ?? createdAt) + 30 * 60_000);
-            planOpenTask(planned > now ? intoWorkingHours(planned) : planned);
+            let dueAt: number | null = null;
+            if (goesStale) {
+              if (faker.datatype.boolean({ probability: 0.7 })) {
+                dueAt = clock.inWork(
+                  (lastTouch ?? createdAt) + faker.number.float({ min: 1, max: 4 }) * DAY,
+                );
+              }
+            } else {
+              const roll = faker.number.float({ min: 0, max: 1 });
+              const raw =
+                roll < 0.15
+                  ? now - faker.number.float({ min: 0.5, max: 30 }) * HOUR
+                  : roll < 0.5
+                    ? now + faker.number.float({ min: 0.3, max: 7 }) * HOUR
+                    : now + faker.number.float({ min: 1, max: 7 }) * DAY;
+              const planned = Math.max(raw, (lastTouch ?? createdAt) + 30 * MINUTE);
+              dueAt = planned > now ? clock.inWork(planned) : clock.before(planned, now - 10 * MINUTE);
+            }
+            if (dueAt !== null) {
+              // Set inside touch(), which TypeScript's narrowing does not see.
+              const outcomeSoFar = lastOutcome as InteractionOutcome | null;
+              const suggestion = outcomeSoFar ? NEXT_STEP_DEFAULTS[outcomeSoFar] : undefined;
+              ds.tasks.push({
+                id: faker.string.uuid(),
+                tenantId: input.tenantId,
+                leadId,
+                assigneeId: actor,
+                createdByUserId: actor,
+                type: suggestion?.type ?? TaskType.CALL,
+                title: suggestion?.title ?? 'Follow up',
+                dueAt: new Date(dueAt),
+                priority: heat === 'HOT' ? TaskPriority.HIGH : TaskPriority.NORMAL,
+                origin: TaskOrigin.SELF,
+                status: TaskStatus.OPEN,
+                createdAt: new Date(Math.min(dueAt, lastTouch ?? createdAt)),
+              });
+              nextTaskDueAt = dueAt;
+            }
           }
         }
 
         const archived = outcome === 'LOST' && faker.datatype.boolean({ probability: 0.12 });
         if (archived) {
-          push(LeadActivityEventType.STATUS_ARCHIVED, journeyEnd + DAY, input.managerIds[0] ?? input.ownerId);
+          push(
+            LeadActivityEventType.STATUS_ARCHIVED,
+            clock.before(journeyEnd + DAY, now - MINUTE),
+            input.managerIds[0] ?? input.ownerId,
+          );
         }
 
         const budgetSpread = faker.number.float({ min: 0.75, max: 0.92 });
-        leads.push({
+        const row: DemoLeadRow = {
           id: leadId,
           tenantId: input.tenantId,
           sourceId: source.id,
           pipelineId: pipeline.pipelineId,
           pipelineStageId: finalStage.id,
-          assignedUserId: agent?.userId ?? null,
+          assignedUserId: actor,
           status: archived ? LeadStatus.ARCHIVED : LeadStatus.OPEN,
           fullName: person.full,
           primaryPhone: phone.raw,
@@ -882,7 +1226,9 @@ export async function seedDemoDataset(
           notesSummary: faker.datatype.boolean({ probability: 0.35 })
             ? `${unit} in ${mainProject.name}, ${ctx.plan}.`
             : null,
-          customFields: { preferredUnit: unit },
+          customFields: input.customFields
+            ? (customFieldValues(mainProject, unit) as Prisma.InputJsonValue)
+            : Prisma.DbNull,
           // Client profile: most leads have some of it, few have all of it.
           occupation: faker.datatype.boolean({ probability: 0.6 })
             ? faker.helpers.arrayElement(OCCUPATIONS)
@@ -891,23 +1237,23 @@ export async function seedDemoDataset(
             ? faker.helpers.arrayElement(RESIDENCE_AREAS)
             : null,
           purchasePurpose: faker.datatype.boolean({ probability: 0.65 })
-            ? weightedPick(['LIVING', 'INVESTMENT', 'VACATION_HOME'] as const, (p) =>
-                p === 'LIVING' ? 5 : p === 'INVESTMENT' ? 3 : 1,
+            ? weightedPick(['LIVING', 'INVESTMENT', 'VACATION_HOME'] as const, (pp) =>
+                pp === 'LIVING' ? 5 : pp === 'INVESTMENT' ? 3 : 1,
               )
             : null,
           paymentPreference: faker.datatype.boolean({ probability: 0.6 })
-            ? weightedPick(['INSTALLMENTS', 'CASH', 'MORTGAGE', 'FLEXIBLE'] as const, (p) =>
-                p === 'INSTALLMENTS' ? 6 : p === 'CASH' ? 2 : 1,
+            ? weightedPick(['INSTALLMENTS', 'CASH', 'MORTGAGE', 'FLEXIBLE'] as const, (pp) =>
+                pp === 'INSTALLMENTS' ? 6 : pp === 'CASH' ? 2 : 1,
               )
             : null,
           contactChannelPreference: faker.datatype.boolean({ probability: 0.55 })
-            ? weightedPick(['WHATSAPP', 'CALL', 'EMAIL', 'SMS'] as const, (p) =>
-                p === 'WHATSAPP' ? 5 : p === 'CALL' ? 4 : 1,
+            ? weightedPick(['WHATSAPP', 'CALL', 'EMAIL', 'SMS'] as const, (pp) =>
+                pp === 'WHATSAPP' ? 5 : pp === 'CALL' ? 4 : 1,
               )
             : null,
           contactTimePreference: faker.datatype.boolean({ probability: 0.4 })
-            ? weightedPick(['EVENING', 'AFTERNOON', 'MORNING', 'ANYTIME'] as const, (p) =>
-                p === 'EVENING' ? 4 : p === 'AFTERNOON' ? 2 : 1,
+            ? weightedPick(['EVENING', 'AFTERNOON', 'MORNING', 'ANYTIME'] as const, (pp) =>
+                pp === 'EVENING' ? 4 : pp === 'AFTERNOON' ? 2 : 1,
               )
             : null,
           lastContactedAt: lastTouch ? new Date(lastTouch) : null,
@@ -923,34 +1269,60 @@ export async function seedDemoDataset(
           lostNote,
           createdAt: new Date(createdAt),
           updatedAt: new Date(Math.max(createdAt, lastTouch ?? createdAt)),
-        });
+        };
 
-        summaries.push({
-          id: leadId,
-          fullName: person.full,
-          assignedUserId: agent?.userId ?? null,
-          createdAt: new Date(createdAt),
-          outcome,
-          closedAt: outcome === 'OPEN' ? null : new Date(journeyEnd),
-          stageName: finalStage.name,
+        ds.leads.push({
+          row,
+          summary: {
+            id: leadId,
+            fullName: person.full,
+            assignedUserId: actor,
+            createdAt: new Date(createdAt),
+            outcome,
+            closedAt: outcome === 'OPEN' ? null : new Date(journeyEnd),
+            stageName: finalStage.name,
+          },
+          openStages,
+          wonStage,
+          mainProject,
+          projectIds: pickedProjects.map((proj) => proj.id),
+          unit,
+          price,
+          plan: ctx.plan,
         });
       }
     }
   }
 
+  return ds;
+}
+
+/** Saves a generated dataset. Returns the lead summaries. */
+export async function writeDemoDataset(
+  prisma: PrismaClient,
+  ds: DemoDataset,
+): Promise<DemoLeadSummary[]> {
+  const leads = ds.leads.map((lead) => lead.row);
   for (const batch of chunk(leads, 500)) await prisma.lead.createMany({ data: batch });
-  for (const batch of chunk(interests, 1000)) {
+  for (const batch of chunk(ds.interests, 1000)) {
     await prisma.leadProjectInterest.createMany({ data: batch });
   }
-  for (const batch of chunk(notes, 1000)) await prisma.leadNote.createMany({ data: batch });
-  for (const batch of chunk(activities, 2000)) {
+  for (const batch of chunk(ds.notes, 1000)) await prisma.leadNote.createMany({ data: batch });
+  for (const batch of chunk(ds.activities, 2000)) {
     await prisma.leadActivity.createMany({ data: batch });
   }
-  for (const batch of chunk(interactions, 2000)) {
+  for (const batch of chunk(ds.interactions, 2000)) {
     await prisma.interaction.createMany({ data: batch });
   }
-  for (const batch of chunk(tasks, 2000)) await prisma.task.createMany({ data: batch });
-  for (const batch of chunk(deals, 1000)) await prisma.deal.createMany({ data: batch });
+  for (const batch of chunk(ds.tasks, 2000)) await prisma.task.createMany({ data: batch });
+  for (const batch of chunk(ds.deals, 1000)) await prisma.deal.createMany({ data: batch });
+  return ds.leads.map((lead) => lead.summary);
+}
 
-  return summaries;
+/** Generates and saves a dataset in one go. */
+export async function seedDemoDataset(
+  prisma: PrismaClient,
+  input: DemoDatasetInput,
+): Promise<DemoLeadSummary[]> {
+  return writeDemoDataset(prisma, generateDemoDataset(input));
 }
