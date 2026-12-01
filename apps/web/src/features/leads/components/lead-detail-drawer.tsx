@@ -382,7 +382,7 @@ export function LeadDetailDrawer() {
                         >
                           <p className="whitespace-pre-wrap">{note.content}</p>
                           <p className="mt-2 text-[10px] text-muted-foreground">
-                            {note.author.email} ·{" "}
+                            {note.author.name || note.author.email} ·{" "}
                             {formatRelativeTime(note.createdAt)}
                           </p>
                         </div>
@@ -427,7 +427,7 @@ export function LeadDetailDrawer() {
                               </p>
                             ) : null}
                             <p className="mt-0.5 text-[10px] text-muted-foreground">
-                              {activity.actor?.email ?? "System"} ·{" "}
+                              {activity.actor ? activity.actor.name || activity.actor.email : "System"} ·{" "}
                               {formatRelativeTime(activity.createdAt)}
                             </p>
                           </div>

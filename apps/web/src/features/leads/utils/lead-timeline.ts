@@ -197,10 +197,24 @@ export function describeLeadActivity(activity: LeadTimelineActivity): TimelineEn
     }
     case "NOTE_ADDED":
       return { title: "Note added", detail: null, tone: "muted", kind: "note" };
-    case "PROJECT_LINKED":
-      return { title: "Project interest added", detail: null, tone: "muted", kind: "project" };
-    case "PROJECT_UNLINKED":
-      return { title: "Project interest removed", detail: null, tone: "muted", kind: "project" };
+    case "PROJECT_LINKED": {
+      const project = str(meta, "projectName");
+      return {
+        title: project ? `Interested in ${project}` : "Project interest added",
+        detail: null,
+        tone: "muted",
+        kind: "project",
+      };
+    }
+    case "PROJECT_UNLINKED": {
+      const project = str(meta, "projectName");
+      return {
+        title: project ? `No longer interested in ${project}` : "Project interest removed",
+        detail: null,
+        tone: "muted",
+        kind: "project",
+      };
+    }
     case "INTERACTION_LOGGED": {
       const channel = str(meta, "channel") as InteractionChannel | null;
       const outcome = str(meta, "outcome") as InteractionOutcome | null;
