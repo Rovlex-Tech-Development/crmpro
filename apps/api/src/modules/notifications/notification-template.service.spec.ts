@@ -15,7 +15,7 @@ describe('NotificationTemplateService', () => {
         metadata: { leadName: 'Ahmed Ali' },
       }),
     ).toEqual({
-      title: 'New Lead Assigned',
+      title: 'New lead assigned',
       message: 'A new lead has been assigned to you: Ahmed Ali.',
       priority: 'HIGH',
     });
@@ -28,7 +28,7 @@ describe('NotificationTemplateService', () => {
         metadata: { successfulRows: 120 },
       }),
     ).toEqual({
-      title: 'Import Completed',
+      title: 'Import completed',
       message: 'Your import job completed with 120 successful row(s).',
       priority: 'NORMAL',
     });

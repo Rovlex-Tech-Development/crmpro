@@ -6,7 +6,7 @@ describe('EmailNotificationChannel', () => {
     tenantId: 'tenant-1',
     recipientUserId: 'agent-1',
     type: NotificationType.LEAD_ASSIGNED,
-    title: 'New Lead Assigned',
+    title: 'New lead assigned',
     message: 'A new lead has been assigned to you: Client.',
     metadata: { leadId: 'lead-1' },
     priority: NotificationPriority.HIGH,
