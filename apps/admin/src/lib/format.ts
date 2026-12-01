@@ -26,6 +26,15 @@ export function formatNumber(value: number): string {
   }).format(value);
 }
 
+/** "1 contract", "3 contracts". Pass the plural when it isn't just "+s". */
+export function formatCount(
+  count: number,
+  singular: string,
+  plural = `${singular}s`,
+): string {
+  return `${formatNumber(count)} ${count === 1 ? singular : plural}`;
+}
+
 export function formatChartDate(date: string): string {
   const parsed = new Date(`${date}T00:00:00`);
   return parsed.toLocaleDateString(undefined, {
@@ -84,30 +93,27 @@ export function getInitials(name: string): string {
     .join("");
 }
 
+/**
+ * One money format for the whole admin: "EGP 7,000", or "EGP 7,000 /mo" with
+ * a period. Decimals show only when the amount has them ("EGP 7,000.50").
+ * The locale is pinned so server and client renders agree.
+ */
 export function formatMoney(
   amount: number | null | undefined,
   currency?: string | null,
+  per?: string | null,
 ): string {
   if (amount === null || amount === undefined) {
     return "—";
   }
 
-  const code = currency?.trim().toUpperCase();
-  if (code && /^[A-Z]{3}$/.test(code)) {
-    try {
-      return new Intl.NumberFormat(undefined, {
-        style: "currency",
-        currency: code,
-        maximumFractionDigits: 2,
-      }).format(amount);
-    } catch {
-      // fall through
-    }
-  }
-
-  return new Intl.NumberFormat(undefined, {
+  const number = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount);
+  const code = currency?.trim().toUpperCase();
+  const money = code ? `${code} ${number}` : number;
+  return per ? `${money} /${per}` : money;
 }
 
 export function formatDate(isoDate: string | null | undefined): string {

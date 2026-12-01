@@ -9,6 +9,7 @@ import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
 import type { AdminListItem } from "@/features/admins/types";
 import { formatRelativeTime, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { formatRoleName } from "@/lib/labels";
 
 interface AdminsTableProps {
   admins: AdminListItem[];
@@ -109,7 +110,7 @@ function AdminTableRow({
               variant="outline"
               className="h-5 px-1.5 text-[10px] font-medium"
             >
-              {admin.roleName}
+              {formatRoleName(admin.roleName)}
             </Badge>
           </td>
           <td className="px-3 py-2">

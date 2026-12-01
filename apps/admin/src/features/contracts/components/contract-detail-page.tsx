@@ -29,6 +29,7 @@ import type {
 } from "@/features/contracts/types";
 import {
   PAYMENT_FREQUENCY_LABELS,
+  PAYMENT_FREQUENCY_PERIODS,
   PAYMENT_METHOD_LABELS,
   TERMINATION_MODE_LABELS,
 } from "@/features/contracts/types";
@@ -181,7 +182,11 @@ export function ContractDetailPage({ contractId }: ContractDetailPageProps) {
         <DetailCard title="Commercial terms">
           <DetailRow
             label="Agreed price"
-            value={formatMoney(contract.agreedPrice, contract.currency)}
+            value={formatMoney(
+              contract.agreedPrice,
+              contract.currency,
+              PAYMENT_FREQUENCY_PERIODS[contract.paymentFrequency],
+            )}
           />
           <DetailRow
             label="Payment method"

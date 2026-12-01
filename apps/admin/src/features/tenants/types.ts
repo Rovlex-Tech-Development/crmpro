@@ -1,3 +1,4 @@
+import type { PaymentFrequency } from "@/features/contracts/types";
 import type { ListQueryParams, PaginatedResponse } from "@/types/pagination";
 
 export type TenantStatus = "TRIAL" | "ACTIVE" | "SUSPENDED" | "CANCELLED";
@@ -32,6 +33,7 @@ export interface TenantContractSummary {
   status: string;
   agreedPrice: number;
   currency: string;
+  paymentFrequency: PaymentFrequency;
 }
 
 export interface TenantDetail {
@@ -149,6 +151,7 @@ export interface ContractOption {
   planName: string;
   agreedPrice: number;
   currency: string;
+  paymentFrequency: PaymentFrequency;
 }
 
 export type ContractsListResponse = PaginatedResponse<ContractOption>;

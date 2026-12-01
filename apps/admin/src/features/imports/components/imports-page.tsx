@@ -14,10 +14,11 @@ import {
 import { Skeleton } from "@crmpro/ui/skeleton";
 import { useDashboardSummary } from "@/features/dashboard/hooks";
 import type { PlatformFailedImportItem } from "@/features/dashboard/types";
-import { formatNumber, formatRelativeTime } from "@/lib/format";
+import { formatCount, formatNumber, formatRelativeTime } from "@/lib/format";
 import { usePermissions } from "@/hooks/use-permissions";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
 import { cn } from "@/lib/utils";
+import { formatCode } from "@/lib/labels";
 
 export function ImportsPage() {
   const { can } = usePermissions();
@@ -91,10 +92,10 @@ export function ImportsPage() {
         <Header />
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className="h-6 px-2 text-[11px]">
-            {formatNumber(failedCount)} failed / partial (all time status)
+            {formatCount(failedCount, "failed or partly imported job")}
           </Badge>
           <Badge variant="secondary" className="h-6 px-2 text-[11px]">
-            {formatNumber(data.importActivity.last7d)} jobs in 7d
+            {formatCount(data.importActivity.last7d, "job")} this week
           </Badge>
         </div>
       </div>
@@ -123,7 +124,7 @@ function Header() {
         Failed imports
       </h1>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        Recent FAILED / PARTIAL_SUCCESS jobs across tenants (last 7 days)
+        Imports that failed or partly failed in the last 7 days, across all tenants
       </p>
     </div>
   );
@@ -152,7 +153,7 @@ function FailedImportRow({ job }: { job: PlatformFailedImportItem }) {
                   : "border-amber-500/30 text-amber-700 dark:text-amber-400",
               )}
             >
-              {job.status.replaceAll("_", " ")}
+              {formatCode(job.status)}
             </Badge>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">

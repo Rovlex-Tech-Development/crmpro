@@ -70,4 +70,15 @@ export const PLAN_FEATURE_FLAG_OPTIONS = [
   { key: "prioritySupport", label: "Priority support" },
 ] as const;
 
+/** "apiAccess" → "API access"; unknown keys are split from camelCase. */
+export function planFeatureLabel(key: string): string {
+  const known = PLAN_FEATURE_FLAG_OPTIONS.find((option) => option.key === key);
+  if (known) return known.label;
+  const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Plan prices are monthly list prices. */
+export const PLAN_PRICE_PERIOD = "mo";
+
 export const PLAN_CURRENCY_OPTIONS = ["EGP", "USD", "AED", "SAR"] as const;

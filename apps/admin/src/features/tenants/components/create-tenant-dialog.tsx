@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
+import { BRAND_DOMAIN } from "@crmpro/shared/brand";
 import { AppIcons } from "@/components/icons/app-icons";
 import { Button } from "@crmpro/ui/button";
 import {
@@ -13,6 +14,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@crmpro/ui/card";
+import {
+  FieldError,
+  FormField,
+  focusFirstError,
+  isEmailAddress,
+} from "@crmpro/ui/field";
 import { Input } from "@crmpro/ui/input";
 import { Label } from "@crmpro/ui/label";
 import {
@@ -34,7 +41,41 @@ import {
   WORKSPACE_PREFIX_MAX_LENGTH,
 } from "@/features/tenants/utils/password";
 import { usePermissions } from "@/hooks/use-permissions";
-import { formatNumber } from "@/lib/format";
+import { PAYMENT_FREQUENCY_PERIODS } from "@/features/contracts/types";
+import { formatMoney } from "@/lib/format";
+
+type TenantFormErrors = Partial<
+  Record<
+    | "contract"
+    | "name"
+    | "slug"
+    | "ownerFullName"
+    | "ownerEmail"
+    | "ownerPassword"
+    | "confirmPassword",
+    string
+  >
+>;
+
+/** Field order for focusing the first error. */
+const FIELD_IDS = {
+  contract: "tenant-contract",
+  name: "tenant-name",
+  slug: "tenant-slug",
+  ownerFullName: "owner-full-name",
+  ownerEmail: "owner-email",
+  ownerPassword: "owner-password",
+  confirmPassword: "owner-confirm-password",
+};
+
+function slugError(slug: string): string | undefined {
+  if (!slug) return "Choose a workspace address.";
+  if (isReservedSlug(slug)) return "This address is reserved; choose another.";
+  if (!isValidSlug(slug)) {
+    return `Use lowercase letters, numbers and single hyphens (2–${WORKSPACE_PREFIX_MAX_LENGTH} characters).`;
+  }
+  return undefined;
+}
 
 /**
  * Full-page create form (used at /tenants/new).
@@ -59,14 +100,14 @@ export function CreateTenantForm() {
   const [ownerEmail, setOwnerEmail] = useState("");
   const [ownerPassword, setOwnerPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [errors, setErrors] = useState<TenantFormErrors>({});
 
   const contracts = contractsData?.items ?? [];
-  const passwordValid = isValidPassword(ownerPassword);
-  const passwordsMatch = ownerPassword === confirmPassword;
   // Follows the name until the user edits the slug themselves.
   const slug = slugTouched ? customSlug : slugifyName(name);
   const slugValid = isValidSlug(slug);
-
+  // Shown live while typing; on submit an empty slug is an error too.
+  const liveSlugError = slug ? slugError(slug) : undefined;
 
   if (!can(ADMIN_PERMISSIONS.TENANT_CREATE)) {
     return (
@@ -88,9 +129,36 @@ export function CreateTenantForm() {
     );
   }
 
+  const clearError = (field: keyof TenantFormErrors) =>
+    setErrors((current) => ({ ...current, [field]: undefined }));
+
+  const validate = (): TenantFormErrors => {
+    const next: TenantFormErrors = {};
+    if (!contractId) next.contract = "Choose the contract this workspace runs on.";
+    if (name.trim().length < 2) next.name = "Enter the agency name (at least 2 characters).";
+    next.slug = slugError(slug);
+    if (ownerFullName.trim().length < 2) {
+      next.ownerFullName = "Enter the owner's full name (at least 2 characters).";
+    }
+    if (!ownerEmail.trim()) next.ownerEmail = "Enter the owner's email address.";
+    else if (!isEmailAddress(ownerEmail)) next.ownerEmail = "Enter a valid email address.";
+    if (!ownerPassword) next.ownerPassword = "Choose a password for the owner.";
+    else if (!isValidPassword(ownerPassword)) next.ownerPassword = `Use ${PASSWORD_HINT}`;
+    if (!confirmPassword) next.confirmPassword = "Type the password again.";
+    else if (confirmPassword !== ownerPassword) next.confirmPassword = "Passwords do not match.";
+    return next;
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!contractId || !slugValid || !passwordValid || !passwordsMatch) return;
+    if (createTenant.isPending) return;
+    const next = validate();
+    setErrors(next);
+    if (Object.values(next).some(Boolean)) {
+      focusFirstError(next, FIELD_IDS);
+      return;
+    }
+    if (!contractId) return;
 
     const result = await createTenant.mutateAsync({
       contractId,
@@ -131,15 +199,25 @@ export function CreateTenantForm() {
           </CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="tenant-contract">Contract</Label>
+              <Label htmlFor={FIELD_IDS.contract}>Contract</Label>
               <Select
                 value={contractId}
-                onValueChange={setContractId}
+                onValueChange={(value) => {
+                  setContractId(value);
+                  clearError("contract");
+                }}
                 disabled={contractsLoading}
               >
-                <SelectTrigger id="tenant-contract">
+                <SelectTrigger
+                  id={FIELD_IDS.contract}
+                  className="w-full"
+                  aria-invalid={errors.contract ? true : undefined}
+                  aria-describedby={
+                    errors.contract ? `${FIELD_IDS.contract}-error` : undefined
+                  }
+                >
                   <SelectValue
                     placeholder={
                       contractsLoading
@@ -158,8 +236,11 @@ export function CreateTenantForm() {
                         </span>
                         <span className="text-[11px] text-muted-foreground">
                           {contract.planName} ·{" "}
-                          {formatNumber(contract.agreedPrice)}{" "}
-                          {contract.currency}
+                          {formatMoney(
+                            contract.agreedPrice,
+                            contract.currency,
+                            PAYMENT_FREQUENCY_PERIODS[contract.paymentFrequency],
+                          )}
                         </span>
                       </span>
                     </SelectItem>
@@ -172,111 +253,139 @@ export function CreateTenantForm() {
                   first.
                 </p>
               ) : null}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="tenant-name">Agency name</Label>
-              <Input
-                id="tenant-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                minLength={2}
-                maxLength={150}
-                autoFocus
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="tenant-slug">Workspace address</Label>
-              <Input
-                id="tenant-slug"
-                value={slug}
-                onChange={(event) => {
-                  setSlugTouched(true);
-                  setSlug(event.target.value.toLowerCase());
-                }}
-                required
-                minLength={2}
-                maxLength={WORKSPACE_PREFIX_MAX_LENGTH}
-                autoComplete="off"
-              />
-              <p className="text-xs text-muted-foreground">
-                Signs in at{" "}
-                <code className="rounded bg-muted/60 px-1 py-0.5 text-[11px]">
-                  {slug || "name"}-xxxx
-                </code>
-                . {SLUG_HINT}
-              </p>
-              {slug && !slugValid ? (
-                <p className="text-xs text-destructive">
-                  {isReservedSlug(slug)
-                    ? "This address is reserved; choose another."
-                    : `Use lowercase letters, numbers and single hyphens (2–${WORKSPACE_PREFIX_MAX_LENGTH} characters).`}
-                </p>
+              {errors.contract ? (
+                <FieldError id={`${FIELD_IDS.contract}-error`}>
+                  {errors.contract}
+                </FieldError>
               ) : null}
             </div>
+
+            <FormField id={FIELD_IDS.name} label="Agency name" error={errors.name}>
+              {(control) => (
+                <Input
+                  {...control}
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    clearError("name");
+                    if (!slugTouched) clearError("slug");
+                  }}
+                  maxLength={150}
+                  autoFocus
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id={FIELD_IDS.slug}
+              label="Workspace address"
+              error={errors.slug ?? liveSlugError}
+              hint={
+                <>
+                  Signs in at{" "}
+                  <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[11px]">
+                    {/* Echo the address only once it is one. */}
+                    {slugValid ? `${slug}-xxxx.${BRAND_DOMAIN}` : `…${BRAND_DOMAIN}`}
+                  </code>
+                  . {SLUG_HINT}
+                </>
+              }
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  value={slug}
+                  onChange={(event) => {
+                    setSlugTouched(true);
+                    setSlug(event.target.value.toLowerCase());
+                    clearError("slug");
+                  }}
+                  maxLength={WORKSPACE_PREFIX_MAX_LENGTH}
+                  autoComplete="off"
+                />
+              )}
+            </FormField>
 
             <div className="border-t border-border/50 pt-4">
               <p className="mb-3 text-sm font-medium text-foreground">
                 Owner account
               </p>
               <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="owner-full-name">Full name</Label>
-                  <Input
-                    id="owner-full-name"
-                    value={ownerFullName}
-                    onChange={(event) => setOwnerFullName(event.target.value)}
-                    required
-                    minLength={2}
-                    maxLength={120}
-                  />
-                </div>
+                <FormField
+                  id={FIELD_IDS.ownerFullName}
+                  label="Full name"
+                  error={errors.ownerFullName}
+                >
+                  {(control) => (
+                    <Input
+                      {...control}
+                      value={ownerFullName}
+                      onChange={(event) => {
+                        setOwnerFullName(event.target.value);
+                        clearError("ownerFullName");
+                      }}
+                      maxLength={120}
+                    />
+                  )}
+                </FormField>
 
-                <div className="space-y-2">
-                  <Label htmlFor="owner-email">Email</Label>
-                  <Input
-                    id="owner-email"
-                    type="email"
-                    value={ownerEmail}
-                    onChange={(event) => setOwnerEmail(event.target.value)}
-                    required
-                    autoComplete="off"
-                  />
-                </div>
+                <FormField
+                  id={FIELD_IDS.ownerEmail}
+                  label="Email"
+                  error={errors.ownerEmail}
+                >
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="email"
+                      value={ownerEmail}
+                      onChange={(event) => {
+                        setOwnerEmail(event.target.value);
+                        clearError("ownerEmail");
+                      }}
+                      autoComplete="off"
+                    />
+                  )}
+                </FormField>
 
-                <div className="space-y-2">
-                  <Label htmlFor="owner-password">Password</Label>
-                  <Input
-                    id="owner-password"
-                    type="password"
-                    value={ownerPassword}
-                    onChange={(event) => setOwnerPassword(event.target.value)}
-                    required
-                    autoComplete="new-password"
-                  />
-                  <p className="text-xs text-muted-foreground">{PASSWORD_HINT}</p>
-                </div>
+                <FormField
+                  id={FIELD_IDS.ownerPassword}
+                  label="Password"
+                  hint={errors.ownerPassword ? undefined : PASSWORD_HINT}
+                  error={errors.ownerPassword}
+                >
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="password"
+                      value={ownerPassword}
+                      onChange={(event) => {
+                        setOwnerPassword(event.target.value);
+                        clearError("ownerPassword");
+                      }}
+                      autoComplete="new-password"
+                    />
+                  )}
+                </FormField>
 
-                <div className="space-y-2">
-                  <Label htmlFor="owner-confirm-password">
-                    Confirm password
-                  </Label>
-                  <Input
-                    id="owner-confirm-password"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                    required
-                    autoComplete="new-password"
-                  />
-                  {confirmPassword && !passwordsMatch ? (
-                    <p className="text-xs text-destructive">
-                      Passwords do not match.
-                    </p>
-                  ) : null}
-                </div>
+                <FormField
+                  id={FIELD_IDS.confirmPassword}
+                  label="Confirm password"
+                  error={errors.confirmPassword}
+                >
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(event) => {
+                        setConfirmPassword(event.target.value);
+                        clearError("confirmPassword");
+                      }}
+                      autoComplete="new-password"
+                    />
+                  )}
+                </FormField>
               </div>
             </div>
 
@@ -284,19 +393,7 @@ export function CreateTenantForm() {
               <Button type="button" variant="outline" asChild>
                 <Link href="/tenants">Cancel</Link>
               </Button>
-              <Button
-                type="submit"
-                disabled={
-                  createTenant.isPending ||
-                  !contractId ||
-                  name.trim().length < 2 ||
-                  !slugValid ||
-                  ownerFullName.trim().length < 2 ||
-                  !ownerEmail.trim() ||
-                  !passwordValid ||
-                  !passwordsMatch
-                }
-              >
+              <Button type="submit" disabled={createTenant.isPending}>
                 {createTenant.isPending ? "Creating..." : "Create tenant"}
               </Button>
             </div>

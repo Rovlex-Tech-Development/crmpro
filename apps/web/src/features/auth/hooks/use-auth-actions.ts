@@ -35,9 +35,11 @@ export function useLogout() {
   return { logout, isLoggingOut };
 }
 
+/** A failed sign-in is returned as `error` for the form to show inline. */
 export function useLogin() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const login = useCallback(
     async (payload: {
@@ -46,6 +48,7 @@ export function useLogin() {
       password: string;
     }) => {
       setIsSubmitting(true);
+      setError(null);
       authToast.dismissSignIn();
 
       try {
@@ -56,12 +59,12 @@ export function useLogin() {
         await hydrateAuthAfterLogin(result.accessToken);
         authToast.signInSuccess(result.user.name);
         router.replace(getHomeRoute());
-      } catch (error) {
-        const message =
-          error instanceof ApiError
-            ? error.message
-            : "Unable to sign in. Please try again.";
-        authToast.signInFailed(message);
+      } catch (caught) {
+        setError(
+          caught instanceof ApiError
+            ? caught.message
+            : "Unable to sign in. Please try again.",
+        );
       } finally {
         setIsSubmitting(false);
       }
@@ -69,5 +72,7 @@ export function useLogin() {
     [router],
   );
 
-  return { login, isSubmitting };
+  const clearError = useCallback(() => setError(null), []);
+
+  return { login, isSubmitting, error, clearError };
 }

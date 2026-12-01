@@ -8,10 +8,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@crmpro/ui/card";
-import type {
-  ContractDetail,
-  PlanQuotas,
+import {
+  PAYMENT_FREQUENCY_PERIODS,
+  type ContractDetail,
+  type PlanQuotas,
 } from "@/features/contracts/types";
+import { planFeatureLabel } from "@/features/plans/types";
 import { formatDate, formatMoney, formatNumber, formatStorageBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +61,8 @@ export function ContractPlanTermsCard({
   const snapshot = contract.planSnapshot;
   const live = contract.livePlan;
   const isDraft = contract.status === "DRAFT";
+  // Without a snapshot there is nothing to compare: show the live plan only.
+  const showSignedColumn = snapshot !== null;
 
   const flagKeys = Array.from(
     new Set([
@@ -98,7 +102,9 @@ export function ContractPlanTermsCard({
             ? isDraft
               ? "Preview of what will be frozen when the contract is activated."
               : `As signed${snapshot.capturedAt ? ` on ${formatDate(snapshot.capturedAt)}` : ""}. Later plan edits don't change these; new features added to the plan do reach the tenant.`
-            : "No snapshot: signed before snapshots existed, the live plan applies."}
+            : isDraft
+              ? `These terms are frozen from the live ${live.name} plan when you activate the contract.`
+              : "No snapshot: this contract was signed before snapshots existed, so the live plan applies."}
         </CardDescription>
       </CardHeader>
       <CardContent className="px-5">
@@ -107,12 +113,12 @@ export function ContractPlanTermsCard({
             <thead>
               <tr className="text-left text-xs text-muted-foreground">
                 <th className="py-1.5 pr-3 font-medium" />
-                <th className="py-1.5 pr-3 font-medium">
-                  {isDraft ? "Preview" : "As signed"}
-                  {snapshot ? (
+                {showSignedColumn ? (
+                  <th className="py-1.5 pr-3 font-medium">
+                    {isDraft ? "Preview" : "As signed"}
                     <span className="block font-normal">{snapshot.name}</span>
-                  ) : null}
-                </th>
+                  </th>
+                ) : null}
                 <th className="py-1.5 font-medium">
                   Live plan
                   <span className="block font-normal">
@@ -126,7 +132,11 @@ export function ContractPlanTermsCard({
               {snapshot ? (
                 <TermRow
                   label="Price"
-                  signed={formatMoney(snapshot.price, snapshot.currency)}
+                  signed={formatMoney(
+                    snapshot.price,
+                    snapshot.currency,
+                    PAYMENT_FREQUENCY_PERIODS[contract.paymentFrequency],
+                  )}
                   live="—"
                   differs={false}
                 />
@@ -141,7 +151,7 @@ export function ContractPlanTermsCard({
                     signed={
                       snapshot
                         ? quotaLabel(signedValue ?? null, row.format)
-                        : "—"
+                        : null
                     }
                     live={quotaLabel(liveValue, row.format)}
                     differs={snapshot ? signedValue !== liveValue : false}
@@ -153,13 +163,13 @@ export function ContractPlanTermsCard({
                 return (
                   <TermRow
                     key={key}
-                    label={key}
+                    label={planFeatureLabel(key)}
                     signed={
                       snapshot
                         ? frozen
                           ? flagLabel(snapshot.featureFlags[key])
                           : "From live plan"
-                        : "—"
+                        : null
                     }
                     live={flagLabel(live.featureFlags[key])}
                     differs={
@@ -184,21 +194,24 @@ function TermRow({
   differs,
 }: {
   label: string;
-  signed: string;
+  /** null hides the signed column (no snapshot to show). */
+  signed: string | null;
   live: string;
   differs: boolean;
 }) {
   return (
     <tr className={cn(differs && "bg-amber-500/10")}>
       <td className="py-1.5 pr-3 text-muted-foreground">{label}</td>
-      <td
-        className={cn(
-          "py-1.5 pr-3 tabular-nums text-foreground",
-          differs && "font-medium",
-        )}
-      >
-        {signed}
-      </td>
+      {signed !== null ? (
+        <td
+          className={cn(
+            "py-1.5 pr-3 tabular-nums text-foreground",
+            differs && "font-medium",
+          )}
+        >
+          {signed}
+        </td>
+      ) : null}
       <td
         className={cn(
           "py-1.5 tabular-nums",

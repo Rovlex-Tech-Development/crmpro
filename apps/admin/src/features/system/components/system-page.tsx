@@ -25,6 +25,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { formatNumber, formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
+import { formatCode } from "@/lib/labels";
 
 const shortcuts = [
   {
@@ -112,7 +113,7 @@ function statusDot(status: string) {
 }
 
 function statusLabel(status: string) {
-  return status.replaceAll("_", " ");
+  return status === "—" ? status : formatCode(status);
 }
 
 export function SystemPage() {
@@ -606,7 +607,7 @@ function HealthCard({
       <CardContent>
         <div className="flex items-center gap-2">
           <span className={cn("size-2 rounded-full", statusDot(tone))} />
-          <p className="text-lg font-semibold capitalize tracking-tight">
+          <p className="text-lg font-semibold tracking-tight">
             {value}
           </p>
         </div>

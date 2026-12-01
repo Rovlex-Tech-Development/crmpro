@@ -1,10 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { AppIcons } from "@/components/icons/app-icons";
 import { Button } from "@crmpro/ui/button";
+import {
+  FormAlert,
+  FormField,
+  focusFirstError,
+  isEmailAddress,
+} from "@crmpro/ui/field";
 import { Input } from "@crmpro/ui/input";
-import { Label } from "@crmpro/ui/label";
 import { apexUrl } from "@/lib/workspace-host";
 import type { WorkspaceLookupResult } from "@/types/auth";
 
@@ -15,7 +21,23 @@ interface CredentialsStepProps {
   onEmailChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
   onSubmit: () => void;
+  /** Called when submit is stopped by a field error, to clear a stale sign-in error. */
+  onInvalid: () => void;
   isSubmitting: boolean;
+  /** The last failed sign-in, shown above the fields. */
+  error: string | null;
+}
+
+type CredentialErrors = { email?: string; password?: string };
+
+const FIELD_IDS = { email: "email", password: "password" };
+
+function validate(email: string, password: string): CredentialErrors {
+  const errors: CredentialErrors = {};
+  if (!email.trim()) errors.email = "Enter your email address.";
+  else if (!isEmailAddress(email)) errors.email = "Enter a valid email address.";
+  if (!password) errors.password = "Enter your password.";
+  return errors;
 }
 
 export function CredentialsStep({
@@ -25,18 +47,27 @@ export function CredentialsStep({
   onEmailChange,
   onPasswordChange,
   onSubmit,
+  onInvalid,
   isSubmitting,
+  error,
 }: CredentialsStepProps) {
-  const canSubmit = email.trim().length > 0 && password.length > 0 && !isSubmitting;
+  const [errors, setErrors] = useState<CredentialErrors>({});
 
   return (
     <form
       className="space-y-6"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (canSubmit) {
-          onSubmit();
+        if (isSubmitting) return;
+        const next = validate(email, password);
+        setErrors(next);
+        if (next.email || next.password) {
+          onInvalid();
+          focusFirstError(next, FIELD_IDS);
+          return;
         }
+        onSubmit();
       }}
     >
       <div className="space-y-4">
@@ -72,58 +103,72 @@ export function CredentialsStep({
         </div>
       </div>
 
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <div className="relative">
-            <AppIcons.mail
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              stroke={1.75}
-            />
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(event) => onEmailChange(event.target.value)}
-              placeholder="you@company.com"
-              autoComplete="email"
-              autoFocus
-              disabled={isSubmitting}
-              className="pl-9"
-            />
-          </div>
-        </div>
+      {error ? <FormAlert>{error}</FormAlert> : null}
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
+      <div className="space-y-4">
+        <FormField id={FIELD_IDS.email} label="Email" error={errors.email}>
+          {(control) => (
+            <div className="relative">
+              <AppIcons.mail
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                stroke={1.75}
+              />
+              <Input
+                {...control}
+                type="email"
+                value={email}
+                onChange={(event) => {
+                  onEmailChange(event.target.value);
+                  setErrors((current) => ({ ...current, email: undefined }));
+                }}
+                placeholder="you@company.com"
+                autoComplete="email"
+                autoFocus
+                disabled={isSubmitting}
+                className="pl-9"
+              />
+            </div>
+          )}
+        </FormField>
+
+        <FormField
+          id={FIELD_IDS.password}
+          label="Password"
+          error={errors.password}
+          labelAside={
             <Link
               href={`/forgot-password${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`}
               className="text-xs text-muted-foreground hover:text-foreground hover:underline"
             >
               Forgot password?
             </Link>
-          </div>
-          <div className="relative">
-            <AppIcons.lock
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              stroke={1.75}
-            />
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(event) => onPasswordChange(event.target.value)}
-              placeholder="Enter your password"
-              autoComplete="current-password"
-              disabled={isSubmitting}
-              className="pl-9"
-            />
-          </div>
-        </div>
+          }
+        >
+          {(control) => (
+            <div className="relative">
+              <AppIcons.lock
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                stroke={1.75}
+              />
+              <Input
+                {...control}
+                type="password"
+                value={password}
+                onChange={(event) => {
+                  onPasswordChange(event.target.value);
+                  setErrors((current) => ({ ...current, password: undefined }));
+                }}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                disabled={isSubmitting}
+                className="pl-9"
+              />
+            </div>
+          )}
+        </FormField>
       </div>
 
-      <Button type="submit" className="w-full" disabled={!canSubmit}>
+      <Button type="submit" className="w-full" disabled={isSubmitting}>
         {isSubmitting ? (
           <>
             <AppIcons.loader className="size-4 animate-spin" stroke={2} />

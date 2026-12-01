@@ -18,7 +18,12 @@ import type {
   PlatformFailedImportItem,
   PlatformImportActivity,
 } from "@/features/dashboard/types";
-import { formatNumber, formatPercent, formatRelativeTime } from "@/lib/format";
+import {
+  formatCount,
+  formatNumber,
+  formatPercent,
+  formatRelativeTime,
+} from "@/lib/format";
 import { DashboardSectionCard } from "./dashboard-section-card";
 import { DASHBOARD_CHART_HEIGHT, dashboardEnterStyle } from "../utils";
 
@@ -27,31 +32,32 @@ interface ImportActivityPanelProps {
   failedImports?: PlatformFailedImportItem[];
 }
 
+/** Brand status colours: emerald done, amber partial, red failed, slate in flight. */
 const STATUSES = [
   {
     key: "COMPLETED" as const,
     label: "Completed",
-    color: "var(--chart-2)",
+    color: "var(--chart-1)",
   },
   {
     key: "PARTIAL_SUCCESS" as const,
     label: "Partial",
-    color: "var(--chart-3)",
+    color: "var(--chart-4)",
   },
   {
     key: "PROCESSING" as const,
     label: "Processing",
-    color: "var(--chart-1)",
+    color: "var(--muted-foreground)",
   },
   {
     key: "PENDING" as const,
-    label: "Pending",
-    color: "var(--chart-5)",
+    label: "Queued",
+    color: "color-mix(in oklch, var(--muted-foreground) 45%, transparent)",
   },
   {
     key: "FAILED" as const,
     label: "Failed",
-    color: "var(--chart-4)",
+    color: "var(--chart-5)",
   },
 ] as const;
 
@@ -72,12 +78,12 @@ export function ImportActivityPanel({
   return (
     <DashboardSectionCard
       icon={AppIcons.imports}
-      title="Import Activity"
+      title="Import activity"
       subtitle="Job outcomes across the platform"
       badges={
         <>
           <Badge variant="secondary" className="h-5 px-1.5 text-[10px] tabular-nums">
-            {formatNumber(importActivity.last7d)} / 7d
+            {formatCount(importActivity.last7d, "job")} this week
           </Badge>
           {failed > 0 ? (
             <Badge variant="warning" className="h-5 px-1.5 text-[10px] tabular-nums">

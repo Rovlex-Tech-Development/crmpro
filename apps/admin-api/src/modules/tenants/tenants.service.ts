@@ -45,6 +45,7 @@ const tenantDetailInclude = {
       status: true,
       agreedPrice: true,
       currency: true,
+      paymentFrequency: true,
       deletedAt: true,
     },
     orderBy: { createdAt: 'desc' as const },

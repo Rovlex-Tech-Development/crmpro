@@ -1,6 +1,6 @@
 import { AppIcons } from "@/components/icons/app-icons";
 import type { PlatformAnalyticsDashboardData } from "@/features/dashboard/types";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatCount, formatMoney, formatNumber } from "@/lib/format";
 import { KpiCard } from "./kpi-card";
 import { OverviewStatsStrip } from "./overview-stats-strip";
 import { RevenueStrip } from "./revenue-strip";
@@ -20,10 +20,10 @@ export function KpiGrid({ data }: KpiGridProps) {
     {
       title: "MRR",
       value: primaryMrr
-        ? formatMoney(primaryMrr.mrr, primaryMrr.currency)
+        ? formatMoney(primaryMrr.mrr, primaryMrr.currency, "mo")
         : "—",
       badge: primaryMrr
-        ? `${formatNumber(primaryMrr.contractCount)} active contracts`
+        ? formatCount(primaryMrr.contractCount, "active contract")
         : "No active contracts",
       icon: AppIcons.trendingUp,
       tone: primaryMrr ? ("success" as const) : ("default" as const),
@@ -55,7 +55,7 @@ export function KpiGrid({ data }: KpiGridProps) {
     {
       title: "Failed imports",
       value: formatNumber(failedImports),
-      badge: `${formatNumber(data.importActivity.last7d)} jobs in 7d`,
+      badge: `${formatCount(data.importActivity.last7d, "job")} in 7d`,
       icon: AppIcons.alertTriangle,
       tone: failedImports > 0 ? ("warning" as const) : ("default" as const),
       href: "/imports",

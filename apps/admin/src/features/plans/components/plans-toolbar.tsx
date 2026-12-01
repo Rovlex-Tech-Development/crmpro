@@ -16,7 +16,7 @@ import {
   type PlanStatusFilter,
 } from "@/features/plans/types";
 import { usePermissions } from "@/hooks/use-permissions";
-import { formatNumber } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface PlansToolbarProps {
@@ -115,7 +115,7 @@ export function PlansToolbar({
           isFetching && "opacity-70",
         )}
       >
-        {formatNumber(totalItems)} plans
+        {formatCount(totalItems, "plan")}
       </span>
 
       {can(ADMIN_PERMISSIONS.PLAN_CREATE) ? (

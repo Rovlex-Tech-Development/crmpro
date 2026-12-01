@@ -22,29 +22,30 @@ interface TenantStatusChartProps {
   tenants: PlatformTenantStats;
 }
 
+/** Brand status colours: emerald healthy, amber trial, red locked, slate gone. */
 const SEGMENTS = [
   {
     key: "active" as const,
     label: "Active",
-    color: "var(--chart-2)",
+    color: "var(--chart-1)",
     href: "/tenants?status=ACTIVE",
   },
   {
     key: "trial" as const,
     label: "Trial",
-    color: "var(--chart-1)",
+    color: "var(--chart-4)",
     href: "/tenants?status=TRIAL",
   },
   {
     key: "suspended" as const,
     label: "Suspended",
-    color: "var(--chart-4)",
+    color: "var(--chart-5)",
     href: "/tenants?status=SUSPENDED",
   },
   {
     key: "cancelled" as const,
     label: "Cancelled",
-    color: "var(--chart-5)",
+    color: "var(--muted-foreground)",
     href: "/tenants?status=CANCELLED",
   },
 ] as const;
@@ -63,7 +64,7 @@ export function TenantStatusChart({ tenants }: TenantStatusChartProps) {
   return (
     <DashboardSectionCard
       icon={AppIcons.building}
-      title="Tenant Status"
+      title="Tenant status"
       subtitle="Distribution across lifecycle states"
       badges={
         <Badge variant="outline" className="h-5 px-1.5 text-[10px] tabular-nums">
@@ -91,6 +92,9 @@ export function TenantStatusChart({ tenants }: TenantStatusChartProps) {
             />
             <XAxis
               type="number"
+              allowDecimals={false}
+              // Counts: whole ticks, and a few tenants don't fill the width.
+              domain={[0, (dataMax: number) => Math.max(dataMax, 4)]}
               tickLine={false}
               axisLine={false}
               tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}

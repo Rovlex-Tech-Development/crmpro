@@ -23,6 +23,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { formatRelativeTime, getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
+import { formatRoleName } from "@/lib/labels";
 
 interface AdminDetailPageProps {
   adminId: string;
@@ -140,7 +141,7 @@ export function AdminDetailPage({ adminId }: AdminDetailPageProps) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <InfoCard label="Role" value={admin.role.name} />
+        <InfoCard label="Role" value={formatRoleName(admin.role.name)} />
         <InfoCard
           label="Active sessions"
           value={String(admin.activeSessionsCount)}
