@@ -75,7 +75,16 @@ export interface DashboardMoney {
   };
   trend: {
     granularity: "day" | "week";
-    points: Array<{ date: string; previousDate: string; current: number; previous: number }>;
+    /**
+     * As long as the longer window; on the shorter side the extra buckets
+     * are null. Each side sums to its window's total.
+     */
+    points: Array<{
+      date: string | null;
+      previousDate: string | null;
+      current: number | null;
+      previous: number | null;
+    }>;
   };
 }
 

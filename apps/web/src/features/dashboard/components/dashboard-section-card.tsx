@@ -31,7 +31,7 @@ export function DashboardSectionCard({
       )}
       style={style}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-border/50 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/50 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
             <Icon className="size-3.5" stroke={1.75} />
