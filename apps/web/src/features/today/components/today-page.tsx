@@ -6,6 +6,7 @@ import {
   IconAlarm,
   IconBolt,
   IconBrandWhatsapp,
+  IconCalendarDue,
   IconCalendarEvent,
   IconCheck,
   IconClockPause,
@@ -30,7 +31,7 @@ import {
   TASK_TYPE_ICONS,
 } from "@/features/leads/components/workflow-visuals";
 import { useLeadUiStore } from "@/features/leads/stores/lead-ui-store";
-import { SnoozeDialog, useFinishTask } from "@/features/today/components/task-actions";
+import { SnoozeDialog, useContactTask, useFinishTask } from "@/features/today/components/task-actions";
 import { ProjectNewsCard } from "@/features/today/components/project-news-card";
 import { MonthTargetsCard } from "@/features/targets/components/month-targets-card";
 import { useToday } from "@/features/today/hooks";
@@ -108,7 +109,7 @@ export function TodayPage() {
               />
               <QueueSection
                 title="Follow-ups due today"
-                icon={IconCheck}
+                icon={IconCalendarDue}
                 tone="neutral"
                 tasks={sections.followUps}
                 onSnooze={setSnoozing}
@@ -245,15 +246,10 @@ function Counter({ icon: Icon, label, value }: { icon: Icon; label: string; valu
 
 function UpNextCard({ task, onSnooze }: { task: TodayTask; onSnooze: () => void }) {
   const finish = useFinishTask();
+  const contactTask = useContactTask();
   const TypeIcon = TASK_TYPE_ICONS[task.type];
   const lead = task.lead;
-
-  const contact = async (action: "CALL" | "WHATSAPP") => {
-    if (!lead) return;
-    await runContactAction(lead.id, "primaryPhone", action);
-    // Coming back from the call/chat: log it while it's fresh.
-    finish(task, action === "CALL" ? "CALL" : "WHATSAPP");
-  };
+  const contact = (action: "CALL" | "WHATSAPP") => contactTask(task, action);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-primary/25 bg-card shadow-sm">
@@ -356,10 +352,10 @@ function DueLabel({ task }: { task: TodayTask }) {
 }
 
 /** Manager tasks without a lead (e.g. "Assign 3 new leads"). */
-function TaskWithoutLeadAction({ task }: { task: TodayTask }) {
+function TaskWithoutLeadAction({ task, className }: { task: TodayTask; className?: string }) {
   if (task.ruleKey === "assign_new_leads") {
     return (
-      <Button size="sm" asChild>
+      <Button size="sm" className={className} asChild>
         <Link href="/leads?assignees=unassigned">Open unassigned leads</Link>
       </Button>
     );
@@ -408,12 +404,18 @@ function QueueSection({
   );
 }
 
+/**
+ * One queue item. The whole row opens the lead (a stretched link on the
+ * title); Call / WhatsApp / Done / Snooze sit above it. On phones the actions
+ * move under the text with 40px tap targets.
+ */
 function TaskRow({ task, onSnooze }: { task: TodayTask; onSnooze: () => void }) {
   const finish = useFinishTask();
-  const openDrawerLink = task.lead ? `/leads?id=${task.lead.id}` : null;
+  const contactTask = useContactTask();
+  const lead = task.lead;
   const TypeIcon = TASK_TYPE_ICONS[task.type];
   return (
-    <li className="group flex items-center gap-3 px-3 py-2.5 transition-colors duration-fast hover:bg-muted/30">
+    <li className="relative flex items-start gap-3 px-3 py-2.5 transition-colors duration-fast hover:bg-muted/30 sm:items-center">
       <span
         className={cn(
           "flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground",
@@ -423,46 +425,88 @@ function TaskRow({ task, onSnooze }: { task: TodayTask; onSnooze: () => void }) 
       >
         <TypeIcon className="size-4" />
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="truncate text-sm font-medium">{task.title}</span>
-          {task.lead ? <HeatBadge heat={task.lead.heat} compact /> : null}
+      <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            {lead ? (
+              <Link
+                href={`/leads?id=${lead.id}`}
+                className="truncate text-sm font-medium after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+              >
+                {task.title}
+              </Link>
+            ) : (
+              <span className="truncate text-sm font-medium">{task.title}</span>
+            )}
+            {lead ? <HeatBadge heat={lead.heat} compact /> : null}
+          </div>
+          <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            {lead ? (
+              <>
+                <span className="truncate">{lead.fullName}</span>
+                <span aria-hidden>·</span>
+              </>
+            ) : null}
+            <span className="shrink-0">
+              <DueLabel task={task} />
+            </span>
+          </div>
         </div>
-        <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-          {task.lead && openDrawerLink ? (
-            <Link href={openDrawerLink} className="truncate hover:text-foreground hover:underline">
-              {task.lead.fullName}
-            </Link>
-          ) : null}
-          <span aria-hidden>·</span>
-          <span className="shrink-0">
-            <DueLabel task={task} />
-          </span>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1">
-        {task.lead ? (
-          <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => finish(task)}>
-            <IconCheck className="size-3.5" />
-            <span className="hidden sm:inline">Done</span>
+        <div className="relative z-10 mt-2 flex shrink-0 items-center gap-1 sm:mt-0">
+          {lead ? (
+            <>
+              <Button
+                size="icon-sm"
+                variant="outline"
+                className={ROW_ICON_BUTTON}
+                title="Call"
+                aria-label={`Call ${lead.fullName}`}
+                onClick={() => void contactTask(task, "CALL")}
+              >
+                <IconPhone className="size-4" />
+              </Button>
+              <Button
+                size="icon-sm"
+                variant="outline"
+                className={ROW_ICON_BUTTON}
+                title="WhatsApp"
+                aria-label={`WhatsApp ${lead.fullName}`}
+                onClick={() => void contactTask(task, "WHATSAPP")}
+              >
+                <IconBrandWhatsapp className="size-4" />
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-10 px-3 sm:h-7 sm:px-2"
+                aria-label={`Done: ${task.title}`}
+                onClick={() => finish(task)}
+              >
+                <IconCheck className="size-3.5" />
+                Done
+              </Button>
+            </>
+          ) : (
+            <TaskWithoutLeadAction task={task} className="h-10 sm:h-7" />
+          )}
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className={cn(ROW_ICON_BUTTON, "ml-auto sm:ml-0")}
+            title="Snooze"
+            aria-label={`Snooze ${task.title}`}
+            onClick={onSnooze}
+          >
+            <IconClockPause className="size-4" />
           </Button>
-        ) : (
-          <TaskWithoutLeadAction task={task} />
-        )}
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className="size-7"
-          title="Snooze"
-          aria-label={`Snooze ${task.title}`}
-          onClick={onSnooze}
-        >
-          <IconClockPause className="size-4" />
-        </Button>
+        </div>
       </div>
     </li>
   );
 }
+
+/** 40px on phones (touch), 28px on larger screens. */
+const ROW_ICON_BUTTON = "size-10 sm:size-7";
 
 function AllCaughtUp({ suggested }: { suggested: boolean }) {
   return (
