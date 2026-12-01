@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@crmpro/ui/select";
-import { useLead, useLeadFilterOptions } from "@/features/leads/hooks";
+import { useLead, useLeadPipelines } from "@/features/leads/hooks";
 import { useBulkMoveLeadsStage, useMoveLeadStage } from "@/features/leads/mutations";
 import { useLeadsTableStore } from "@/features/leads/stores/leads-table-store";
 import { useLeadUiStore } from "@/features/leads/stores/lead-ui-store";
@@ -46,7 +46,7 @@ export function MoveStageDialog() {
   const moveStageDialog = useLeadUiStore((s) => s.moveStageDialog);
   const closeMoveStageDialog = useLeadUiStore((s) => s.closeMoveStageDialog);
   const clearRowSelection = useLeadsTableStore((s) => s.clearRowSelection);
-  const { pipelines } = useLeadFilterOptions();
+  const pipelines = useLeadPipelines();
   const moveStage = useMoveLeadStage();
   const bulkMoveStage = useBulkMoveLeadsStage();
   const { can } = usePermissions();

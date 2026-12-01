@@ -33,7 +33,7 @@ import {
 } from "@crmpro/ui/select";
 import { Skeleton } from "@crmpro/ui/skeleton";
 import { DEAL_STATUS_LABELS } from "@/features/deals/utils/deal-format";
-import { useLeadFilterOptions, useLeads } from "@/features/leads/hooks";
+import { useLeadPipelines, useLeads } from "@/features/leads/hooks";
 import { useMoveLeadStage } from "@/features/leads/mutations";
 import { useLeadUiStore } from "@/features/leads/stores/lead-ui-store";
 import type { Lead, LeadsListParams } from "@/features/leads/types";
@@ -70,7 +70,7 @@ type PendingMoves = Record<string, { stageId: string; lead: Lead }>;
  * Drag a card to move it; Lost asks for a reason first.
  */
 export function LeadsBoard({ filters }: { filters: Omit<LeadsListParams, "page" | "limit"> }) {
-  const { pipelines } = useLeadFilterOptions();
+  const pipelines = useLeadPipelines();
   const { can } = usePermissions();
   const canMove = can("lead.update");
   const moveStage = useMoveLeadStage();

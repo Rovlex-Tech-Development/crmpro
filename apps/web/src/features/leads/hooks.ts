@@ -11,11 +11,14 @@ import {
   getLeadFilterProjects,
   getLeadFilterSources,
   getLeadFilterUsers,
+  getAssignableUsers,
+  getLeadQuickCounts,
   getLeadById,
   getLeadDuplicates,
   getLeadNotes,
   getLeads,
   mapUsersToFilterOptions,
+  type UserFilterOption,
 } from "@/features/leads/api";
 import {
   buildLeadsListParams,
@@ -23,6 +26,7 @@ import {
 } from "@/features/leads/stores/leads-table-store";
 import type { LeadsListParams } from "@/features/leads/types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { usePermissions } from "@/hooks/use-permissions";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/query-keys";
 import { useAuthStore } from "@/stores/auth-store";
@@ -79,11 +83,17 @@ export function useLeadDuplicates(leadId: string | undefined, enabled = true) {
   });
 }
 
-export function useLeadFilterOptions() {
-  const authStatus = useAuthStore((state) => state.status);
-  const enabled = authStatus === "authenticated";
+const FILTER_OPTIONS_STALE_MS = 5 * 60 * 1000;
 
-  const pipelines = useQuery({
+function useIsAuthenticated() {
+  return useAuthStore((state) => state.status) === "authenticated";
+}
+
+/** Pipelines with their stages (filters, board, move stage). */
+export function useLeadPipelines() {
+  const enabled = useIsAuthenticated();
+
+  return useQuery({
     queryKey: ["leads", "filter-options", "pipelines"],
     queryFn: async () => {
       const data = await getLeadFilterPipelines();
@@ -103,32 +113,73 @@ export function useLeadFilterOptions() {
       }));
     },
     enabled,
-    staleTime: 5 * 60 * 1000,
+    staleTime: FILTER_OPTIONS_STALE_MS,
   });
+}
 
-  const sources = useQuery({
+export function useLeadSources() {
+  const enabled = useIsAuthenticated();
+
+  return useQuery({
     queryKey: ["leads", "filter-options", "sources"],
     queryFn: async () => (await getLeadFilterSources()).items,
     enabled,
-    staleTime: 5 * 60 * 1000,
+    staleTime: FILTER_OPTIONS_STALE_MS,
   });
+}
 
-  const users = useQuery({
-    queryKey: ["leads", "filter-options", "users"],
-    queryFn: async () =>
-      mapUsersToFilterOptions((await getLeadFilterUsers()).items),
-    enabled,
-    staleTime: 5 * 60 * 1000,
-  });
+export function useLeadProjects() {
+  const enabled = useIsAuthenticated();
 
-  const projects = useQuery({
+  return useQuery({
     queryKey: ["leads", "filter-options", "projects"],
     queryFn: async () => (await getLeadFilterProjects()).items,
     enabled,
-    staleTime: 5 * 60 * 1000,
+    staleTime: FILTER_OPTIONS_STALE_MS,
   });
+}
 
-  return { pipelines, sources, users, projects };
+/**
+ * People for owner names and pickers. With `user.read` this is the full
+ * active user list; without it (agents) the API's assignable people (the
+ * caller's team), so no screen calls `GET /users` without the permission.
+ */
+export function useLeadUsers() {
+  const enabled = useIsAuthenticated();
+  const { can } = usePermissions();
+  const canReadUsers = can("user.read");
+
+  return useQuery({
+    queryKey: ["leads", "filter-options", "users", canReadUsers ? "all" : "assignable"],
+    queryFn: async (): Promise<UserFilterOption[]> =>
+      canReadUsers
+        ? mapUsersToFilterOptions((await getLeadFilterUsers()).items)
+        : (await getAssignableUsers()).items,
+    enabled,
+    staleTime: FILTER_OPTIONS_STALE_MS,
+  });
+}
+
+/** Open leads in scope per quick view (chip counts). */
+export function useLeadQuickCounts() {
+  const enabled = useIsAuthenticated();
+
+  return useQuery({
+    queryKey: [...queryKeys.leads.all(), "quick-counts"],
+    queryFn: getLeadQuickCounts,
+    enabled,
+    staleTime: 30 * 1000,
+  });
+}
+
+/** Every option list at once; prefer the single hooks to fetch only what a screen needs. */
+export function useLeadFilterOptions() {
+  return {
+    pipelines: useLeadPipelines(),
+    sources: useLeadSources(),
+    users: useLeadUsers(),
+    projects: useLeadProjects(),
+  };
 }
 
 export function useLeadNotes(leadId: string | undefined) {

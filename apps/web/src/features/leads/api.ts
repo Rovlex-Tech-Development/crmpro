@@ -25,12 +25,18 @@ import type {
   LeadTimelineActivity,
   LeadsListParams,
   LeadsListResponse,
+  LeadQuickCounts,
 } from "./types";
 
 export function getLeads(params?: LeadsListParams) {
   return apiClient.get<LeadsListResponse>("/leads", {
     query: serializeQueryParams(params ?? {}),
   });
+}
+
+/** Open leads in scope per quick view of the list. */
+export function getLeadQuickCounts() {
+  return apiClient.get<LeadQuickCounts>("/leads/quick-counts");
 }
 
 /** Real phone/email for one field. Every call is logged on the lead. */
@@ -225,7 +231,8 @@ export interface FilterOption {
 }
 
 export interface UserFilterOption extends FilterOption {
-  email: string;
+  /** Only from `GET /users` (needs user.read); assignable people have none. */
+  email?: string;
 }
 
 interface PipelineStageOption {
@@ -268,6 +275,11 @@ export function getLeadFilterUsers() {
       isActive: true,
     },
   });
+}
+
+/** Ids and names of the people the caller works with on leads (no user.read needed). */
+export function getAssignableUsers() {
+  return apiClient.get<{ items: FilterOption[] }>("/users/assignable");
 }
 
 export function mapUsersToFilterOptions(
