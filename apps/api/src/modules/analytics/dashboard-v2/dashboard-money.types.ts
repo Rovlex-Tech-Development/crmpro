@@ -107,13 +107,18 @@ export interface DashboardMoneyResponse {
   };
   trend: {
     granularity: 'day' | 'week';
-    /** Contracted revenue per bucket; `previous` is the same bucket index of the previous window. */
+    /**
+     * Contracted revenue per bucket; `previous` is the same bucket index of
+     * the previous window. The trend is as long as the longer window; on the
+     * shorter side the extra buckets are null (date and amount). Each side
+     * sums to its window's total.
+     */
     points: Array<{
       /** Local start date of the bucket, "YYYY-MM-DD". */
-      date: string;
-      previousDate: string;
-      current: number;
-      previous: number;
+      date: string | null;
+      previousDate: string | null;
+      current: number | null;
+      previous: number | null;
     }>;
   };
 }
