@@ -59,7 +59,7 @@ describe('NotificationDeliveryService', () => {
 
     expect(inAppChannel.deliver).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'New Lead Assigned',
+        title: 'New lead assigned',
         recipientUserId: 'user-a',
       }),
     );

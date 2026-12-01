@@ -20,6 +20,7 @@ import {
 import { quickActions } from "@/config/quick-actions";
 import { LeadCommandResults } from "@/features/leads/components/lead-command-results";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useRunQuickAction } from "@/hooks/use-run-quick-action";
 import { useUIStore } from "@/stores/ui-store";
 
 /**
@@ -40,6 +41,7 @@ export function CommandPalette() {
   const pathname = usePathname();
   const { can, canAccessRoute } = usePermissions();
   const [search, setSearch] = useState("");
+  const runQuickAction = useRunQuickAction();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -138,7 +140,10 @@ export function CommandPalette() {
                   <CommandItem
                     key={action.label}
                     value={action.label}
-                    onSelect={() => go(action.href)}
+                    onSelect={() => {
+                      close();
+                      runQuickAction(action);
+                    }}
                   >
                     <Icon className="size-4" stroke={1.75} />
                     <span>{action.label}</span>

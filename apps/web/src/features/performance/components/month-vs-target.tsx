@@ -1,8 +1,10 @@
+import { PrivateText, usePrivacy } from "@/components/crm/privacy";
 import { TargetProgressBar } from "@/features/targets/components/target-progress-bar";
 import type { MetricProgress, MyTargets } from "@/features/targets/types";
 import {
   formatMetricValue,
   formatPeriodLabel,
+  isMoneyMetric,
   METRIC_LABELS,
 } from "@/features/targets/utils/target-format";
 import { PerformanceSection } from "@/features/performance/components/performance-section";
@@ -30,13 +32,17 @@ export function MonthVsTarget({ month }: { month: MyTargets }) {
 }
 
 function MetricLine({ progress, currency }: { progress: MetricProgress; currency: string }) {
+  const { hidden } = usePrivacy();
+  const money = isMoneyMetric(progress.metric);
+  const masked = hidden && money;
   const format = (value: number) => formatMetricValue(progress.metric, value, currency);
+  const figure = (value: number) => (money ? <PrivateText>{format(value)}</PrivateText> : format(value));
   if (progress.target === null) {
     return (
       <li className="flex items-baseline justify-between gap-2 text-xs">
         <span className="font-medium">{METRIC_LABELS[progress.metric]}</span>
         <span className="tabular-nums">
-          <span className="text-sm font-semibold">{format(progress.actual)}</span>
+          <span className="text-sm font-semibold">{figure(progress.actual)}</span>
           <span className="ml-1.5 text-muted-foreground">no target</span>
         </span>
       </li>
@@ -48,8 +54,8 @@ function MetricLine({ progress, currency }: { progress: MetricProgress; currency
       <div className="flex items-baseline justify-between gap-2 text-xs">
         <span className="font-medium">{METRIC_LABELS[progress.metric]}</span>
         <span className="tabular-nums text-muted-foreground">
-          <span className="text-sm font-semibold text-foreground">{format(progress.actual)}</span> /{" "}
-          {format(progress.target)}
+          <span className="text-sm font-semibold text-foreground">{figure(progress.actual)}</span> /{" "}
+          {figure(progress.target)}
         </span>
       </div>
       <TargetProgressBar
@@ -58,21 +64,24 @@ function MetricLine({ progress, currency }: { progress: MetricProgress; currency
         expected={progress.expected}
         tone={tone}
       />
-      <p
-        className={
-          progress.status === "HIT"
-            ? "text-[11px] font-medium text-emerald-600 dark:text-emerald-400"
+      {/* While the amounts are hidden, so is the verdict on them. */}
+      {masked ? null : (
+        <p
+          className={
+            progress.status === "HIT"
+              ? "text-[11px] font-medium text-emerald-600 dark:text-emerald-400"
+              : progress.status === "BEHIND"
+                ? "text-[11px] text-amber-700 dark:text-amber-400"
+                : "text-[11px] text-muted-foreground"
+          }
+        >
+          {progress.status === "HIT"
+            ? "Target hit"
             : progress.status === "BEHIND"
-              ? "text-[11px] text-amber-700 dark:text-amber-400"
-              : "text-[11px] text-muted-foreground"
-        }
-      >
-        {progress.status === "HIT"
-          ? "Target hit"
-          : progress.status === "BEHIND"
-            ? `Behind by ${format(progress.behindBy)}`
-            : "On track"}
-      </p>
+              ? `Behind by ${format(progress.behindBy)}`
+              : "On track"}
+        </p>
+      )}
     </li>
   );
 }

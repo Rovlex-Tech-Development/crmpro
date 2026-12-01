@@ -12,6 +12,7 @@ import {
 } from "@crmpro/ui/dialog";
 import { Input } from "@crmpro/ui/input";
 import { Label } from "@crmpro/ui/label";
+import { runContactAction } from "@/features/leads/components/masked-contact";
 import { toDateTimeLocalValue } from "@/features/leads/components/workflow-visuals";
 import { useCompleteTask, useRescheduleTask } from "@/features/leads/mutations";
 import { useLeadUiStore } from "@/features/leads/stores/lead-ui-store";
@@ -46,7 +47,20 @@ export function useFinishTask() {
   };
 }
 
-type SnoozePreset = "1h" | "3h" | "tomorrow" | "custom";
+/**
+ * Call or WhatsApp the task's lead, then open the log dialog for the task
+ * when the agent comes back ("log it while it's fresh").
+ */
+export function useContactTask() {
+  const finish = useFinishTask();
+  return async (task: TodayTask, action: "CALL" | "WHATSAPP") => {
+    if (!task.lead) return;
+    await runContactAction(task.lead.id, "primaryPhone", action);
+    finish(task, action);
+  };
+}
+
+type SnoozePreset ="1h" | "3h" | "tomorrow" | "custom";
 
 const PRESETS: Array<{ value: SnoozePreset; label: string }> = [
   { value: "1h", label: "In 1 hour" },

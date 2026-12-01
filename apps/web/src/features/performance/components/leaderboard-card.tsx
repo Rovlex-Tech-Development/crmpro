@@ -1,4 +1,5 @@
 import { IconMedal } from "@tabler/icons-react";
+import { PrivateText } from "@/components/crm/privacy";
 import type { Leaderboard, LeaderboardEntry, LeaderboardMode, RecentWin } from "@/features/performance/types";
 import { PerformanceSection } from "@/features/performance/components/performance-section";
 import { formatDay } from "@/features/performance/utils/performance-format";
@@ -112,7 +113,9 @@ function Score({ entry, mode, currency }: { entry: LeaderboardEntry; mode: Leade
   if (mode === "FULL" && entry.revenue !== undefined) {
     return (
       <span className="shrink-0 text-right text-xs tabular-nums">
-        <span className="block font-semibold">{formatCompactMoney(entry.revenue, currency)}</span>
+        <span className="block font-semibold">
+          <PrivateText>{formatCompactMoney(entry.revenue, currency)}</PrivateText>
+        </span>
         <span className="block text-muted-foreground">
           {formatNumber(entry.deals ?? 0)} {entry.deals === 1 ? "deal" : "deals"}
         </span>

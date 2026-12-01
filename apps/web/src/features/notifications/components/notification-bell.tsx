@@ -19,21 +19,31 @@ import {
 } from "@/features/notifications/mutations";
 import type { Notification } from "@/features/notifications/types";
 import {
-  getNotificationHref,
+  getNotificationTarget,
+  getNotificationTitle,
   isNotificationUnread,
-  NOTIFICATION_ICONS,
+  NOTIFICATION_PRIORITY_ACCENTS,
 } from "@/features/notifications/utils/notification-helpers";
+import {
+  NotificationIcon,
+  NotificationPriorityChip,
+} from "@/features/notifications/components/notification-visuals";
 import { usePermissions } from "@/hooks/use-permissions";
 import { formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const PREVIEW_LIMIT = 8;
 
+/** The bell's accessible name carries the count the badge shows. */
+function bellLabel(unread: number): string {
+  return unread > 0 ? `Notifications, ${unread} unread` : "Notifications";
+}
+
 function NotificationBadge({ unread }: { unread: number }) {
   if (unread <= 0) return null;
 
   return (
-    <span className="absolute top-1 right-1 flex size-[14px] items-center justify-center rounded-full bg-primary text-[9px] leading-none font-bold text-primary-foreground">
+    <span aria-hidden className="absolute top-1 right-1 flex size-[14px] items-center justify-center rounded-full bg-primary text-[9px] leading-none font-bold text-primary-foreground">
       {unread > 99 ? "99+" : unread}
     </span>
   );
@@ -47,42 +57,38 @@ function NotificationItem({
   onSelect: (notification: Notification) => void;
 }) {
   const unread = isNotificationUnread(notification);
-  const Icon =
-    NOTIFICATION_ICONS[notification.type] ?? AppIcons.notifications;
 
   return (
     <button
       type="button"
       className={cn(
-        "group flex w-full items-start gap-3 px-4 py-3 text-left",
+        "group relative flex w-full items-start gap-3 px-4 py-3 text-left",
         "transition-colors duration-150 hover:bg-muted/60",
         unread && "bg-primary/[0.03]",
+        unread && "before:absolute before:inset-y-0 before:left-0 before:w-0.5",
+        unread && NOTIFICATION_PRIORITY_ACCENTS[notification.priority],
       )}
       onClick={() => onSelect(notification)}
     >
-      <span
-        className={cn(
-          "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg",
-          unread
-            ? "bg-primary/10 text-primary"
-            : "bg-muted text-muted-foreground",
-        )}
-      >
-        <Icon className="size-3.5" stroke={2} />
-      </span>
+      <NotificationIcon notification={notification} unread={unread} size="sm" />
       <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            "truncate text-xs font-medium",
-            unread ? "text-foreground" : "text-foreground/70",
-          )}
-        >
-          {notification.title}
+        <div className="flex min-w-0 items-center gap-1.5">
+          <p
+            className={cn(
+              "truncate text-xs font-medium",
+              unread ? "text-foreground" : "text-foreground/70",
+            )}
+          >
+            {getNotificationTitle(notification)}
+          </p>
           {unread ? (
-            <span className="ml-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" />
+            <span className="size-1.5 shrink-0 rounded-full bg-primary">
+              <span className="sr-only">Unread</span>
+            </span>
           ) : null}
-        </p>
-        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+          {unread ? <NotificationPriorityChip notification={notification} /> : null}
+        </div>
+        <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">
           {notification.message}
         </p>
         <p className="mt-1 text-[10px] text-muted-foreground/70">
@@ -109,7 +115,7 @@ function NotificationPanelContent({ onClose }: { onClose?: () => void }) {
   const notifications = data?.items ?? [];
 
   const handleSelect = async (notification: Notification) => {
-    const href = getNotificationHref(notification);
+    const href = getNotificationTarget(notification)?.href;
 
     if (canUpdate && isNotificationUnread(notification)) {
       try {
@@ -149,7 +155,7 @@ function NotificationPanelContent({ onClose }: { onClose?: () => void }) {
             disabled={markAllRead.isPending}
             onClick={() => void markAllRead.mutateAsync(undefined)}
           >
-            {markAllRead.isPending ? "Updating..." : "Mark all read"}
+            {markAllRead.isPending ? "Updating..." : "Mark all as read"}
           </button>
         ) : null}
       </div>
@@ -227,7 +233,7 @@ function DesktopNotificationBell({ unread }: { unread: number }) {
             variant="ghost"
             size="icon"
             className="relative h-8 w-8 shrink-0 rounded-lg transition-all duration-150"
-            aria-label="Notifications"
+            aria-label={bellLabel(unread)}
           >
             <AppIcons.notifications className="size-[18px]" stroke={1.75} />
             <NotificationBadge unread={unread} />
@@ -297,7 +303,7 @@ function MobileNotificationBell({
           variant="ghost"
           size="icon"
           className="relative h-8 w-8 shrink-0 rounded-lg transition-all duration-150"
-          aria-label="Notifications"
+          aria-label={bellLabel(unread)}
           aria-expanded={open}
           onClick={() => onOpenChange(!open)}
         >

@@ -1,18 +1,8 @@
-import Link from "next/link";
-import { Button } from "@crmpro/ui/button";
+import type { Metadata } from "next";
+import { ForbiddenView } from "./forbidden-view";
+
+export const metadata: Metadata = { title: "Access denied" };
 
 export default function ForbiddenPage() {
-  return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-      <p className="text-sm font-medium text-muted-foreground">403</p>
-      <h1 className="text-2xl font-semibold tracking-tight">Access denied</h1>
-      <p className="max-w-md text-sm text-muted-foreground">
-        You do not have permission to view this page. Ask your workspace owner if
-        you need access.
-      </p>
-      <Button asChild>
-        <Link href="/dashboard">Back to dashboard</Link>
-      </Button>
-    </div>
-  );
+  return <ForbiddenView />;
 }

@@ -10,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { PrivateText, usePrivacy } from "@/components/crm/privacy";
 import type { MonthPoint } from "@/features/performance/types";
 import { PerformanceSection } from "@/features/performance/components/performance-section";
 import {
@@ -27,11 +28,13 @@ export function MonthlyChart({ months, currency }: { months: MonthPoint[]; curre
     { deals: 0, revenue: 0 },
   );
   const empty = totals.deals === 0 && totals.revenue === 0;
+  // Hidden amounts: the revenue line keeps its shape (not sensitive), its
+  // axis labels and tooltip figure go.
+  const { hidden } = usePrivacy();
 
   return (
     <PerformanceSection
       title="Last 12 months"
-      privateHint
       hint={
         <span className="inline-flex items-center gap-3">
           <span className="inline-flex items-center gap-1">
@@ -40,7 +43,7 @@ export function MonthlyChart({ months, currency }: { months: MonthPoint[]; curre
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="h-0.5 w-3 rounded-full bg-[var(--chart-1)]" />
-            {formatCompactMoney(totals.revenue, currency)} revenue
+            <PrivateText>{formatCompactMoney(totals.revenue, currency)}</PrivateText> revenue
           </span>
         </span>
       }
@@ -83,7 +86,7 @@ export function MonthlyChart({ months, currency }: { months: MonthPoint[]; curre
                 axisLine={false}
                 width={40}
                 tickFormatter={(value: number) => formatCompactNumber(value)}
-                tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+                tick={hidden ? false : { fill: "var(--muted-foreground)", fontSize: 10 }}
               />
               <Tooltip
                 cursor={{ fill: "var(--muted)", opacity: 0.4 }}
@@ -96,7 +99,7 @@ export function MonthlyChart({ months, currency }: { months: MonthPoint[]; curre
                       <p className="mb-1 font-medium">{formatPeriodLabel(String(label))}</p>
                       <p style={{ color: "var(--chart-2)" }}>Deals: {formatNumber(point.deals)}</p>
                       <p style={{ color: "var(--chart-1)" }}>
-                        Revenue: {formatCompactMoney(point.revenue, currency)}
+                        Revenue: {hidden ? "•••" : formatCompactMoney(point.revenue, currency)}
                       </p>
                     </div>
                   );

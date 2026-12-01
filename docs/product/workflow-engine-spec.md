@@ -251,9 +251,11 @@ visible instead:
   off); anyone can appear as "A teammate"; the API only sends the fields
   the mode allows. "Recent wins" lists badge levels unlocked in the last two
   weeks, one line per level, without revenue badges unless figures are shown.
-- **Hidden by default** — every number on My performance (and the figures on
-  Today's targets card) starts masked; "Show numbers" reveals them until the
-  tab is left or after a minute without activity.
+- **Amounts can be hidden** — numbers show by default. "Hide amounts" on My
+  performance or Today's targets card masks money figures (revenue,
+  commission) as "•••" and hides the on-track verdict on them; counts, bars
+  and charts stay. The choice is remembered per user in the browser and
+  applies to both pages.
 
 ---
 

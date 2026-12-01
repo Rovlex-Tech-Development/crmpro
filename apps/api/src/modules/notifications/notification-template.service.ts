@@ -11,49 +11,49 @@ export class NotificationTemplateService {
     switch (input.type) {
       case NotificationType.LEAD_ASSIGNED:
         return {
-          title: 'New Lead Assigned',
+          title: 'New lead assigned',
           message: `A new lead has been assigned to you: ${this.asString(input.metadata.leadName, 'Lead')}.`,
           priority: NotificationPriority.HIGH,
         };
       case NotificationType.IMPORT_COMPLETED:
         return {
-          title: 'Import Completed',
+          title: 'Import completed',
           message: `Your import job completed with ${this.asNumber(input.metadata.successfulRows)} successful row(s).`,
           priority: NotificationPriority.NORMAL,
         };
       case NotificationType.EXPORT_COMPLETED:
         return {
-          title: 'Export Completed',
+          title: 'Export completed',
           message: `Your export job completed with ${this.asNumber(input.metadata.rowCount)} row(s).`,
           priority: NotificationPriority.NORMAL,
         };
       case NotificationType.LEAD_STAGE_CHANGED:
         return {
-          title: 'Lead Stage Changed',
+          title: 'Lead stage changed',
           message: `${this.asString(input.metadata.leadName, 'Lead')} moved from ${this.asString(input.metadata.fromStageName, 'previous stage')} to ${this.asString(input.metadata.toStageName, 'new stage')}.`,
           priority: NotificationPriority.NORMAL,
         };
       case NotificationType.LEAD_WON:
         return {
-          title: 'Lead Won',
+          title: 'Lead won',
           message: `${this.asString(input.metadata.leadName, 'Lead')} has been marked as won.`,
           priority: NotificationPriority.HIGH,
         };
       case NotificationType.LEAD_LOST:
         return {
-          title: 'Lead Lost',
+          title: 'Lead lost',
           message: `${this.asString(input.metadata.leadName, 'Lead')} has been marked as lost.`,
           priority: NotificationPriority.NORMAL,
         };
       case NotificationType.FILE_DELETED:
         return {
-          title: 'File Deleted',
+          title: 'File deleted',
           message: `File "${this.asString(input.metadata.fileName, 'Attachment')}" was deleted.`,
           priority: NotificationPriority.LOW,
         };
       case NotificationType.SECURITY:
         return {
-          title: 'Security Alert',
+          title: 'Security alert',
           message: this.asString(
             input.metadata.message,
             'A security-related event occurred on your account.',
@@ -127,7 +127,7 @@ export class NotificationTemplateService {
       case NotificationType.SUPPORT_REPLY:
       default:
         return {
-          title: this.asString(input.metadata.title, 'System Notification'),
+          title: this.asString(input.metadata.title, 'Notification'),
           message: this.asString(
             input.metadata.message,
             'A system notification was generated.',
