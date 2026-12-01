@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
+import { ForbiddenContent } from "@/components/layout/forbidden-content";
 import { findRouteByPath } from "@/config/routes";
 import { AuthSplash } from "@/features/auth/components/auth-splash";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -26,12 +27,6 @@ export function ProtectedLayoutClient({ children }: { children: ReactNode }) {
     }
   }, [router, status]);
 
-  useEffect(() => {
-    if (denied) {
-      router.replace("/403");
-    }
-  }, [denied, router]);
-
   if (status === "bootstrapping") {
     return <AuthSplash />;
   }
@@ -40,9 +35,10 @@ export function ProtectedLayoutClient({ children }: { children: ReactNode }) {
     return <AuthSplash message="Redirecting to sign in..." />;
   }
 
-  if (denied) {
-    return <AuthSplash message="Checking access..." />;
-  }
-
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AppShell>
+      {/* Denied pages stay inside the shell so the admin keeps the sidebar. */}
+      {denied ? <ForbiddenContent signedIn /> : children}
+    </AppShell>
+  );
 }

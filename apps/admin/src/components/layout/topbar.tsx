@@ -95,6 +95,8 @@ function QuickActions({
       <DropdownMenuTrigger asChild>
         <Button
           size="sm"
+          // On phones only the + shows; the name keeps it announced.
+          aria-label="Create new"
           className={cn(
             "h-8 w-8 gap-1.5 rounded-md px-0 text-xs font-semibold shadow-xs sm:w-auto sm:px-2.5",
             "bg-primary text-primary-foreground hover:bg-primary/90",
@@ -104,7 +106,6 @@ function QuickActions({
         >
           <AppIcons.create className="size-3.5" stroke={2.5} />
           <span className="hidden sm:inline">New</span>
-          <span className="mx-0.5 hidden h-3.5 w-px bg-primary-foreground/25 sm:block" />
           <AppIcons.chevronDown
             className="hidden size-3 text-primary-foreground/85 sm:block"
             stroke={2.5}

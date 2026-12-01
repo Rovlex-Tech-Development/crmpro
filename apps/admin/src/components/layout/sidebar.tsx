@@ -13,7 +13,7 @@ import {
   TooltipTrigger,
 } from "@crmpro/ui/tooltip";
 import { Sheet, SheetContent, SheetTitle } from "@crmpro/ui/sheet";
-import { ProductMark } from "@/components/brand/product-logo";
+import { ProductMark, ProductWordmark } from "@/components/brand/product-logo";
 
 /* ─── Brand ───────────────────────────────────────────────────────────────── */
 
@@ -27,8 +27,10 @@ function SidebarBrand({ collapsed }: { collapsed: boolean }) {
     >
       <ProductMark className="h-6 fill-sidebar-primary" />
       {!collapsed && (
-        <span className="text-[15px] font-semibold tracking-tight text-sidebar-foreground">
-          Control Center
+        <span className="flex items-center gap-2 text-sidebar-foreground">
+          <ProductWordmark className="h-4" dotClassName="fill-sidebar-primary" />
+          <span aria-hidden className="text-sidebar-foreground/55">·</span>
+          <span className="text-[13px] font-semibold tracking-tight">Admin</span>
         </span>
       )}
     </div>
