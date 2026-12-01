@@ -4,7 +4,8 @@ import "./globals.css";
 import { AppProviders } from "@/providers/app-providers";
 
 export const metadata: Metadata = {
-  title: "Nomow",
+  // Pages set their own title ("Leads"); the tab reads "Leads · Nomow".
+  title: { default: "Nomow", template: "%s · Nomow" },
   description: "CRM for real-estate agencies",
 };
 
