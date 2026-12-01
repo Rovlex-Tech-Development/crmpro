@@ -12,12 +12,18 @@ export interface SourceRow {
   won: number;
   closed: number;
   winRate: number | null;
+  /** Live deals (reserved and contracted) on the cohort's leads. */
   deals: number;
+  /** Price of those deals. */
+  dealValue: number;
+  /** Price of the contracted ones only. */
   revenue: number;
   spend: number | null;
   costPerLead: number | null;
   costPerVisit: number | null;
   costPerDeal: number | null;
+  /** revenue ÷ spend; null without spend. */
+  returnOnSpend: number | null;
 }
 
 export interface ProjectDemandRow {

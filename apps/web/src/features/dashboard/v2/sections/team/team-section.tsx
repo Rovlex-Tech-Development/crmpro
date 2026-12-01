@@ -72,9 +72,9 @@ function TeamContent({ data }: { data: DashboardTeam }) {
       hint: `${formatNumber(totals.firstResponseSamples)} leads, working time`,
     },
     {
-      label: "Deals",
+      label: "Deals reserved",
       value: formatNumber(totals.deals),
-      hint: `${formatCompactMoney(totals.revenue, data.currency)} contracted`,
+      hint: `${formatCompactMoney(totals.revenue, data.currency)} revenue contracted`,
     },
   ];
 
