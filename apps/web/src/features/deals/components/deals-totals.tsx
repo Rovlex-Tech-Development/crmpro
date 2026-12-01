@@ -34,8 +34,10 @@ export function DealsTotals({
     ) : null;
   }
 
-  const liveCommission =
-    totals.byStatus.RESERVED.commission + totals.byStatus.CONTRACTED.commission;
+  // Same definition as the dashboard: commission is earned on contracted
+  // deals; reserved deals carry commission that is still pending.
+  const earnedCommission = totals.byStatus.CONTRACTED.commission;
+  const pendingCommission = totals.byStatus.RESERVED.commission;
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -66,12 +68,16 @@ export function DealsTotals({
       })}
       <div className="rounded-xl border border-border/60 bg-card px-4 py-3 shadow-sm">
         <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-          Commission
+          Commission (contracted)
         </p>
         <p className="mt-1 text-lg font-semibold tabular-nums">
-          {formatMoney(liveCommission, currency, { compact: true })}
+          {formatMoney(earnedCommission, currency, { compact: true })}
         </p>
-        <p className="text-xs text-muted-foreground">Reserved + contracted</p>
+        <p className="truncate text-xs text-muted-foreground tabular-nums">
+          {pendingCommission > 0
+            ? `+ ${formatMoney(pendingCommission, currency, { compact: true })} pending on reserved`
+            : "Nothing pending on reserved"}
+        </p>
       </div>
     </div>
   );
