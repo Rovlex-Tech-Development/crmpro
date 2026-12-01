@@ -151,6 +151,7 @@ export interface ContractOption {
   planName: string;
   agreedPrice: number;
   currency: string;
+  paymentFrequency: PaymentFrequency;
 }
 
 export type ContractsListResponse = PaginatedResponse<ContractOption>;
