@@ -59,7 +59,7 @@ export function CreateDeveloperDialog() {
               id="developer-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Emaar Properties"
+              placeholder="Horizon Developments"
               required
               minLength={2}
               maxLength={120}
