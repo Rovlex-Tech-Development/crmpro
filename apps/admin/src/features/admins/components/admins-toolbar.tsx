@@ -19,6 +19,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
+import { formatRoleName } from "@/lib/labels";
 
 interface AdminsToolbarProps {
   search: string;
@@ -79,7 +80,7 @@ export function AdminsToolbar({
           <SelectItem value="all">All roles</SelectItem>
           {roleOptions.map((role) => (
             <SelectItem key={role.id} value={role.id}>
-              {role.name}
+              {formatRoleName(role.name)}
             </SelectItem>
           ))}
         </SelectContent>

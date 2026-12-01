@@ -11,6 +11,7 @@ import {
 } from "@/lib/audit-labels";
 import { formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { formatCode } from "@/lib/labels";
 
 interface AuditTableProps {
   logs: AdminAuditLog[];
@@ -55,7 +56,7 @@ export function AuditTable({ logs, onSelect }: AuditTableProps) {
               <td className="px-3 py-2">
                 <div className="min-w-0">
                   <p className="truncate text-sm text-foreground">
-                    {log.actor?.fullName ?? log.actorType}
+                    {log.actor?.fullName ?? formatCode(log.actorType)}
                   </p>
                   {log.actor?.email ? (
                     <p className="truncate text-[11px] text-muted-foreground">
@@ -133,7 +134,7 @@ export function SecurityEventsTable({
             >
               <td className="px-3 py-2">
                 <span className="font-medium text-foreground">
-                  {event.eventType.replaceAll("_", " ")}
+                  {formatCode(event.eventType)}
                 </span>
               </td>
               <td className="px-3 py-2">

@@ -15,6 +15,7 @@ import {
   formatRelativeTime,
   formatStorageBytes,
 } from "@/lib/format";
+import { formatCode } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { DashboardSectionCard } from "./dashboard-section-card";
 import { DASHBOARD_ENTER_CLASS, dashboardEnterStyle } from "../utils";
@@ -110,7 +111,7 @@ export function AttentionQueue({ attention }: AttentionQueueProps) {
               id: `${tenant.id}-${tenant.metric}`,
               href: `/tenants/${tenant.id}`,
               primary: tenant.name,
-              secondary: `${tenant.metric} · ${tenant.percent}%`,
+              secondary: `${formatCode(tenant.metric)} · ${tenant.percent}%`,
               meta:
                 tenant.metric === "storage"
                   ? `${formatStorageBytes(tenant.used)} / ${formatStorageBytes(tenant.limit)}`
@@ -125,7 +126,7 @@ export function AttentionQueue({ attention }: AttentionQueueProps) {
               id: job.id,
               href: `/tenants/${job.tenant.id}`,
               primary: job.tenant.name,
-              secondary: job.status.replaceAll("_", " "),
+              secondary: formatCode(job.status),
               meta: `${formatNumber(job.failedRows)} failed · ${formatRelativeTime(job.createdAt)}`,
             }))}
           />

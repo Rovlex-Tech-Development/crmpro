@@ -24,6 +24,7 @@ import { useUpdateAdmin } from "@/features/admins/mutations";
 import { useAdminUiStore } from "@/features/admins/stores/admin-ui-store";
 import { usePermissions } from "@/hooks/use-permissions";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
+import { formatRoleName } from "@/lib/labels";
 
 export function EditAdminDialog() {
   const editAdminId = useAdminUiStore((s) => s.editAdminId);
@@ -149,7 +150,7 @@ function EditAdminForm({
           <SelectContent>
             {(roles ?? []).map((role) => (
               <SelectItem key={role.id} value={role.id}>
-                {role.name}
+                {formatRoleName(role.name)}
               </SelectItem>
             ))}
           </SelectContent>

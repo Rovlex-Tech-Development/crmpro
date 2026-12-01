@@ -23,6 +23,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useLogout } from "@/features/auth/hooks/use-auth-actions";
 import { useUIStore } from "@/stores/ui-store";
 import { useAuthStore } from "@/stores/auth-store";
+import { formatRoleName } from "@/lib/labels";
 
 function CommandTrigger({ onOpen }: { onOpen?: () => void }) {
   const openCommandPalette = useUIStore((s) => s.openCommandPalette);
@@ -179,7 +180,7 @@ function UserMenu({
   const { logout, isLoggingOut } = useLogout();
 
   const name = user?.fullName ?? "Admin";
-  const roleName = role?.name ?? "Operator";
+  const roleName = role ? formatRoleName(role.name) : "Operator";
   const initials = name
     .split(" ")
     .map((part) => part[0])
