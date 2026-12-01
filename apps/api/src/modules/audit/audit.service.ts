@@ -173,6 +173,23 @@ export class AuditService {
       );
     }
 
+    // A deal is named after its lead: "Dina Sherif", not "Deal f39a06cf".
+    const dealIds = [...(idsByType.get('Deal') ?? [])];
+    if (dealIds.length > 0) {
+      lookups.push(
+        this.prisma.deal
+          .findMany({
+            where: { tenantId, id: { in: dealIds } },
+            select: { id: true, lead: { select: { fullName: true } } },
+          })
+          .then((items) => {
+            for (const item of items) {
+              labels.set(`Deal:${item.id}`, item.lead.fullName);
+            }
+          }),
+      );
+    }
+
     const leadIds = [...(idsByType.get('Lead') ?? [])];
     if (leadIds.length > 0) {
       lookups.push(

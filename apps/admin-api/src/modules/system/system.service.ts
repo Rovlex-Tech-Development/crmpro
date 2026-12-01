@@ -130,7 +130,7 @@ export class SystemService {
       queues.status === 'unhealthy' ||
       jobs.stuckImports > 0 ||
       jobs.stuckExports > 0 ||
-      (metrics.http != null && metrics.http.errorRate >= 0.05) ||
+      (metrics.http != null && metrics.http.errorRate >= 5) || // a percentage (0–100), 5xx only
       Object.values(workers).some((status) => status === 'stopped');
 
     return {

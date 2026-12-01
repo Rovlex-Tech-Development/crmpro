@@ -17,7 +17,6 @@ import { formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const INBOUND_PATH = "/api/v1/inbound/leads";
-const DOCS_PATH = "docs/api/inbound-leads.md";
 
 /**
  * Settings → Leads & sales → Integrations. API keys let website forms,
@@ -217,8 +216,8 @@ function HowToSendLeads({ endpoint }: { endpoint: string }) {
       </ul>
 
       <p className="text-xs text-muted-foreground">
-        Full reference, including a Zapier/Make recipe for Meta Lead Ads:{" "}
-        <code className="font-mono text-foreground">{DOCS_PATH}</code>
+        Need the full reference, including a Zapier or Make recipe for Meta Lead Ads? Ask
+        Nomow support and we&apos;ll send it.
       </p>
     </section>
   );

@@ -73,8 +73,10 @@ export function updateLead(id: string, body: UpdateLeadInput) {
   return apiClient.patch<LeadMutationResult>(`/leads/${id}`, body);
 }
 
-export function assignLead(id: string, userId: string | null) {
-  return apiClient.post<Lead>(`/leads/${id}/assign`, { userId });
+/** The API answers `{ lead, activity }`; callers get the updated lead. */
+export async function assignLead(id: string, userId: string | null) {
+  const result = await apiClient.post<{ lead: Lead }>(`/leads/${id}/assign`, { userId });
+  return result.lead;
 }
 
 export interface LostReasonInput {

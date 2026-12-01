@@ -116,7 +116,7 @@ export function CreateTenantForm() {
           <CardHeader>
             <CardTitle className="text-destructive">Access denied</CardTitle>
             <CardDescription>
-              You need the tenant.create permission to provision a workspace.
+              Your admin role can&apos;t create workspaces. Ask a super admin.
             </CardDescription>
           </CardHeader>
           <CardContent>

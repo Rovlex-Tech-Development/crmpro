@@ -57,7 +57,8 @@ export function formatMoney(
 
 /** Revenue ÷ spend: "119×", "2.5×", or "—" without spend. */
 export function formatReturn(value: number | null): string {
-  if (value === null) return "—";
+  // No revenue yet reads as "—" like the revenue cell beside it, not "0×".
+  if (value === null || value === 0) return "—";
   return `${value >= 10 ? Math.round(value) : value.toFixed(1).replace(/\.0$/, "")}×`;
 }
 

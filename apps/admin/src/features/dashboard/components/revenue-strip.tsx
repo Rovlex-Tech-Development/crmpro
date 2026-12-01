@@ -25,7 +25,7 @@ export function RevenueStrip({ revenue }: RevenueStripProps) {
           className="inline-flex items-baseline gap-1.5 text-[11px]"
         >
           <span className="font-medium tabular-nums text-foreground">
-            {formatMoney(row.mrr, row.currency, "mo")}
+            {formatMoney(Math.round(row.mrr), row.currency, "mo")}
           </span>
           <span className="text-muted-foreground">
             · {formatCount(row.contractCount, "contract")}

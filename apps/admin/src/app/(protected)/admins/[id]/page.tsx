@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { AdminDetailPage } from "@/features/admins/components/admin-detail-page";
+
+export const metadata: Metadata = { title: "Admin" };
 
 interface PageProps {
   params: Promise<{ id: string }>;

@@ -4,7 +4,8 @@ import "./globals.css";
 import { AppProviders } from "@/providers/app-providers";
 
 export const metadata: Metadata = {
-  title: "Nomow Admin",
+  // Each page sets its own title: "Tenants · Nomow Admin".
+  title: { default: "Nomow Admin", template: "%s · Nomow Admin" },
   description: "Nomow platform administration",
 };
 

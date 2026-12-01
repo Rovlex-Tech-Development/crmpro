@@ -20,7 +20,7 @@ export function KpiGrid({ data }: KpiGridProps) {
     {
       title: "MRR",
       value: primaryMrr
-        ? formatMoney(primaryMrr.mrr, primaryMrr.currency, "mo")
+        ? formatMoney(Math.round(primaryMrr.mrr), primaryMrr.currency, "mo")
         : "—",
       badge: primaryMrr
         ? formatCount(primaryMrr.contractCount, "active contract")

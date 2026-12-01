@@ -18,10 +18,15 @@ export function useTabBadge() {
 
   useEffect(() => {
     const apply = () => {
-      const base = document.title.replace(COUNT_PREFIX, "");
+      const current = document.title;
+      const base = current.replace(COUNT_PREFIX, "").trim();
+      // No title yet (mid-navigation): leave it. Writing "(3) " here would loop
+      // forever, because the browser stores titles trimmed ("(3)"), so the
+      // comparison below would never match and every write would re-trigger us.
+      if (!base) return;
       const next = totalUnread > 0 ? `(${totalUnread}) ${base}` : base;
       // Only write on a real change, so our own write doesn't loop.
-      if (document.title !== next) document.title = next;
+      if (current !== next) document.title = next;
     };
     apply();
     const observer = new MutationObserver(apply);

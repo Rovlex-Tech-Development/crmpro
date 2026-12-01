@@ -214,12 +214,15 @@ export function formatAuditSummary(log: AuditLog): string {
   const action = formatAuditAction(log.action).toLowerCase();
   const entity = formatAuditEntityType(log.entityType).toLowerCase();
   const target = log.entityLabel;
+  // Actions often repeat the entity ("Deal reserved"): say "reserved deal", not
+  // "deal reserved deal".
+  const verb = action.startsWith(`${entity} `) ? action.slice(entity.length + 1) : action;
 
   if (target) {
-    return `${actor} ${action} ${entity} “${target}”`;
+    return `${actor} ${verb} ${entity} “${target}”`;
   }
 
-  return `${actor} ${action} a ${entity}`;
+  return `${actor} ${verb} a ${entity}`;
 }
 
 export function formatAuditDateTime(isoDate: string): string {
