@@ -10,25 +10,31 @@ import { CreateApiKeyDialog } from "@/features/api-keys/components/create-api-ke
 import { RevokeApiKeyDialog } from "@/features/api-keys/components/revoke-api-key-dialog";
 import { useApiKeys } from "@/features/api-keys/hooks";
 import type { ApiKey } from "@/features/api-keys/types";
+import { useOrganizationUsage } from "@/features/organization/hooks";
 import { useClientValue } from "@/hooks/use-client-value";
 import { ApiError } from "@/lib/api/client";
 import { formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const INBOUND_PATH = "/api/v1/inbound/leads";
-const DOCS_PATH = "docs/api/inbound-leads.md";
 
 /**
  * Settings → Leads & sales → Integrations. API keys let website forms,
  * Zapier/Make and ad platforms push leads in; new leads arrive unassigned.
  */
 export function IntegrationsPage() {
-  const { data: keys, isLoading, error } = useApiKeys();
+  // The plan's entitlements decide the lock; a 403 from the keys endpoint
+  // is the fallback when the plan could not be read.
+  const { data: usage, isLoading: usageLoading } = useOrganizationUsage();
+  const apiAccess = usage?.plan.features.apiAccess;
+  const { data: keys, isLoading: keysLoading, error } = useApiKeys({ enabled: apiAccess !== false });
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
   const endpoint = useClientValue(() => `${window.location.origin}${INBOUND_PATH}`, INBOUND_PATH);
 
-  const planBlocked = error instanceof ApiError && error.status === 403;
+  const isLoading = usageLoading || keysLoading;
+  const planBlocked =
+    apiAccess === false || (error instanceof ApiError && error.status === 403);
   const activeCount = (keys ?? []).filter((key) => !key.revokedAt).length;
 
   return (
@@ -155,7 +161,7 @@ function HowToSendLeads({ endpoint }: { endpoint: string }) {
     "phone": "01001234567",
     "email": "ahmed@example.com",
     "message": "Interested in a 3-bedroom apartment",
-    "projectName": "Palm Hills New Cairo",
+    "projectName": "Nile Crest New Cairo",
     "externalId": "meta-lead-123456",
     "utmSource": "facebook",
     "utmCampaign": "november-launch"
@@ -210,8 +216,8 @@ function HowToSendLeads({ endpoint }: { endpoint: string }) {
       </ul>
 
       <p className="text-xs text-muted-foreground">
-        Full reference, including a Zapier/Make recipe for Meta Lead Ads:{" "}
-        <code className="font-mono text-foreground">{DOCS_PATH}</code>
+        Need the full reference, including a Zapier or Make recipe for Meta Lead Ads? Ask
+        Nomow support and we&apos;ll send it.
       </p>
     </section>
   );

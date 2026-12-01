@@ -3,11 +3,10 @@
 import { useState } from "react";
 import { AppIcons } from "@/components/icons/app-icons";
 import { Button } from "@crmpro/ui/button";
+import { FormAlert, FormField, isEmailAddress } from "@crmpro/ui/field";
 import { Input } from "@crmpro/ui/input";
-import { Label } from "@crmpro/ui/label";
 import { findWorkspaces } from "@/features/auth/recovery-api";
 import { ApiError } from "@/lib/api/client";
-import { toast } from "@/lib/toast";
 
 /**
  * Shown on the bare domain. Each workspace has its own address; this emails
@@ -17,17 +16,31 @@ export function FindWorkspace() {
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string>();
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (submitting) return;
+    setFormError(null);
     const address = email.trim();
-    if (!address) return;
+    const nextEmailError = !address
+      ? "Enter your work email."
+      : !isEmailAddress(address)
+        ? "Enter a valid email address."
+        : undefined;
+    setEmailError(nextEmailError);
+    if (nextEmailError) {
+      document.getElementById("find-email")?.focus();
+      return;
+    }
+
     setSubmitting(true);
     try {
       await findWorkspaces({ email: address });
       setSentTo(address);
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : "Something went wrong. Try again.");
+      setFormError(error instanceof ApiError ? error.message : "Something went wrong. Try again.");
     } finally {
       setSubmitting(false);
     }
@@ -49,7 +62,7 @@ export function FindWorkspace() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold tracking-tight">Find your workspace</h1>
         <p className="text-sm text-muted-foreground">
@@ -57,28 +70,32 @@ export function FindWorkspace() {
           the link.
         </p>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="find-email">Work email</Label>
-        <div className="relative">
-          <AppIcons.mail
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            stroke={1.75}
-          />
-          <Input
-            id="find-email"
-            type="email"
-            autoComplete="email"
-            autoFocus
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@company.com"
-            disabled={submitting}
-            className="pl-9"
-            required
-          />
-        </div>
-      </div>
-      <Button type="submit" className="w-full" disabled={submitting || !email.trim()}>
+      {formError ? <FormAlert>{formError}</FormAlert> : null}
+      <FormField id="find-email" label="Work email" error={emailError}>
+        {(control) => (
+          <div className="relative">
+            <AppIcons.mail
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              stroke={1.75}
+            />
+            <Input
+              {...control}
+              type="email"
+              autoComplete="email"
+              autoFocus
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setEmailError(undefined);
+              }}
+              placeholder="you@company.com"
+              disabled={submitting}
+              className="pl-9"
+            />
+          </div>
+        )}
+      </FormField>
+      <Button type="submit" className="w-full" disabled={submitting}>
         {submitting ? (
           <>
             <AppIcons.loader className="size-4 animate-spin" stroke={2} />

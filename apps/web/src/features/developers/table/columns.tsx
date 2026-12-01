@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
+import type { DealCatalogStats } from "@/features/deals/hooks";
+import { catalogDealColumns } from "@/features/deals/table/catalog-deal-columns";
 import { AppIcons } from "@/components/icons/app-icons";
 import { DeveloperRowActions } from "@/features/developers/components/developer-row-actions";
 import type { Developer } from "@/features/developers/types";
-import { formatNumber, formatRelativeTime, getInitials } from "@/lib/format";
+import { formatNumber, getInitials } from "@/lib/format";
 
 /** Column ids double as the API sort field where `meta.sortable` is set. */
-export const developerColumns: ColumnDef<Developer>[] = [
+const baseColumns: ColumnDef<Developer>[] = [
   {
     id: "name",
     header: "Developer",
@@ -54,23 +56,30 @@ export const developerColumns: ColumnDef<Developer>[] = [
       );
     },
   },
-  {
-    id: "updatedAt",
-    header: "Updated",
-    cell: ({ row }) => (
-      <span className="text-muted-foreground">{formatRelativeTime(row.original.updatedAt)}</span>
-    ),
-    meta: { sortable: true, hideBelow: "sm" },
-  },
-  {
-    id: "actions",
-    header: () => <span className="sr-only">Actions</span>,
-    // Menu clicks bubble through the portal; keep them from selecting the row.
-    cell: ({ row }) => (
-      <div onClick={(event) => event.stopPropagation()}>
-        <DeveloperRowActions developer={row.original} />
-      </div>
-    ),
-    meta: { align: "right", headerClassName: "w-10 px-2", cellClassName: "px-2" },
-  },
 ];
+
+const actionsColumn: ColumnDef<Developer> = {
+  id: "actions",
+  header: () => <span className="sr-only">Actions</span>,
+  // Menu clicks bubble through the portal; keep them from selecting the row.
+  cell: ({ row }) => (
+    <div onClick={(event) => event.stopPropagation()}>
+      <DeveloperRowActions developer={row.original} />
+    </div>
+  ),
+  meta: { align: "right", headerClassName: "w-10 px-2", cellClassName: "px-2" },
+};
+
+/**
+ * The list's columns. With deal access, all-time deals and revenue replace
+ * the old "Updated" column (it read "1m ago" on every row).
+ */
+export function buildDeveloperColumns(stats: DealCatalogStats | null): ColumnDef<Developer>[] {
+  return [
+    ...baseColumns,
+    ...(stats
+      ? catalogDealColumns<Developer>(stats, (row) => stats.byDeveloper.get(row.id))
+      : []),
+    actionsColumn,
+  ];
+}

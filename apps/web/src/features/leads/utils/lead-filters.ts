@@ -24,6 +24,49 @@ export const INTEREST_LEVEL_OPTIONS: {
 
 export const LEADS_PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 
+/** The Status filter: open leads by default, everything, or archived only. */
+export type LeadStatusView = "open" | "all" | "archived";
+
+export const LEAD_STATUS_VIEW_OPTIONS: { value: LeadStatusView; label: string }[] = [
+  { value: "open", label: "Open leads" },
+  { value: "all", label: "All, with Won, Lost & archived" },
+  { value: "archived", label: "Archived only" },
+];
+
+export function leadStatusView(filters: LeadsTableFilters): LeadStatusView {
+  if (filters.status === "ARCHIVED") return "archived";
+  return filters.includeClosed ? "all" : "open";
+}
+
+export function statusViewFilters(view: LeadStatusView): Partial<LeadsTableFilters> {
+  switch (view) {
+    case "open":
+      return { includeClosed: undefined, status: undefined };
+    case "all":
+      return { includeClosed: true, status: undefined };
+    case "archived":
+      return { includeClosed: undefined, status: "ARCHIVED" };
+  }
+}
+
+/**
+ * The list shows open leads (open status, open stage) unless the filters ask
+ * for something else: "All" in Status, a status, a closed date, a lost
+ * reason, a stage pick (Won and Lost are stages) or an explicit open filter.
+ */
+export function appliesOpenLeadsDefault(filters: LeadsTableFilters): boolean {
+  return !(
+    filters.includeClosed ||
+    filters.openOnly ||
+    filters.status ||
+    filters.closedFrom ||
+    filters.closedTo ||
+    filters.lostReasonId ||
+    filters.stageId ||
+    filters.stageIds?.length
+  );
+}
+
 export function countActiveLeadFilters(filters: LeadsTableFilters): number {
   let count = 0;
   if (filters.id) count += 1;
@@ -32,6 +75,7 @@ export function countActiveLeadFilters(filters: LeadsTableFilters): number {
   if (filters.sourceId) count += 1;
   if (filters.assignedUserId) count += 1;
   if (filters.status) count += 1;
+  if (filters.includeClosed) count += 1;
   if (filters.projectId) count += 1;
   if (filters.unassignedOnly) count += 1;
   if (filters.staleOnly) count += 1;

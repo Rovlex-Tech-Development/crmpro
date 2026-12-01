@@ -110,7 +110,11 @@ export function useAssignLead() {
       leadId: string;
       userId: string | null;
     }) => assignLead(leadId, userId),
-    successMessage: "Lead assigned",
+    // Names the lead, so the toast still says which one if it covers the sheet.
+    successMessage: (lead) =>
+      lead.assignee
+        ? `${lead.fullName} assigned to ${lead.assignee.name}`
+        : `${lead.fullName} is now unassigned`,
     invalidateKeys: [...leadInvalidateKeys],
   });
 }
@@ -196,8 +200,12 @@ export function useBulkAssignLeads() {
       selection: LeadSelection;
       userId: string | null;
     }) => bulkAssignLeads(selection, userId),
-    successMessage: (result) => bulkResultMessage("assigned", result),
     invalidateKeys: [...leadInvalidateKeys],
+    onSuccess: (result, variables) => {
+      toast.success(
+        bulkResultMessage(variables.userId ? "assigned" : "unassigned", result),
+      );
+    },
   });
 }
 

@@ -12,6 +12,8 @@ import { Skeleton } from "@crmpro/ui/skeleton";
 import { useAuditLog, useSecurityEvent } from "@/features/audit/hooks";
 import type { AuditTab } from "@/features/audit/types";
 import { formatRelativeTime } from "@/lib/format";
+import { formatAuditAction, formatAuditEntityType } from "@/lib/audit-labels";
+import { formatCode } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 interface AuditDetailSheetProps {
@@ -63,8 +65,8 @@ function AuditLogDetail({ id }: { id: string | undefined }) {
 
   return (
     <div className="space-y-4">
-      <DetailRow label="Action" value={data.action} />
-      <DetailRow label="Actor type" value={data.actorType} />
+      <DetailRow label="Action" value={formatAuditAction(data.action)} />
+      <DetailRow label="Actor type" value={formatCode(data.actorType)} />
       <DetailRow
         label="Actor"
         value={
@@ -73,7 +75,7 @@ function AuditLogDetail({ id }: { id: string | undefined }) {
             : "—"
         }
       />
-      <DetailRow label="Entity type" value={data.entityType} />
+      <DetailRow label="Entity type" value={formatAuditEntityType(data.entityType)} />
       <DetailRow label="Entity ID" value={data.entityId ?? "—"} mono />
       <DetailRow label="IP address" value={data.ipAddress ?? "—"} mono />
       <DetailRow label="User agent" value={data.userAgent ?? "—"} />
@@ -101,7 +103,7 @@ function SecurityEventDetail({ id }: { id: string | undefined }) {
     <div className="space-y-4">
       <DetailRow
         label="Event type"
-        value={data.eventType.replaceAll("_", " ")}
+        value={formatCode(data.eventType)}
       />
       <div className="space-y-1">
         <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">

@@ -20,10 +20,15 @@ import {
 } from "@/features/notifications/mutations";
 import type { Notification } from "@/features/notifications/types";
 import {
-  getNotificationHref,
+  getNotificationTarget,
+  getNotificationTitle,
   isNotificationUnread,
-  NOTIFICATION_ICONS,
+  NOTIFICATION_PRIORITY_ACCENTS,
 } from "@/features/notifications/utils/notification-helpers";
+import {
+  NotificationIcon,
+  NotificationPriorityChip,
+} from "@/features/notifications/components/notification-visuals";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePermissions } from "@/hooks/use-permissions";
 import { formatRelativeTime } from "@/lib/format";
@@ -57,7 +62,7 @@ export function NotificationsPage() {
   const pagination = data?.pagination;
 
   const handleSelect = async (notification: Notification) => {
-    const href = getNotificationHref(notification);
+    const href = getNotificationTarget(notification)?.href;
 
     if (canUpdate && isNotificationUnread(notification)) {
       try {
@@ -126,6 +131,7 @@ export function NotificationsPage() {
           </div>
           <button
             type="button"
+            aria-pressed={unreadOnly}
             onClick={() => {
               setUnreadOnly((current) => !current);
               setPage(1);
@@ -178,43 +184,39 @@ export function NotificationsPage() {
           <ul className="divide-y divide-border/50">
             {notifications.map((notification) => {
               const unread = isNotificationUnread(notification);
-              const Icon =
-                NOTIFICATION_ICONS[notification.type] ?? AppIcons.notifications;
-              const href = getNotificationHref(notification);
+              const target = getNotificationTarget(notification);
 
               return (
                 <li key={notification.id}>
                   <button
                     type="button"
                     className={cn(
-                      "flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/30",
+                      "relative flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/30",
                       unread && "bg-primary/[0.03]",
+                      unread && "before:absolute before:inset-y-0 before:left-0 before:w-0.5",
+                      unread && NOTIFICATION_PRIORITY_ACCENTS[notification.priority],
                     )}
                     onClick={() => void handleSelect(notification)}
                   >
-                    <span
-                      className={cn(
-                        "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg",
-                        unread
-                          ? "bg-primary/10 text-primary"
-                          : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      <Icon className="size-4" stroke={1.75} />
-                    </span>
+                    <NotificationIcon notification={notification} unread={unread} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
-                        <p
-                          className={cn(
-                            "text-sm font-medium",
-                            unread ? "text-foreground" : "text-foreground/80",
-                          )}
-                        >
-                          {notification.title}
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <p
+                            className={cn(
+                              "text-sm font-medium",
+                              unread ? "text-foreground" : "text-foreground/80",
+                            )}
+                          >
+                            {getNotificationTitle(notification)}
+                          </p>
                           {unread ? (
-                            <span className="ml-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" />
+                            <span className="size-1.5 shrink-0 rounded-full bg-primary">
+                              <span className="sr-only">Unread</span>
+                            </span>
                           ) : null}
-                        </p>
+                          <NotificationPriorityChip notification={notification} />
+                        </div>
                         <span className="shrink-0 text-[11px] text-muted-foreground">
                           {formatRelativeTime(notification.createdAt)}
                         </span>
@@ -222,9 +224,10 @@ export function NotificationsPage() {
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {notification.message}
                       </p>
-                      {href ? (
-                        <p className="mt-1 text-[11px] text-primary/80">
-                          Open related item
+                      {target ? (
+                        <p className="mt-1 inline-flex items-center gap-0.5 text-xs font-medium text-primary">
+                          {target.label}
+                          <AppIcons.chevronRight className="size-3.5" stroke={2} aria-hidden />
                         </p>
                       ) : null}
                     </div>

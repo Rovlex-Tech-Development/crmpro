@@ -18,7 +18,7 @@ export function LoginFlow() {
   const { status, workspace, retry } = useHostWorkspace();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { login, isSubmitting } = useLogin();
+  const { login, isSubmitting, error, clearError } = useLogin();
 
   if (status === "apex") return <FindWorkspace />;
 
@@ -72,7 +72,9 @@ export function LoginFlow() {
       onSubmit={() =>
         void login({ tenantSlug: workspace.slug, email: email.trim(), password })
       }
+      onInvalid={clearError}
       isSubmitting={isSubmitting}
+      error={error}
     />
   );
 }

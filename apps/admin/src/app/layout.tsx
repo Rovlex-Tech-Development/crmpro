@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Alan_Sans, Alexandria } from "next/font/google";
+import { Alan_Sans, Alexandria, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/providers/app-providers";
 
 export const metadata: Metadata = {
-  title: "Nomow Admin",
+  // Each page sets its own title: "Tenants · Nomow Admin".
+  title: { default: "Nomow Admin", template: "%s · Nomow Admin" },
   description: "Nomow platform administration",
 };
 
@@ -17,6 +18,13 @@ const displayFont = Alexandria({
 const textFont = Alan_Sans({
   subsets: ["latin"],
   variable: "--font-alan-sans",
+  display: "swap",
+});
+
+// Slugs, IDs and hosts. Without a loaded face they fell back to Courier.
+const monoFont = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
@@ -43,7 +51,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${displayFont.variable} ${textFont.variable} h-full antialiased`}
+      className={`${displayFont.variable} ${textFont.variable} ${monoFont.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

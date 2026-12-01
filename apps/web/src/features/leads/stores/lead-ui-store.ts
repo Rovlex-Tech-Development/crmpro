@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type {
   InteractionChannel,
+  LeadAssigneeSummary,
   LeadSelectionFilters,
 } from "@/features/leads/types";
 
@@ -8,6 +9,17 @@ import type {
 export interface LeadTargets {
   leadIds: string[];
   matching?: { filters: LeadSelectionFilters; count: number };
+}
+
+/** The one lead being assigned, as the opener saw it (name + current owner). */
+export interface AssignDialogLead {
+  name: string;
+  assignee: LeadAssigneeSummary | null;
+}
+
+interface AssignDialogState extends LeadTargets {
+  /** Set when one lead is assigned, so the dialog starts on its owner. */
+  lead?: AssignDialogLead;
 }
 
 interface MoveStageDialogState extends LeadTargets {
@@ -33,7 +45,7 @@ interface LeadUiState {
   selectedLeadId: string | null;
   drawerOpen: boolean;
   createDialogOpen: boolean;
-  assignDialog: LeadTargets | null;
+  assignDialog: AssignDialogState | null;
   moveStageDialog: MoveStageDialogState | null;
   editDialog: EditDialogState | null;
   transferDialogOpen: boolean;
@@ -42,7 +54,11 @@ interface LeadUiState {
   closeDrawer: () => void;
   openCreateDialog: () => void;
   closeCreateDialog: () => void;
-  openAssignDialog: (leadIds: string[], matching?: LeadTargets["matching"]) => void;
+  openAssignDialog: (
+    leadIds: string[],
+    matching?: LeadTargets["matching"],
+    lead?: AssignDialogLead,
+  ) => void;
   openMoveStageDialog: (
     leadIds: string[],
     pipelineId: string,
@@ -74,8 +90,8 @@ export const useLeadUiStore = create<LeadUiState>((set) => ({
     set({ drawerOpen: false, selectedLeadId: null }),
   openCreateDialog: () => set({ createDialogOpen: true }),
   closeCreateDialog: () => set({ createDialogOpen: false }),
-  openAssignDialog: (leadIds, matching) =>
-    set({ assignDialog: { leadIds, matching } }),
+  openAssignDialog: (leadIds, matching, lead) =>
+    set({ assignDialog: { leadIds, matching, lead } }),
   openMoveStageDialog: (leadIds, pipelineId, matching, stageId) =>
     set({ moveStageDialog: { leadIds, pipelineId, matching, stageId } }),
   openEditDialog: (leadId) => set({ editDialog: { leadId } }),

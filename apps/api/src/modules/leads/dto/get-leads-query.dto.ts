@@ -109,6 +109,16 @@ export class LeadFiltersDto {
   @IsBoolean()
   openOnly?: boolean;
 
+  /**
+   * The web list shows open leads unless this is set (it then sends no
+   * `openOnly`). Accepted so saved views can store it; the query ignores it,
+   * since without `openOnly` every status is listed anyway.
+   */
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeClosed?: boolean;
+
   /** Owner ids, or `unassigned`. */
   @IsOptional()
   @Transform(parseList)

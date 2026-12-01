@@ -18,8 +18,10 @@ export interface DashboardSourceRow {
   closed: number;
   /** won / closed × 100. */
   winRate: number | null;
-  /** Live (not cancelled) deals on the cohort's leads. */
+  /** Live (not cancelled) deals on the cohort's leads: reserved and contracted. */
   deals: number;
+  /** Price of those same deals (reserved and contracted). */
+  dealValue: number;
   /** Price of the cohort's contracted, not cancelled deals. */
   revenue: number;
   /** Spend for the window (prorated); null when spend is hidden or none was entered. */
@@ -27,6 +29,8 @@ export interface DashboardSourceRow {
   costPerLead: number | null;
   costPerVisit: number | null;
   costPerDeal: number | null;
+  /** revenue ÷ spend (12.5 = 12.5×); null without spend. */
+  returnOnSpend: number | null;
 }
 
 export interface DashboardProjectDemandRow {

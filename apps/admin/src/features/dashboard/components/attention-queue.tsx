@@ -8,7 +8,14 @@ import type {
   PlatformAttentionQueue,
   PlatformAttentionSeverity,
 } from "@/features/dashboard/types";
-import { formatNumber, formatRelativeTime, formatStorageBytes } from "@/lib/format";
+import { PAYMENT_FREQUENCY_PERIODS } from "@/features/contracts/types";
+import {
+  formatMoney,
+  formatNumber,
+  formatRelativeTime,
+  formatStorageBytes,
+} from "@/lib/format";
+import { formatCode } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { DashboardSectionCard } from "./dashboard-section-card";
 import { DASHBOARD_ENTER_CLASS, dashboardEnterStyle } from "../utils";
@@ -104,7 +111,7 @@ export function AttentionQueue({ attention }: AttentionQueueProps) {
               id: `${tenant.id}-${tenant.metric}`,
               href: `/tenants/${tenant.id}`,
               primary: tenant.name,
-              secondary: `${tenant.metric} · ${tenant.percent}%`,
+              secondary: `${formatCode(tenant.metric)} · ${tenant.percent}%`,
               meta:
                 tenant.metric === "storage"
                   ? `${formatStorageBytes(tenant.used)} / ${formatStorageBytes(tenant.limit)}`
@@ -119,7 +126,7 @@ export function AttentionQueue({ attention }: AttentionQueueProps) {
               id: job.id,
               href: `/tenants/${job.tenant.id}`,
               primary: job.tenant.name,
-              secondary: job.status.replaceAll("_", " "),
+              secondary: formatCode(job.status),
               meta: `${formatNumber(job.failedRows)} failed · ${formatRelativeTime(job.createdAt)}`,
             }))}
           />
@@ -144,7 +151,11 @@ export function AttentionQueue({ attention }: AttentionQueueProps) {
               href: `/contracts/${contract.id}`,
               primary: contract.contractName?.trim() || "Untitled contract",
               secondary: contract.planName,
-              meta: `${formatNumber(contract.agreedPrice)} ${contract.currency}`,
+              meta: formatMoney(
+                contract.agreedPrice,
+                contract.currency,
+                PAYMENT_FREQUENCY_PERIODS[contract.paymentFrequency],
+              ),
             }))}
           />
         </div>

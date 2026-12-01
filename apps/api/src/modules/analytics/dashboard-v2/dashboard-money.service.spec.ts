@@ -403,5 +403,68 @@ describe('DashboardMoneyService', () => {
       // 20 Aug is the last day of the previous window → its last week.
       expect(trend.points[12].previous).toBe(100);
     });
+
+    it('keeps the 31st of a longer previous month, so totals match the window', () => {
+      // On 1 Dec, last month is November (30 days) vs October (31 days).
+      const window = resolveDashboardPeriod(
+        'last-month',
+        ZONE,
+        new Date('2026-12-01T10:00:00.000Z'),
+      );
+      const trend = buildRevenueTrend(
+        window,
+        new Map([
+          ['2026-11-30', 4],
+          ['2026-10-01', 10],
+          ['2026-10-31', 7],
+        ]),
+      );
+
+      expect(trend.points).toHaveLength(31);
+      expect(trend.points[29]).toEqual({
+        date: '2026-11-30',
+        previousDate: '2026-10-30',
+        current: 4,
+        previous: 0,
+      });
+      expect(trend.points[30]).toEqual({
+        date: null,
+        previousDate: '2026-10-31',
+        current: null,
+        previous: 7,
+      });
+      const sum = (key: 'current' | 'previous') =>
+        trend.points.reduce((total, point) => total + (point[key] ?? 0), 0);
+      expect(sum('current')).toBe(4);
+      expect(sum('previous')).toBe(17);
+    });
+
+    it('leaves the previous side empty past a shorter previous month', () => {
+      // On 1 Apr, last month is March (31 days) vs February (28 days).
+      const window = resolveDashboardPeriod(
+        'last-month',
+        ZONE,
+        new Date('2027-04-01T10:00:00.000Z'),
+      );
+      const trend = buildRevenueTrend(
+        window,
+        new Map([
+          ['2027-03-31', 5],
+          ['2027-02-28', 3],
+        ]),
+      );
+
+      expect(trend.points).toHaveLength(31);
+      expect(trend.points[27]).toMatchObject({
+        previousDate: '2027-02-28',
+        previous: 3,
+      });
+      expect(trend.points[30]).toEqual({
+        date: '2027-03-31',
+        previousDate: null,
+        current: 5,
+        previous: null,
+      });
+    });
   });
 });

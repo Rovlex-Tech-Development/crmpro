@@ -70,6 +70,14 @@ import {
   IconCash,
   IconContract,
   IconTrophy,
+  IconAlarm,
+  IconMedal,
+  IconCircleX,
+  IconCircleCheck,
+  IconListCheck,
+  IconHourglass,
+  IconMessages,
+  IconShieldExclamation,
 } from "@tabler/icons-react";
 
 /**
@@ -154,6 +162,17 @@ export const AppIcons = {
   deals: IconCash,
   contract: IconContract,
   performance: IconTrophy,
+
+  // Notification types
+  trophy: IconTrophy,
+  alarm: IconAlarm,
+  medal: IconMedal,
+  circleX: IconCircleX,
+  circleCheck: IconCircleCheck,
+  listCheck: IconListCheck,
+  hourglass: IconHourglass,
+  messages: IconMessages,
+  shieldAlert: IconShieldExclamation,
 } satisfies Record<string, AppIcon>;
 
 export type AppIconName = keyof typeof AppIcons;

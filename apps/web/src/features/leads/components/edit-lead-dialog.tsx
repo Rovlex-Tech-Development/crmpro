@@ -21,7 +21,7 @@ import {
 } from "@crmpro/ui/select";
 import { Skeleton } from "@crmpro/ui/skeleton";
 import type { FilterOption } from "@/features/leads/api";
-import { useLead, useLeadFilterOptions } from "@/features/leads/hooks";
+import { useLead, useLeadProjects, useLeadSources } from "@/features/leads/hooks";
 import { useUpdateLead } from "@/features/leads/mutations";
 import { useLeadUiStore } from "@/features/leads/stores/lead-ui-store";
 import {
@@ -55,7 +55,8 @@ export function EditLeadDialog() {
   const editDialog = useLeadUiStore((s) => s.editDialog);
   const closeEditDialog = useLeadUiStore((s) => s.closeEditDialog);
   const { can } = usePermissions();
-  const { sources, projects } = useLeadFilterOptions();
+  const sources = useLeadSources();
+  const projects = useLeadProjects();
   const updateLead = useUpdateLead();
   const { data: customFieldData } = useCustomFields();
   const customFields = customFieldData ?? [];

@@ -180,7 +180,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"support2@crmpro.local\",\n  \"password\": \"StrongPass123!\",\n  \"fullName\": \"Support Admin\",\n  \"roleId\": \"{{roleId}}\"\n}"
+              "raw": "{\n  \"email\": \"support2@nomow.app\",\n  \"password\": \"StrongPass123!\",\n  \"fullName\": \"Support Admin\",\n  \"roleId\": \"{{roleId}}\"\n}"
             },
             "url": "{{adminBaseUrl}}/admins"
           }

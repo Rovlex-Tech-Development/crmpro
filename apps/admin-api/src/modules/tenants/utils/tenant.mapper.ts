@@ -1,4 +1,4 @@
-import { Prisma } from '@crmpro/database';
+import { PaymentFrequency, Prisma } from '@crmpro/database';
 import type {
   TenantContractSummary,
   TenantDetail,
@@ -22,6 +22,7 @@ type TenantWithRelations = TenantWithPlan & {
     status: string;
     agreedPrice: Prisma.Decimal;
     currency: string;
+    paymentFrequency: PaymentFrequency;
     deletedAt: Date | null;
   }>;
   users: Array<{
@@ -68,6 +69,7 @@ function toContractSummary(
     status: contract.status,
     agreedPrice: contract.agreedPrice.toNumber(),
     currency: contract.currency,
+    paymentFrequency: contract.paymentFrequency,
   };
 }
 

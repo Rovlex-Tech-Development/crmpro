@@ -20,6 +20,7 @@ import {
   SECURITY_SEVERITIES,
 } from "@/features/audit/types";
 import { formatNumber } from "@/lib/format";
+import { formatCode } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 interface AuditToolbarProps {
@@ -154,7 +155,7 @@ export function AuditToolbar({
                 <SelectItem value="all">All event types</SelectItem>
                 {SECURITY_EVENT_TYPES.map((type) => (
                   <SelectItem key={type} value={type}>
-                    {type.replaceAll("_", " ")}
+                    {formatCode(type)}
                   </SelectItem>
                 ))}
               </SelectContent>

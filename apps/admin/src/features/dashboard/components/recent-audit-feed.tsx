@@ -10,7 +10,7 @@ import {
   formatAuditEntityType,
   formatAuditSummary,
 } from "@/lib/audit-labels";
-import { formatRelativeTime } from "@/lib/format";
+import { formatCount, formatRelativeTime } from "@/lib/format";
 import { DashboardSectionCard } from "./dashboard-section-card";
 import { dashboardEnterStyle } from "../utils";
 
@@ -70,7 +70,7 @@ export function RecentAuditFeed({ items }: RecentAuditFeedProps) {
       badges={
         <div className="flex items-center gap-1.5">
           <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
-            {items.length} events
+            {formatCount(items.length, "event")}
           </Badge>
           <Link
             href="/audit-logs"

@@ -140,8 +140,8 @@ Duplicate email (Prisma unique constraint):
 | `pipelineId` | `4444...4402` (Commercial Leasing) | Seeded non-default pipeline; updated by **List Pipelines** |
 | `stageId` | *(empty)* | Auto-filled by **List Pipelines** or **Create Stage** |
 | `leadSourceId` | *(empty)* | Auto-filled by **List Lead Sources** or **Create Lead Source** |
-| `developerId` | `6666...6601` (Palm Hills) | Seeded developer; updated by **List Developers** or **Create Developer** |
-| `projectId` | `7777...7701` (Palm Hills New Cairo) | Seeded project; updated by **List Projects** or **Create Project** |
+| `developerId` | `6666...6601` (Nile Crest Developments) | Seeded developer; updated by **List Developers** or **Create Developer** |
+| `projectId` | `7777...7701` (Nile Crest New Cairo) | Seeded project; updated by **List Projects** or **Create Project** |
 | `leadId` | *(empty)* | Auto-filled by **List Leads** or **Create Lead** |
 | `userId` | `5555...5503` (Senior Agent) | Assign target user for **Assign Lead** |
 | `targetStageId` | *(empty)* | Destination stage for **Move Lead Stage** (must differ from current, same pipeline) |

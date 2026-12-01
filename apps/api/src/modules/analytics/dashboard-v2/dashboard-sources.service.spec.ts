@@ -92,6 +92,7 @@ function makePrisma() {
             won: 4,
             closed: 20,
             deals: 5,
+            dealValue: 12_000_000,
             revenue: 9_000_000,
           },
           {
@@ -102,6 +103,7 @@ function makePrisma() {
             won: 3,
             closed: 4,
             deals: 3,
+            dealValue: 6_000_000,
             revenue: 6_000_000,
           },
           {
@@ -112,6 +114,7 @@ function makePrisma() {
             won: 0,
             closed: 0,
             deals: 0,
+            dealValue: 0,
             revenue: 0,
           },
         ]);
@@ -155,14 +158,21 @@ describe('DashboardSourcesService', () => {
       contactRate: 90,
       visitRate: 20,
       winRate: 20,
+      deals: 5,
+      dealValue: 12_000_000,
       revenue: 9_000_000,
       spend: 100_000,
       costPerLead: 2000,
       costPerVisit: 10_000,
       costPerDeal: 20_000,
+      returnOnSpend: 90,
     });
-    // No spend entered → no costs, not zero costs.
-    expect(result.sources[1]).toMatchObject({ spend: null, costPerLead: null });
+    // No spend entered → no costs and no return, not zero.
+    expect(result.sources[1]).toMatchObject({
+      spend: null,
+      costPerLead: null,
+      returnOnSpend: null,
+    });
     expect(result.sources[3]).toMatchObject({
       name: 'Radio',
       leads: 0,
@@ -172,7 +182,10 @@ describe('DashboardSourcesService', () => {
     expect(result.totals).toMatchObject({
       leads: 62,
       deals: 8,
+      dealValue: 18_000_000,
+      revenue: 15_000_000,
       spend: 120_000,
+      returnOnSpend: 125,
       costPerLead: 1935,
       costPerDeal: 15_000,
       winRate: 29.2,

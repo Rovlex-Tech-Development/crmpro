@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { AccessDenied } from "@/components/layout/access-denied";
 import { AppShell } from "@/components/layout/app-shell";
 import { findRouteByPath } from "@/config/routes";
 import { AuthSplash } from "@/features/auth/components/auth-splash";
@@ -26,12 +27,6 @@ export function ProtectedLayoutClient({ children }: { children: ReactNode }) {
     }
   }, [router, status]);
 
-  useEffect(() => {
-    if (denied) {
-      router.replace("/403");
-    }
-  }, [denied, router]);
-
   if (status === "bootstrapping") {
     return <AuthSplash />;
   }
@@ -40,9 +35,7 @@ export function ProtectedLayoutClient({ children }: { children: ReactNode }) {
     return <AuthSplash message="Redirecting to sign in..." />;
   }
 
-  if (denied) {
-    return <AuthSplash message="Checking access..." />;
-  }
-
-  return <AppShell>{children}</AppShell>;
+  // No access: say so inside the shell, at the same URL, instead of
+  // leaving the app for a bare error page.
+  return <AppShell>{denied ? <AccessDenied /> : children}</AppShell>;
 }

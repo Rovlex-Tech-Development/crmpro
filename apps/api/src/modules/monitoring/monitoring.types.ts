@@ -43,6 +43,7 @@ export interface MetricsData {
     totalRequests: number;
     averageResponseTimeMs: number;
     p95ResponseTimeMs: number;
+    /** Share of requests that ended in a server error (5xx), as a percentage 0–100. */
     errorRate: number;
   };
   queues: {

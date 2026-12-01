@@ -61,8 +61,8 @@ export function PlanUsagePage() {
                 </Badge>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                {data.limits.source === "snapshot" && data.limits.capturedAt
-                  ? `Features and limits as signed on ${dateFormatter.format(new Date(data.limits.capturedAt))}`
+                {data.contract
+                  ? `Features and limits agreed in your contract from ${dateFormatter.format(new Date(data.contract.startsAt))}`
                   : "Features and limits of the current plan"}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -71,6 +71,9 @@ export function PlanUsagePage() {
                 </FeatureChip>
                 <FeatureChip enabled={data.plan.features.importExport}>
                   CSV import & export
+                </FeatureChip>
+                <FeatureChip enabled={data.plan.features.apiAccess}>
+                  API & integrations
                 </FeatureChip>
               </div>
             </div>
@@ -81,8 +84,8 @@ export function PlanUsagePage() {
           <SettingsSection
             title="Usage"
             description={
-              data.limits.source === "snapshot" && data.limits.capturedAt
-                ? `How much of your limits you are using · limits as signed on ${dateFormatter.format(new Date(data.limits.capturedAt))}`
+              data.contract
+                ? "How much of your contract's limits you are using"
                 : "How much of your plan's limits you are using"
             }
           >

@@ -8,6 +8,7 @@ import { UsersAuditService } from './services/users-audit.service';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { UserInvitationsService } from './services/user-invitations.service';
+import { AssignableUsersService } from './services/assignable-users.service';
 
 @Module({
   imports: [AuthRbacModule, QuotaModule, AuditModule],
@@ -18,6 +19,7 @@ import { UserInvitationsService } from './services/user-invitations.service';
     UserSessionService,
     UserGuardService,
     UserInvitationsService,
+    AssignableUsersService,
   ],
   exports: [UsersService, UserGuardService],
 })

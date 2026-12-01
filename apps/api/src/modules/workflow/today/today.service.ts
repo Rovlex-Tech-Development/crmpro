@@ -252,8 +252,9 @@ export class TodayService {
           id: true,
           unansweredStreak: true,
           lastContactedAt: true,
+          // The primary project, in the same order as the leads list.
           leadProjectInterests: {
-            orderBy: { createdAt: 'desc' },
+            orderBy: [{ createdAt: 'asc' }, { projectId: 'asc' }],
             take: 1,
             select: { project: { select: { name: true } } },
           },

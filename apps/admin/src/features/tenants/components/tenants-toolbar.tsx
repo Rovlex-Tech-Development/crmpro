@@ -14,7 +14,7 @@ import {
 } from "@crmpro/ui/select";
 import type { TenantStatusFilter } from "@/features/tenants/types";
 import { usePermissions } from "@/hooks/use-permissions";
-import { formatNumber } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface TenantsToolbarProps {
@@ -90,7 +90,7 @@ export function TenantsToolbar({
           isFetching && "opacity-70",
         )}
       >
-        {formatNumber(totalItems)} tenants
+        {formatCount(totalItems, "tenant")}
       </span>
 
       {can(ADMIN_PERMISSIONS.TENANT_CREATE) ? (

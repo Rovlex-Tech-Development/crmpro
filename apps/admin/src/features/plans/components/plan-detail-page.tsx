@@ -20,6 +20,7 @@ import { usePlan } from "@/features/plans/hooks";
 import { useUnarchivePlan } from "@/features/plans/mutations";
 import {
   PLAN_FEATURE_FLAG_OPTIONS,
+  PLAN_PRICE_PERIOD,
   type PlanListItem,
 } from "@/features/plans/types";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -154,7 +155,7 @@ export function PlanDetailPage({ planId }: PlanDetailPageProps) {
         <DetailCard title="Pricing">
           <DetailRow
             label="Default price"
-            value={formatMoney(plan.defaultPrice, plan.currency)}
+            value={formatMoney(plan.defaultPrice, plan.currency, PLAN_PRICE_PERIOD)}
           />
           <DetailRow label="Currency" value={plan.currency ?? "—"} />
         </DetailCard>
@@ -178,7 +179,11 @@ export function PlanDetailPage({ planId }: PlanDetailPageProps) {
           />
           <DetailRow
             label="Storage"
-            value={formatStorageBytes(plan.maxStorageBytes)}
+            value={
+              plan.maxStorageBytes != null
+                ? formatStorageBytes(plan.maxStorageBytes)
+                : "Unlimited"
+            }
           />
         </DetailCard>
 

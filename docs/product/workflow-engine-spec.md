@@ -251,9 +251,11 @@ visible instead:
   off); anyone can appear as "A teammate"; the API only sends the fields
   the mode allows. "Recent wins" lists badge levels unlocked in the last two
   weeks, one line per level, without revenue badges unless figures are shown.
-- **Hidden by default** — every number on My performance (and the figures on
-  Today's targets card) starts masked; "Show numbers" reveals them until the
-  tab is left or after a minute without activity.
+- **Amounts can be hidden** — numbers show by default. "Hide amounts" on My
+  performance or Today's targets card masks money figures (revenue,
+  commission) as "•••" and hides the on-track verdict on them; counts, bars
+  and charts stay. The choice is remembered per user in the browser and
+  applies to both pages.
 
 ---
 
@@ -268,16 +270,24 @@ the filtered list behind it.
    nudge agent, open list).
 2. **Are we making money?** — Revenue & commission (contracted) vs target ·
    deals reserved / contracted / cancelled · **weighted pipeline forecast**
-   (open leads × historical stage-to-won rate) · trend vs previous period.
+   (open leads × historical stage-to-won rate) · cumulative revenue trend vs
+   the previous period and an even pace to the revenue target. Commission is
+   earned on contracted deals everywhere (the Deals page shows reserved
+   commission separately, as pending).
 3. **Is the team doing the work?** — team table: interactions today/week,
    task completion %, overdue, SLA compliance %, median first response,
    visits, deals, target %; activity heatmap (hour × weekday).
 4. **Which leads are worth it?** — source table: leads, contact rate, visit
-   rate, win rate, revenue, **cost per lead / per visit / per deal** (with
-   spend); project demand (interest) vs sales.
+   rate, win rate, deals and their value (reserved and contracted), revenue
+   (contracted), **cost per lead / per visit / per deal** and return (revenue ÷
+   spend) (with spend); project demand (interest) vs sales.
 5. **Where do we lose?** — stage-to-stage conversion (cohort by created month),
    average days per stage, **lost reasons** breakdown by source and agent,
    recycled leads won back.
+
+The period is kept in the URL (`?period=`). Without one, the page opens on
+"This month", or on "Last 30 days" during the first 7 days of a month, when
+the month is nearly empty.
 
 Managers see the same, scoped to their team. The current KPI strip, funnel and
 trend charts are kept but move under sections 2 and 5.

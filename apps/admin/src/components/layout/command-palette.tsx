@@ -19,6 +19,7 @@ import type { SearchHit } from "@/features/search/types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useUIStore } from "@/stores/ui-store";
+import { formatCode } from "@/lib/labels";
 
 /**
  * Global command palette.
@@ -123,7 +124,7 @@ export function CommandPalette() {
                   <span className="truncate">{hit.title}</span>
                   <span className="truncate text-xs text-muted-foreground">
                     {hit.subtitle}
-                    {hit.status ? ` · ${hit.status}` : ""}
+                    {hit.status ? ` · ${formatCode(hit.status)}` : ""}
                   </span>
                 </div>
               </CommandItem>

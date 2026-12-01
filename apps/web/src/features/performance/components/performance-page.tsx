@@ -9,11 +9,7 @@ import { LeaderboardCard } from "@/features/performance/components/leaderboard-c
 import { MonthVsTarget } from "@/features/performance/components/month-vs-target";
 import { MonthlyChart } from "@/features/performance/components/monthly-chart";
 import { PersonalBests } from "@/features/performance/components/personal-bests";
-import {
-  PrivacyProvider,
-  PrivacyToggle,
-  PrivateBlock,
-} from "@/components/crm/privacy";
+import { PrivacyToggle } from "@/components/crm/privacy";
 import { useMyPerformance } from "@/features/performance/hooks";
 import type { MyPerformance } from "@/features/performance/types";
 import { formatMonthYear } from "@/features/performance/utils/performance-format";
@@ -42,7 +38,6 @@ export function PerformancePage() {
   const hasSide = data.month !== null || data.rank !== null;
 
   return (
-    <PrivacyProvider>
     <div className="space-y-5 px-4 py-5 md:px-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -56,9 +51,7 @@ export function PerformancePage() {
 
       {isFreshStart(data) ? <FreshStart /> : null}
 
-      <PrivateBlock>
-        <AllTimeStrip data={data} />
-      </PrivateBlock>
+      <AllTimeStrip data={data} />
 
       <div className={cn("grid gap-5", hasSide && "lg:grid-cols-[minmax(0,1fr)_340px]")}>
         <div className="min-w-0 space-y-5">
@@ -75,7 +68,6 @@ export function PerformancePage() {
 
       <BadgesGrid badges={data.badges} currency={data.currency} timeZone={data.timeZone} />
     </div>
-    </PrivacyProvider>
   );
 }
 

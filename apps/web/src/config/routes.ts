@@ -405,6 +405,20 @@ export function getRouteBreadcrumbs(pathname: string): RouteCrumb[] {
 }
 
 /**
+ * Browser tab title for a route, most specific first: "Leads",
+ * "Users · Settings", "Security · My account". The root layout appends
+ * "· Nomow".
+ */
+export function getRouteTitle(href: string): string | undefined {
+  const crumbs = getRouteBreadcrumbs(href);
+  if (crumbs.length === 0) return undefined;
+  return crumbs
+    .map((crumb) => crumb.label)
+    .reverse()
+    .join(" · ");
+}
+
+/**
  * Find the route whose href best matches a pathname (for topbar/breadcrumbs).
  * Longest match wins so `/settings/users` beats `/settings`.
  */

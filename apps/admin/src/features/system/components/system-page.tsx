@@ -25,6 +25,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { formatNumber, formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ADMIN_PERMISSIONS } from "@crmpro/shared";
+import { formatCode } from "@/lib/labels";
 
 const shortcuts = [
   {
@@ -112,7 +113,7 @@ function statusDot(status: string) {
 }
 
 function statusLabel(status: string) {
-  return status.replaceAll("_", " ");
+  return status === "—" ? status : formatCode(status);
 }
 
 export function SystemPage() {
@@ -217,11 +218,7 @@ export function SystemPage() {
         </CardHeader>
         <CardContent className="text-xs leading-relaxed text-muted-foreground">
           Start with degraded signals above, then open Failed imports or the
-          attention queue. Set{" "}
-          <code className="rounded bg-muted px-1 py-0.5 text-[10px]">
-            INTERNAL_MONITORING_KEY
-          </code>{" "}
-          on both APIs to unlock queue counts, workers, and HTTP metrics.
+          attention queue.
         </CardContent>
       </Card>
     </div>
@@ -502,8 +499,9 @@ function SystemContent({ data }: { data: SystemHealth }) {
             <HealthCard
               icon={AppIcons.alertCircle}
               label="Error rate"
-              value={`${(http.errorRate * 100).toFixed(2)}%`}
-              tone={http.errorRate >= 0.05 ? "down" : "ok"}
+              // errorRate arrives as a percentage (0–100) of server errors.
+              value={`${http.errorRate.toFixed(1)}%`}
+              tone={http.errorRate >= 5 ? "down" : "ok"}
             />
           </div>
         ) : (
@@ -606,7 +604,7 @@ function HealthCard({
       <CardContent>
         <div className="flex items-center gap-2">
           <span className={cn("size-2 rounded-full", statusDot(tone))} />
-          <p className="text-lg font-semibold capitalize tracking-tight">
+          <p className="text-lg font-semibold tracking-tight">
             {value}
           </p>
         </div>

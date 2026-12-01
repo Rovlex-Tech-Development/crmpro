@@ -9,10 +9,14 @@ export interface SpendCell {
   visits: number;
   /** Deals reserved in the month on leads of this source (not cancelled). */
   deals: number;
+  /** Price of those deals that are contracted. */
+  revenue: number;
   /** amount ÷ count; null without spend or when the count is 0. */
   costPerLead: number | null;
   costPerVisit: number | null;
   costPerDeal: number | null;
+  /** revenue ÷ amount (12.5 = 12.5×); null without spend. */
+  returnOnSpend: number | null;
 }
 
 export interface SourceSpendRow {

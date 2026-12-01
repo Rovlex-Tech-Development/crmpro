@@ -1,4 +1,4 @@
-import type { TenantStatus } from '@crmpro/database';
+import type { PaymentFrequency, TenantStatus } from '@crmpro/database';
 
 export interface TenantPlanSummary {
   id: string;
@@ -28,6 +28,7 @@ export interface TenantContractSummary {
   status: string;
   agreedPrice: number;
   currency: string;
+  paymentFrequency: PaymentFrequency;
 }
 
 export interface TenantDetail {

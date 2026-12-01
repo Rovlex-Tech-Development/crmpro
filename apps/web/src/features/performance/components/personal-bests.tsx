@@ -1,4 +1,5 @@
 import { IconBolt, IconCalendarStats, IconCash, IconMapPin, type Icon } from "@tabler/icons-react";
+import { PrivateText } from "@/components/crm/privacy";
 import type { MyPerformance } from "@/features/performance/types";
 import { PerformanceSection } from "@/features/performance/components/performance-section";
 import { formatWeekOf } from "@/features/performance/utils/performance-format";
@@ -15,7 +16,13 @@ export function PersonalBests({ data }: { data: MyPerformance }) {
         <Best
           icon={IconCash}
           label="Best month — revenue"
-          value={bests.bestRevenueMonth ? formatCompactMoney(bests.bestRevenueMonth.value, currency) : "—"}
+          value={
+            bests.bestRevenueMonth ? (
+              <PrivateText>{formatCompactMoney(bests.bestRevenueMonth.value, currency)}</PrivateText>
+            ) : (
+              "—"
+            )
+          }
           detail={bests.bestRevenueMonth ? formatPeriodLabel(bests.bestRevenueMonth.period) : "No contracts yet"}
         />
         <Best
@@ -51,7 +58,7 @@ function Best({
 }: {
   icon: Icon;
   label: string;
-  value: string;
+  value: React.ReactNode;
   detail: string;
   title?: string;
 }) {

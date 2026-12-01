@@ -55,6 +55,9 @@ export function ActiveFilterBadges({ filters, onFiltersChange }: ActiveFilterBad
       { status: undefined },
     );
   }
+  if (filters.includeClosed) {
+    add("includeClosed", "With Won, Lost & archived", { includeClosed: undefined });
+  }
   if (filters.pipelineId) {
     add(
       "pipeline",

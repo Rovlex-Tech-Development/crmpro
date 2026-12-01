@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   CommandDialog,
   CommandEmpty,
@@ -18,7 +18,10 @@ import {
   utilityRoutes,
 } from "@/config/routes";
 import { quickActions } from "@/config/quick-actions";
+import { LeadCommandResults } from "@/features/leads/components/lead-command-results";
+import { LEAD_QUICK_SEARCH_MIN_LENGTH, useLeadQuickSearch } from "@/features/leads/hooks";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useRunQuickAction } from "@/hooks/use-run-quick-action";
 import { useUIStore } from "@/stores/ui-store";
 
 /**
@@ -27,15 +30,24 @@ import { useUIStore } from "@/stores/ui-store";
  * The `.cmd-palette-content` class in globals.css keeps the dialog exactly
  * centered while preserving a subtle scale/fade animation.
  *
- * Phase 1: navigation + quick-action entries from route config.
- * TODO(phase-2): real search across leads/projects/users via the API.
+ * Navigation and quick actions from route config, plus leads matching the
+ * typed name or phone (the leads list search). Projects and people are not
+ * searched yet.
  */
 export function CommandPalette() {
   const router = useRouter();
   const open = useUIStore((state) => state.commandPaletteOpen);
   const toggle = useUIStore((state) => state.toggleCommandPalette);
   const close = useUIStore((state) => state.closeCommandPalette);
-  const { canAccessRoute } = usePermissions();
+  const pathname = usePathname();
+  const { can, canAccessRoute } = usePermissions();
+  const [search, setSearch] = useState("");
+  const runQuickAction = useRunQuickAction();
+  // The Leads group bypasses the palette's own filter, so the palette would call
+  // itself empty while leads are listed. Same query as the group: served from cache.
+  const searchLeads = open && can("lead.read") && search.trim().length >= LEAD_QUICK_SEARCH_MIN_LENGTH;
+  const leadSearch = useLeadQuickSearch(search, searchLeads);
+  const leadsShowing = searchLeads && (leadSearch.isFetching || (leadSearch.data?.items.length ?? 0) > 0);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -48,9 +60,22 @@ export function CommandPalette() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [toggle]);
 
-  const go = (href: string) => {
+  const closePalette = () => {
     close();
+    setSearch("");
+  };
+
+  const go = (href: string) => {
+    closePalette();
     router.push(href);
+  };
+
+  // On the leads page the list's own filters stay in the URL; elsewhere the
+  // lead opens on a plain leads list.
+  const openLead = (leadId: string) => {
+    const params = new URLSearchParams(pathname === "/leads" ? window.location.search : "");
+    params.set("id", leadId);
+    go(`/leads?${params.toString()}`);
   };
 
   const searchableGroups = [
@@ -74,14 +99,24 @@ export function CommandPalette() {
   return (
     <CommandDialog
       open={open}
-      onOpenChange={(next) => (next ? undefined : close())}
+      onOpenChange={(next) => (next ? undefined : closePalette())}
       title="Command Palette"
       description="Search routes and actions"
       className="cmd-palette-content"
     >
-      <CommandInput placeholder="Search or jump to..." />
+      <CommandInput
+        placeholder={can("lead.read") ? "Search leads, or jump to..." : "Search or jump to..."}
+        value={search}
+        onValueChange={setSearch}
+      />
       <CommandList>
-        <CommandEmpty>No results found.</CommandEmpty>
+        {leadsShowing ? null : <CommandEmpty>No results found.</CommandEmpty>}
+
+        <LeadCommandResults
+          search={search}
+          enabled={open && can("lead.read")}
+          onOpenLead={openLead}
+        />
 
         {searchableGroups.map((group) => (
           <CommandGroup key={group.label} heading={group.label}>
@@ -111,7 +146,10 @@ export function CommandPalette() {
                   <CommandItem
                     key={action.label}
                     value={action.label}
-                    onSelect={() => go(action.href)}
+                    onSelect={() => {
+                      close();
+                      runQuickAction(action);
+                    }}
                   >
                     <Icon className="size-4" stroke={1.75} />
                     <span>{action.label}</span>

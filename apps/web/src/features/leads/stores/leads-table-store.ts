@@ -13,7 +13,10 @@ import type {
   LeadStatus,
   LeadsListParams,
 } from "@/features/leads/types";
-import { countActiveLeadFilters } from "@/features/leads/utils/lead-filters";
+import {
+  appliesOpenLeadsDefault,
+  countActiveLeadFilters,
+} from "@/features/leads/utils/lead-filters";
 import type { LeadsUrlState } from "@/features/leads/utils/leads-url-state";
 
 export interface LeadsTableFilters {
@@ -23,6 +26,8 @@ export interface LeadsTableFilters {
   sourceId?: string;
   assignedUserId?: string;
   status?: LeadStatus;
+  /** Show Won, Lost and archived leads too (the list is open leads by default). */
+  includeClosed?: boolean;
   projectId?: string;
   unassignedOnly?: boolean;
   staleOnly?: boolean;
@@ -64,6 +69,8 @@ export interface LeadsTableFilters {
 }
 
 export type LeadsSortField =
+  /** Overdue next step, due today, no next step, then the rest (API). */
+  | "attention"
   | "createdAt"
   | "updatedAt"
   | "fullName"
@@ -108,6 +115,8 @@ interface LeadsTableState {
 }
 
 const DEFAULT_LIMIT = 25;
+const DEFAULT_SORT_BY: LeadsSortField = "attention";
+const DEFAULT_SORT_ORDER = "desc";
 
 export const useLeadsTableStore = create<LeadsTableState>((set) => ({
   layout: "list",
@@ -115,8 +124,8 @@ export const useLeadsTableStore = create<LeadsTableState>((set) => ({
   applyView: (view) =>
     set((state) => ({
       filters: view.filters,
-      sortBy: view.sortBy ?? "createdAt",
-      sortOrder: view.sortOrder ?? "desc",
+      sortBy: view.sortBy ?? DEFAULT_SORT_BY,
+      sortOrder: view.sortOrder ?? DEFAULT_SORT_ORDER,
       layout: view.layout ?? state.layout,
       search: "",
       page: 1,
@@ -138,8 +147,8 @@ export const useLeadsTableStore = create<LeadsTableState>((set) => ({
   setSearch: (search) => set({ search }),
   page: 1,
   limit: DEFAULT_LIMIT,
-  sortBy: "createdAt",
-  sortOrder: "desc",
+  sortBy: DEFAULT_SORT_BY,
+  sortOrder: DEFAULT_SORT_ORDER,
   filters: {},
   rowSelection: {},
   selectAllMatching: false,
@@ -190,10 +199,15 @@ export function buildLeadsListParams(
   };
 }
 
-/** The same filters as the list, for "all matching" bulk actions. */
+/**
+ * The same filters as the list, for "all matching" bulk actions and exports.
+ * `openByDefault: false` leaves out the open-leads default (the board shows
+ * Won and Lost columns).
+ */
 export function buildLeadSelectionFilters(
   search: string,
   filters: LeadsTableFilters,
+  { openByDefault = true }: { openByDefault?: boolean } = {},
 ): LeadSelectionFilters {
   const trimmedSearch = search.trim();
   const state = { filters };
@@ -217,7 +231,9 @@ export function buildLeadSelectionFilters(
     ...(state.filters.projectId ? { projectId: state.filters.projectId } : {}),
     ...(state.filters.unassignedOnly ? { unassignedOnly: true } : {}),
     ...(state.filters.staleOnly ? { staleOnly: true } : {}),
-    ...(filters.openOnly ? { openOnly: true } : {}),
+    ...(filters.openOnly || (openByDefault && appliesOpenLeadsDefault(filters))
+      ? { openOnly: true }
+      : {}),
     ...(nonEmpty(filters.assignees) ? { assignees: filters.assignees } : {}),
     ...(nonEmpty(filters.stageIds) ? { stageIds: filters.stageIds } : {}),
     ...(nonEmpty(filters.sourceIds) ? { sourceIds: filters.sourceIds } : {}),

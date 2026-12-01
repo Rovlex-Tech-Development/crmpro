@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { TenantDetailPage } from "@/features/tenants/components/tenant-detail-page";
+
+export const metadata: Metadata = { title: "Tenant" };
 
 interface PageProps {
   params: Promise<{ id: string }>;

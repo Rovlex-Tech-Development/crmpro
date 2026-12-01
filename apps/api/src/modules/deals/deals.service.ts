@@ -55,6 +55,18 @@ export interface DealTotals extends DealTotalsBucket {
   byStatus: Record<DealStatus, DealTotalsBucket>;
 }
 
+/** Live deals (reserved and contracted) and contracted revenue for one catalog entry. */
+export interface DealCatalogStat {
+  deals: number;
+  revenue: number;
+}
+
+/** GET /deals/by-project: deal numbers for the Projects and Developers lists. */
+export interface DealCatalogSummary {
+  projects: Array<DealCatalogStat & { projectId: string }>;
+  developers: Array<DealCatalogStat & { developerId: string }>;
+}
+
 export interface DealListResponse {
   items: DealResponse[];
   pagination: PaginationMeta;
@@ -167,6 +179,71 @@ export class DealsService {
       items: records.map(toDealResponse),
       pagination: buildPaginationMeta(page, limit, totalItems),
       totals,
+    };
+  }
+
+  /**
+   * All-time live deals and contracted revenue per project, and per
+   * developer through its projects. Lead scope applies, like the list.
+   */
+  async summaryByProject(
+    tenantId: string,
+    scope: LeadScope,
+  ): Promise<DealCatalogSummary> {
+    const groups = await this.prisma.deal.groupBy({
+      by: ['projectId', 'status'],
+      where: {
+        tenantId,
+        projectId: { not: null },
+        status: { not: DealStatus.CANCELLED },
+        lead: { tenantId, deletedAt: null, ...leadScopeWhere(scope) },
+      },
+      orderBy: { projectId: 'asc' },
+      _count: { _all: true },
+      _sum: { price: true },
+    });
+
+    const byProject = new Map<string, DealCatalogStat>();
+    for (const group of groups) {
+      if (!group.projectId) continue;
+      const stat = byProject.get(group.projectId) ?? { deals: 0, revenue: 0 };
+      stat.deals +=
+        typeof group._count === 'object' ? (group._count._all ?? 0) : 0;
+      if (group.status === DealStatus.CONTRACTED) {
+        stat.revenue += Number(group._sum?.price ?? 0);
+      }
+      byProject.set(group.projectId, stat);
+    }
+
+    const projects =
+      byProject.size === 0
+        ? []
+        : await this.prisma.project.findMany({
+            where: { tenantId, id: { in: [...byProject.keys()] } },
+            select: { id: true, developerId: true },
+          });
+    const byDeveloper = new Map<string, DealCatalogStat>();
+    for (const project of projects) {
+      const stat = byProject.get(project.id);
+      if (!stat) continue;
+      const total = byDeveloper.get(project.developerId) ?? {
+        deals: 0,
+        revenue: 0,
+      };
+      total.deals += stat.deals;
+      total.revenue += stat.revenue;
+      byDeveloper.set(project.developerId, total);
+    }
+
+    return {
+      projects: [...byProject].map(([projectId, stat]) => ({
+        projectId,
+        ...stat,
+      })),
+      developers: [...byDeveloper].map(([developerId, stat]) => ({
+        developerId,
+        ...stat,
+      })),
     };
   }
 

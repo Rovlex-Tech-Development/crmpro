@@ -2,6 +2,7 @@ import { apiClient } from "@/lib/api/client";
 import { serializeQueryParams } from "@/lib/query/query-params";
 import type {
   Deal,
+  DealCatalogSummary,
   DealsListParams,
   DealsListResponse,
   UpdateDealInput,
@@ -11,6 +12,11 @@ export function getDeals(params?: DealsListParams) {
   return apiClient.get<DealsListResponse>("/deals", {
     query: serializeQueryParams(params ?? {}),
   });
+}
+
+/** Deals and revenue per project and developer, in the caller's lead scope. */
+export function getDealCatalogSummary() {
+  return apiClient.get<DealCatalogSummary>("/deals/by-project");
 }
 
 export function getDeal(id: string) {

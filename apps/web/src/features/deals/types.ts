@@ -83,6 +83,18 @@ export interface DealsListParams {
   live?: boolean;
 }
 
+/** Live deals (reserved and contracted) and contracted revenue, all time. */
+export interface DealCatalogStat {
+  deals: number;
+  revenue: number;
+}
+
+/** GET /deals/by-project: deal numbers for the Projects and Developers lists. */
+export interface DealCatalogSummary {
+  projects: Array<DealCatalogStat & { projectId: string }>;
+  developers: Array<DealCatalogStat & { developerId: string }>;
+}
+
 /** Sent with a move to a Won stage (POST /leads/:id/move-stage `deal`). */
 export interface DealDetailsInput {
   projectId?: string;

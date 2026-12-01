@@ -25,7 +25,7 @@ import {
 } from "@/features/contracts/types";
 import type { PlanListItem } from "@/features/plans/types";
 import { usePermissions } from "@/hooks/use-permissions";
-import { formatNumber } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface ContractsToolbarProps {
@@ -205,7 +205,7 @@ export function ContractsToolbar({
           isFetching && "opacity-70",
         )}
       >
-        {formatNumber(totalItems)} contracts
+        {formatCount(totalItems, "contract")}
       </span>
 
       {can(ADMIN_PERMISSIONS.CONTRACT_CREATE) ? (

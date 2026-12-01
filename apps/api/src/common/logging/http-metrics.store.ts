@@ -13,7 +13,10 @@ export class HttpMetricsStore {
     this.totalRequests += 1;
     this.totalDurationMs += durationMs;
 
-    if (statusCode >= 400) {
+    // Server errors only: 4xx answers (expired tokens, validation, not found) are
+    // the API working as designed, and counting them made a normal day look
+    // like an outage on the admin System page.
+    if (statusCode >= 500) {
       this.totalErrors += 1;
     }
 

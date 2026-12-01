@@ -173,7 +173,7 @@ export interface UpdateLeadInput extends Partial<LeadProfile> {
 export interface LeadNote {
   id: string;
   content: string;
-  author: { id: string; email: string };
+  author: { id: string; name: string; email: string };
   createdAt: string;
   updatedAt: string;
 }
@@ -182,7 +182,7 @@ export interface LeadTimelineActivity {
   id: string;
   eventType: string;
   metadata: unknown;
-  actor: { id: string; email: string } | null;
+  actor: { id: string; name: string; email: string } | null;
   createdAt: string;
 }
 
@@ -247,6 +247,17 @@ export type LeadSelectionFilters = Omit<
 >;
 
 export type LeadsListResponse = PaginatedResponse<Lead>;
+
+/** Open leads in scope per quick view (`GET /leads/quick-counts`). */
+export interface LeadQuickCounts {
+  unassigned: number;
+  noNextStep: number;
+  overdue: number;
+  neverContacted: number;
+  hot: number;
+  stale: number;
+  stuck: number;
+}
 
 export interface LostReason {
   id: string;

@@ -1,3 +1,5 @@
+import type { PaymentFrequency } from '@crmpro/database';
+
 export interface PlatformTenantStats {
   total: number;
   active: number;
@@ -83,6 +85,7 @@ export interface PlatformAttentionContract {
   planName: string;
   agreedPrice: number;
   currency: string;
+  paymentFrequency: PaymentFrequency;
 }
 
 export interface PlatformUsageAtRiskTenant {

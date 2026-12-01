@@ -4,8 +4,11 @@ import Link from "next/link";
 import { Badge } from "@crmpro/ui/badge";
 import { PlanRowActions, PlanRowContextMenu } from "@/features/plans/components/plan-row-actions";
 import { ContextMenu, ContextMenuTrigger } from "@crmpro/ui/context-menu";
-import type { PlanListItem } from "@/features/plans/types";
-import { formatMoney, formatRelativeTime } from "@/lib/format";
+import {
+  PLAN_PRICE_PERIOD,
+  type PlanListItem,
+} from "@/features/plans/types";
+import { formatCount, formatMoney, formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface PlansTableProps {
@@ -64,14 +67,14 @@ export function PlansTable({ plans, onEdit, onArchive }: PlansTableProps) {
                     </Link>
                   </td>
                   <td className="px-3 py-2 text-xs tabular-nums text-muted-foreground">
-                    {formatMoney(plan.defaultPrice, plan.currency)}
+                    {formatMoney(plan.defaultPrice, plan.currency, PLAN_PRICE_PERIOD)}
                   </td>
                   <td className="hidden px-3 py-2 text-xs text-muted-foreground md:table-cell">
                     {[
-                      plan.maxUsers != null ? `${plan.maxUsers} users` : null,
-                      plan.maxLeads != null ? `${plan.maxLeads} leads` : null,
+                      plan.maxUsers != null ? formatCount(plan.maxUsers, "user") : null,
+                      plan.maxLeads != null ? formatCount(plan.maxLeads, "lead") : null,
                       plan.maxProjects != null
-                        ? `${plan.maxProjects} projects`
+                        ? formatCount(plan.maxProjects, "project")
                         : null,
                     ]
                       .filter(Boolean)

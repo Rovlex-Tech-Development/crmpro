@@ -19,7 +19,10 @@ import {
 } from "@/features/leads/stores/leads-table-store";
 import { usePermissions } from "@/hooks/use-permissions";
 
-const FORMATS: Array<{ value: Extract<ExportFormat, "XLSX" | "CSV">; label: string }> = [
+export const LEAD_EXPORT_FORMATS: Array<{
+  value: Extract<ExportFormat, "XLSX" | "CSV">;
+  label: string;
+}> = [
   { value: "XLSX", label: "Excel (.xlsx)" },
   { value: "CSV", label: "CSV (.csv)" },
 ];
@@ -29,13 +32,11 @@ const FORMATS: Array<{ value: Extract<ExportFormat, "XLSX" | "CSV">; label: stri
  * sort go to the export job, which uses the list's where-builder. Opens the
  * job on the Exports page to follow progress and download.
  */
-export function LeadsExportButton() {
+export function useLeadsExport() {
   const { can } = usePermissions();
   const router = useRouter();
   const createExport = useCreateLeadExport();
   const openJobDetail = useExportUiStore((s) => s.openJobDetail);
-
-  if (!can("export-job.create")) return null;
 
   const start = async (format: ExportFormat) => {
     const { filters, search, sortBy, sortOrder } = useLeadsTableStore.getState();
@@ -53,11 +54,23 @@ export function LeadsExportButton() {
     }
   };
 
+  return {
+    canExport: can("export-job.create"),
+    start,
+    isPending: createExport.isPending,
+  };
+}
+
+export function LeadsExportButton() {
+  const { canExport, start, isPending } = useLeadsExport();
+
+  if (!canExport) return null;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8" disabled={createExport.isPending}>
-          {createExport.isPending ? (
+        <Button variant="outline" size="sm" className="h-8" disabled={isPending}>
+          {isPending ? (
             <AppIcons.loader className="size-3.5 animate-spin" />
           ) : (
             <AppIcons.download className="size-3.5" />
@@ -69,7 +82,7 @@ export function LeadsExportButton() {
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
           Leads matching the current filters
         </DropdownMenuLabel>
-        {FORMATS.map((format) => (
+        {LEAD_EXPORT_FORMATS.map((format) => (
           <DropdownMenuItem key={format.value} onClick={() => void start(format.value)}>
             {format.label}
           </DropdownMenuItem>

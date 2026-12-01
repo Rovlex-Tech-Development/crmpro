@@ -1,3 +1,4 @@
+import { PrivateText } from "@/components/crm/privacy";
 import type { Badge } from "@/features/performance/types";
 import { PerformanceSection } from "@/features/performance/components/performance-section";
 import {
@@ -41,7 +42,11 @@ function BadgeCard({ badge, currency, timeZone }: { badge: Badge; currency: stri
   const IconComponent = BADGE_ICONS[badge.key];
   const current = badge.levels.find((level) => level.level === badge.currentLevel) ?? null;
   const isUnlocked = current !== null && current.unlockedAt !== null;
-  const value = (amount: number) => formatBadgeValue(badge.unit, amount, currency);
+  // Money badges (revenue sold) mask their amounts like the page's other figures.
+  const value = (amount: number) => {
+    const text = formatBadgeValue(badge.unit, amount, currency);
+    return badge.unit === "money" ? <PrivateText>{text}</PrivateText> : text;
+  };
 
   return (
     <li

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Table } from "@tanstack/react-table";
-import { IconAdjustmentsHorizontal } from "@tabler/icons-react";
+import { IconLayoutColumns } from "@tabler/icons-react";
 import { Button } from "@crmpro/ui/button";
 import {
   DropdownMenu,
@@ -16,7 +16,7 @@ import {
 } from "@crmpro/ui/dropdown-menu";
 import type { TableDensity } from "@/hooks/use-table-preferences";
 
-/** "View" menu for any TanStack table: column toggles + row density. */
+/** "Columns" menu for any TanStack table: column toggles + row density. */
 export function TableViewMenu<TData>({
   table,
   density,
@@ -31,17 +31,13 @@ export function TableViewMenu<TData>({
   const columns = table
     .getAllLeafColumns()
     .filter((column) => column.getCanHide() && column.columnDef.meta?.label);
-  const hiddenCount = columns.filter((column) => !column.getIsVisible()).length;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5">
-          <IconAdjustmentsHorizontal className="size-3.5" />
-          View
-          {hiddenCount > 0 ? (
-            <span className="text-[10px] text-muted-foreground tabular-nums">−{hiddenCount}</span>
-          ) : null}
+          <IconLayoutColumns className="size-3.5" />
+          Columns
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">

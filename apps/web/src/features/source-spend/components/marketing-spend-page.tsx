@@ -23,7 +23,8 @@ import {
   shiftPeriod,
 } from "@/features/targets/utils/target-format";
 import { usePermissions } from "@/hooks/use-permissions";
-import { formatCompactMoney, formatMoney, formatNumber } from "@/lib/format";
+import { formatCompactMoney, formatMoney, formatNumber, formatReturn } from "@/lib/format";
+import { isYoungMonth } from "@/lib/young-month";
 import { cn } from "@/lib/utils";
 
 type Draft = Record<string, string>;
@@ -68,6 +69,24 @@ function savedSignature(grid: SourceSpendGrid): string {
     grid.periods,
     grid.sources.map((row) => [row.source.id, row.months.map((cell) => [cell.amount, cell.note])]),
   ]);
+}
+
+/** "YYYY-MM" of `date`, local time. */
+function monthKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+/**
+ * Month shown under "Cost per result": the latest one, except in the first
+ * days of the current month (nearly no leads yet), when it is the last full
+ * month.
+ */
+function defaultCostMonth(periods: string[], now: Date): string {
+  const latest = periods[periods.length - 1];
+  if (periods.length > 1 && latest === monthKey(now) && isYoungMonth(now)) {
+    return periods[periods.length - 2];
+  }
+  return latest;
 }
 
 interface NoteTarget {
@@ -129,7 +148,7 @@ function SpendForm({
   const [draft, setDraft] = useState<Draft>(() => draftOf(grid));
   const [notes, setNotes] = useState<Draft>(() => notesOf(grid));
   const [noteTarget, setNoteTarget] = useState<NoteTarget | null>(null);
-  const [selected, setSelected] = useState(grid.periods[grid.periods.length - 1]);
+  const [selected, setSelected] = useState(() => defaultCostMonth(grid.periods, new Date()));
   const { can } = usePermissions();
   const canEdit = can("spend.manage");
   const save = useSaveSourceSpend();
@@ -313,6 +332,7 @@ function SpendForm({
               <h2 className="text-base font-semibold tracking-tight">Cost per result</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Leads created that month, leads with a site visit that month, and deals reserved that month.
+                Return is the contracted revenue of those deals divided by the spend.
               </p>
             </div>
             <Select value={selectedPeriod} onValueChange={setSelected}>
@@ -329,7 +349,7 @@ function SpendForm({
             </Select>
           </div>
           <div className="overflow-x-auto rounded-xl border border-border/60 bg-card">
-            <table className="w-full min-w-[640px] text-sm tabular-nums">
+            <table className="w-full min-w-[820px] text-sm tabular-nums">
               <thead>
                 <tr className="border-b border-border/60 text-xs text-muted-foreground">
                   <th className="px-4 py-2.5 text-left font-medium">Source</th>
@@ -340,6 +360,12 @@ function SpendForm({
                   <th className="px-3 py-2.5 text-right font-medium">Per visit</th>
                   <th className="px-3 py-2.5 text-right font-medium">Deals</th>
                   <th className="px-3 py-2.5 text-right font-medium">Per deal</th>
+                  <th className="px-3 py-2.5 text-right font-medium" title="Contracted revenue of the month's deals">
+                    Revenue
+                  </th>
+                  <th className="px-3 py-2.5 text-right font-medium" title="Revenue ÷ spend">
+                    Return
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -468,6 +494,10 @@ function CostRow({
       <td className="px-3 py-2.5 text-right">{money(cell.costPerVisit)}</td>
       <td className="px-3 py-2.5 text-right">{formatNumber(cell.deals)}</td>
       <td className="px-3 py-2.5 text-right">{money(cell.costPerDeal)}</td>
+      <td className="px-3 py-2.5 text-right">
+        {cell.revenue > 0 ? formatCompactMoney(cell.revenue, currency) : "—"}
+      </td>
+      <td className="px-3 py-2.5 text-right font-medium">{formatReturn(cell.returnOnSpend)}</td>
     </tr>
   );
 }
