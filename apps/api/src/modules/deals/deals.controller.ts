@@ -47,6 +47,17 @@ export class DealsController {
     return { success: true, data };
   }
 
+  /** Deals and revenue per project and developer (catalog lists). */
+  @Get('by-project')
+  @RequirePermission(PERMISSIONS.DEAL_READ)
+  async summaryByProject(
+    @CurrentUser() user: AuthenticatedUser,
+    @CurrentLeadScope() scope: LeadScope,
+  ) {
+    const data = await this.deals.summaryByProject(user.tenantId, scope);
+    return { success: true, data };
+  }
+
   @Get(':id')
   @RequirePermission(PERMISSIONS.DEAL_READ)
   async get(
