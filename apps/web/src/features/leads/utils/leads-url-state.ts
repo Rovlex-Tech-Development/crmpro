@@ -33,6 +33,7 @@ export interface LeadsUrlState {
 }
 
 export const LEADS_SORT_FIELDS: readonly LeadsSortField[] = [
+  "attention",
   "createdAt",
   "updatedAt",
   "fullName",
@@ -43,7 +44,7 @@ export const LEADS_SORT_FIELDS: readonly LeadsSortField[] = [
 export const DEFAULT_LEADS_URL_STATE: LeadsUrlState = {
   filters: {},
   search: "",
-  sortBy: "createdAt",
+  sortBy: "attention",
   sortOrder: "desc",
   layout: "list",
 };
@@ -78,6 +79,7 @@ const FIELDS: readonly FieldCodec[] = [
   { kind: "flag", key: "unassignedOnly", param: "unassigned", aliases: ["unassignedOnly"] },
   { kind: "flag", key: "assignedOnly", param: "assignedOnly" },
   { kind: "flag", key: "openOnly", param: "openOnly" },
+  { kind: "flag", key: "includeClosed", param: "includeClosed" },
   { kind: "flag", key: "staleOnly", param: "staleOnly", aliases: ["stale"] },
   { kind: "flag", key: "stageStale", param: "stageStale" },
   { kind: "flag", key: "stuck", param: "stuck" },

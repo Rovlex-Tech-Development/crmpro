@@ -37,8 +37,9 @@ export function useLeadsTable({
 }: UseLeadsTableOptions) {
   const columns = useMemo(() => createLeadColumns(), []);
 
+  // "attention" is not a column; no header shows as sorted then.
   const sorting: SortingState = useMemo(
-    () => [{ id: sortBy, desc: sortOrder === "desc" }],
+    () => (sortBy === "attention" ? [] : [{ id: sortBy, desc: sortOrder === "desc" }]),
     [sortBy, sortOrder],
   );
 
