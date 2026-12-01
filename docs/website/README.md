@@ -256,18 +256,17 @@ pnpm dev:web                            # http://prime-estates.localhost:3001
 pnpm --filter website capture           # USERS=agent to redo part of the set
 ```
 
-- The scripts sign in as the seeded **manager** and **agent**, never the owner, and rename the
-  seed's owner ("Seif Admin" → "Sherif Adel") on screen before capturing, so no real person's name
-  is published. The phone script stops if the real name is still on the page.
+- The scripts sign in as the seeded **manager** and **agent**, never the owner. Older seeds
+  named the owner after a real person, so the scripts still rename "Seif Admin" → "Sherif Adel" on
+  screen before capturing, and the phone script stops if that name is on the page.
+  The seed's people, agencies, developers and projects are now all fictional.
 - They need an installed Chrome (`CHROME_PATH` to override). Sign-in is rate limited per IP and
   email; if a run times out at sign-in, wait for the window to pass (locally you can delete the
   `rate-limit:default:login:*` keys in Redis).
 - Crops are exact: the element matching a CSS `selector` (preferred) or the box around a text
   `anchor`, with no padding, so no app chrome leaks in. The website frames them itself.
-- Capture "Today" during the working day: early in the morning its counters are all zero.
-- The seed's project names include real developers' projects (for example Madinaty, Eastown).
-  They are visible in the Leads and Deals screenshots; decide before launch whether to keep them or
-  change the seed's project names.
+- Capture "Today" during the working day, on the day you seed: the seed fills the demo agent's
+  day up to the time it runs.
 
 ---
 
