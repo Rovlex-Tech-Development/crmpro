@@ -200,7 +200,10 @@ export function LeadDetailDrawer() {
                     variant="outline"
                     onClick={(event) => {
                       event.stopPropagation();
-                      openAssignDialog([lead.id]);
+                      openAssignDialog([lead.id], undefined, {
+                        name: lead.fullName,
+                        assignee: lead.assignee,
+                      });
                     }}
                   >
                     <AppIcons.userPlus className="size-3.5" />

@@ -42,7 +42,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@crmpro/ui/dropdown-menu";
-import { useLeadFilterOptions } from "@/features/leads/hooks";
+import { useLeadPipelines } from "@/features/leads/hooks";
 import { useArchiveLead, useMoveLeadStage, useRestoreLead } from "@/features/leads/mutations";
 import { useLeadUiStore } from "@/features/leads/stores/lead-ui-store";
 import type { Lead } from "@/features/leads/types";
@@ -76,7 +76,7 @@ function useLeadActions(lead: Lead) {
   const archiveLead = useArchiveLead();
   const restoreLead = useRestoreLead();
   const moveStage = useMoveLeadStage();
-  const { pipelines } = useLeadFilterOptions();
+  const pipelines = useLeadPipelines();
   const { can } = usePermissions();
 
   const isOpen = lead.status === "OPEN";
@@ -127,7 +127,11 @@ function useLeadActions(lead: Lead) {
               key: "assign",
               label: lead.assignee ? "Reassign…" : "Assign…",
               icon: IconUserPlus,
-              onSelect: () => openAssignDialog([lead.id]),
+              onSelect: () =>
+                openAssignDialog([lead.id], undefined, {
+                  name: lead.fullName,
+                  assignee: lead.assignee,
+                }),
             },
           ]
         : []),
