@@ -1,6 +1,6 @@
 # Nomow Website (`apps/website`)
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 The public website at `nomow.app`. Today it is one page: a "coming soon" landing page with a
 demo request form. It is built as a real site from the start (routing, locales, metadata,
@@ -74,17 +74,18 @@ apps/website
     │   ├── site.css                     the site's palette (`.nm` on <body>), decoration, motion
     │   └── sitemap.ts, robots.ts, icon.svg, apple-icon.png
     ├── proxy.ts                         `/` and any locale-less path → /en or /ar
-    ├── assets/hero/                     headline and section photos
-    ├── assets/product/light/            desktop screenshots and crops (regenerate with `capture`)
-    ├── assets/product/phone/            phone screenshots
+    ├── assets/hero/                     the hero's photo (residential towers)
+    ├── assets/app/                      mobile app screens shown on the home page (see below)
+    ├── assets/product/light/            web app screenshots and crops (`capture`; not on the page now)
+    ├── assets/product/phone/            web app at phone size (not on the page now)
     ├── i18n/                            config (locales, dir), dictionaries/en.ts + ar.ts
     ├── config/site.ts                   SITE_URL, FIND_WORKSPACE_URL, CONTACT_EMAIL
     ├── components/brand/logo.tsx        Logo lockup + LogoSymbol, from @crmpro/shared/brand
-    ├── components/site/                 site-header (floating capsule), site-footer, language-link
-    ├── features/home/                   copy.ts + sections-copy.ts (EN/AR), components/:
-    │                                    hero, phone-today, how-it-works, sections (problem,
-    │                                    features, audiences, FAQ), screens, faq-list, demo-cta,
-    │                                    primary-button, section-heading, live
+    ├── components/site/                 site-header, site-footer, language-link
+    ├── features/home/                   landing-copy.ts (all home copy, EN/AR), components/:
+    │                                    parts (container, section head, phone, links), hero,
+    │                                    challenge, journey, platform, roles, getting-started,
+    │                                    faq + faq-list, demo-cta
     └── features/demo/                   actions.ts (server action), mail.ts, types.ts, demo-form
 ```
 
@@ -123,12 +124,16 @@ read new Arabic copy before it ships.
 
 **Rules:**
 
-- Claim only what the product does today. Every feature on the page maps to a real screen:
-  Today, Dashboard ("Needs attention now"), Leads and its quick views, Deals, Targets, My
-  performance, Projects, Marketing spend, custom roles and the audit log. Don't present post-MVP
-  work (WhatsApp messaging, Meta/Google Ads integrations, AI) as available.
+- Claim only what the product does today. Every feature on the page maps to a real screen of
+  the web or mobile app: Today, the client card (call and open WhatsApp, log the result and the
+  next step), Team, Notifications, Dashboard, Deals, Targets, Projects, imports with duplicate
+  checks, roles and permissions. The first-contact alert follows the tenant settings (15 minutes
+  to the first call, the manager alerted at 30). Don't present post-MVP work (WhatsApp Business
+  messaging, Meta/Google Ads integrations, automatic round-robin assignment, AI) as available.
 - No invented numbers about the company (customers, results, launch dates).
 - Product images are real screenshots with sample data, labelled **Sample data**.
+- The challenge's chat and notebook are written in everyday Egyptian Arabic on purpose: they show
+  a team's real messages. Everything the page says in its own voice stays professional MSA.
 - Don't name real developers, competitors or third-party products as customers or partners.
 
 ---
@@ -136,77 +141,82 @@ read new Arabic copy before it ships.
 ## Brand and design
 
 Source of truth: `brand/nomow/kit/A` (set A, "Rising Arcade") and its guidelines PDF. Direction
-(2026-11-30): the feel of cal.com, in Nomow's own brand. Bold, confident type; the product itself
-as the hero; small pieces of real UI that move on their own clock; nothing tied to scroll
-position except two gentle CSS scroll effects.
+(2026-12-01, "editorial"): type and a clear grid carry the page, as in a printed annual report.
+Hairlines separate rows and sections, numbered labels ("01 — The challenge") open each section,
+the Nomow arch frames a building and the product, and emerald marks the key moments only. One
+dark block (the platform) and a dark close (demo and footer). Light, purposeful motion.
 
 - **Logo:** `@crmpro/shared/brand` exports the outlined symbol and wordmark paths
   (`LOGO_SYMBOL`, `LOGO_WORDMARK`), `BRAND_NAME`, `BRAND_NAME_AR`, `BRAND_DOMAIN` and core
-  colours. `apps/web`, `apps/admin` and `apps/website` all draw the logo from it. "This is
-  nomow." sets the wordmark itself inside the heading.
-- **Type:** Alexandria 700 for headlines (tight tracking in English, none in Arabic) and
-  Alexandria 600 for UI labels; Alan Sans for text.
-- **Colour (light only):** the whole palette, in `site.css` (`.nm` tokens): paper `#f5f7f9`,
-  white cards, navy `#0f172a` for headlines, plates and contrast cards, emerald `#00845b` for
-  actions and "done", mint `#36b987` on navy, sunset gold `#e8a85a` and its soft tint for warm
-  accents and warnings. Selected text is solid emerald with white letters.
-- **Shapes:** pill buttons and labels, cards with 24px corners, plates with 30px; sections
-  alternate the page grey and white bands (`.nm-band`) with hairline edges.
-- **Decoration (static, painted once):** a faint plan grid behind the hero and inside each card's
-  visual, a dot field behind How it works, soft emerald and gold washes (radial gradients, never
-  blur filters).
+  colours. `apps/web`, `apps/admin` and `apps/website` all draw the logo from it.
+- **Type:** Alexandria 600 for headlines and labels (tight tracking in English, none in Arabic,
+  looser line height in Arabic); Alan Sans for English text and for every number (`.nm-num`,
+  tabular), also on Arabic pages; Arabic text in Alexandria. Aref Ruqaa only for the handwritten
+  notebook in the challenge (loaded by `next/font` without preload).
+- **Colour (light only):** the palette lives in `site.css` (`.nm` tokens): white page, paper
+  `#f5f7f9` bands, ink `#171c26`, text `#505561`, hairlines `#e5e6e9`, emerald `#00845b` for
+  actions and highlights, night `#03110c` for the dark blocks with mint `#3fc5ae` on it. Selected
+  text is solid emerald with white letters.
+- **Shapes:** the arch (`.nm-arch`, a rectangle with a half-circle top) for the hero photo, the
+  role windows and the close; 12px buttons; 16–24px cards; hairline grids rather than boxes.
 
 ### Page
 
-0. **Header** (`components/site/site-header.tsx`): a floating capsule, 12px below the top. At
-   the top of the page it is transparent over the hero; a white pill with a soft shadow fades in
-   over the first 96px of scroll (CSS scroll timeline). Links sit in a segmented group (How it
-   works, Features, Screens, FAQ, the language switch); "Sign in" and a navy "Book a demo" pill
-   with an emerald arrow on the right. Phones get a menu panel (`<details>`, works without
-   JavaScript). A skip link comes first for keyboard users.
-1. **Hero** (`hero.tsx`): a centred headline with two pieces set in the text: a photo chip (a
-   modern house among palms) and a live call chip ("Calling" → "Done"). The lede, the primary
-   button and "See how it works". Below, the product on a navy plate over the towers photo:
-   larger screens see the real Today page in a browser window, phones see the agent's Today page
-   on a phone (`phone-today.tsx`, coded to match the app, so it is sharp and reads in Arabic). A
-   new lead arrives ("New lead · Facebook ad") and gets an owner ("Assigned to Nour"), on a loop.
-   The plate grows from 95% to full size as it scrolls into view. Phones never download the
-   desktop screenshot (`<picture>` with a 1px placeholder below 640px).
-2. **The problem** (white band): scraps (a sheet, a group chat, a notebook, a missed call)
-   tilted and drifting, against the real "Up next" card.
-3. **How it works** (`how-it-works.tsx`): four cards, each a small live piece of the product:
-   the lead flow (ad → owner → next step, joined by drawing lines), nudges going out one by one,
-   money against target (navy, bars fill once), the same card in Arabic and English (gold).
-4. **Features** (white band): six cards, three real screen crops (needs attention, an agent's
-   numbers, what's slipping) and three coded (marketing spend, projects, roles and audit log).
-5. **Screens** (`screens.tsx`): "This is nomow." with tabs (Today, Dashboard, Leads, Deals,
-   Targets). Larger screens: the real screen in a browser window on a light plate; phones: the
-   phone screenshot in a phone frame. Only the chosen screen is in the page.
-6. **For agents and managers** (white band): the phone (agents) and the dashboard in a light
-   bezel (managers), each with three points.
-7. **FAQ** (`faq-list.tsx`): an accordion, one answer open at a time; the answer's height eases
-   open (grid rows 0fr → 1fr) while its text fades in.
-8. **Book a demo** (`demo-cta.tsx`, `#demo`): a navy panel with the pitch and three points, and
-   the real demo request form in a white card, with two product cards drifting at its corners.
-   Every "Book a demo" leads here.
-9. **Footer** (`site-footer.tsx`): the logo and one line, the language switch and the contact
-   address, two link columns, the copyright, and the wordmark set very large along the bottom.
+0. **Header** (`components/site/site-header.tsx`): a white bar, full width: logo, four section
+   links (Client journey, Platform, For every role, Questions), the language switch, "Sign in"
+   and an emerald "Book a demo". A hairline fades in under it once the page scrolls (CSS scroll
+   timeline). Phones and tablets get a menu panel (`<details>`, works without JavaScript) and a
+   shorter button label. A skip link comes first for keyboard users.
+1. **Hero** (`hero.tsx`): the kicker, a two-line headline (the second line in emerald), the lede,
+   "Book a demo" and "See the client journey", and one proof line. On the other side, residential
+   towers inside the arch with an outline arch behind it, the app's Today page on a phone in front
+   and a "Next step" card pinned to the photo. Below, four promises in a row between hairlines.
+2. **01 The challenge** (`challenge.tsx`, paper band): three plates showing where clients get
+   lost, coded in JSX (a team group chat, a "final" spreadsheet with duplicates, a handwritten
+   notebook), each with its caption; phones see the spreadsheet only. A pull quote closes it.
+3. **02 Client journey** (`journey.tsx`, `#journey`): one client from a Facebook ad to the
+   signed contract as a six-row schedule (time and day, what happened, and the card the team sees
+   in Nomow at that moment), with a line down the times.
+4. **03 The platform** (`platform.tsx`, `#platform`, night): three app screens (Today, Team,
+   Dashboard) with what each is for (phones scroll them sideways), then six features in a grid of
+   hairlines.
+5. **04 For every role** (`roles.tsx`, `#roles`): sales agent, sales manager and management, each
+   in an arch window with their screen (client card, notifications, dashboard) and four points.
+6. **05 Getting started** (`getting-started.tsx`, paper band): three steps under large outlined
+   numerals.
+7. **06 Questions** (`faq.tsx`, `#faq`): the heading and "Talk to our team" (mail) on one side;
+   the answers between hairlines on the other (`faq-list.tsx`, one open at a time; the height
+   eases open with grid rows 0fr → 1fr).
+8. **Book a demo** (`demo-cta.tsx`, `#demo`, night): the title over two faint arches, and the
+   real demo request form in a white card. Every "Book a demo" leads here.
+9. **Footer** (`site-footer.tsx`, night): the logo and one line, the language switch and the
+   contact address, two link columns, the copyright, and the wordmark very large and faint along
+   the bottom.
+
+Every product screen and the journey's cards carry "Sample data".
 
 ### Motion
 
-- **On their own clock, only while on screen:** the call chip, the hero's new-lead loop, the
-  bento loops, the drifting cards and the button's shine. `<Live>` sets `data-live` while its
-  block is in view and `site.css` pauses every `.nm-anim` otherwise.
-- **Tied to scroll, in CSS only:** the header's pill fading in, the hero plate's scale, and
-  sections rising in (`.nm-reveal`). These are scroll-driven animations
-  (`animation-timeline: scroll()/view()`), run by the browser off the main thread; where
-  unsupported, nothing moves and everything is shown.
-- **Hover (pointer devices only):** cards lift; each bento visual reacts (the flow's steps rise
-  and the joins turn gold, a nudge row offers its action, a target row shows its share, the
-  language card flips); the primary button's label rolls and its arrow slides through.
-- Only `opacity` and `transform` animate. Resting styles are the readable end state, so
-  `prefers-reduced-motion` (all animation off) and visitors without JavaScript see a complete
-  page.
+Light on purpose: a few signs of life, nothing crowded, no 3D.
+
+- **Once, on load:** the hero rises in piece by piece (`.nm-rise`), and its photo settles into the
+  arch (`.nm-settle`, a slow scale from 107%).
+- **On their own clock:** the hero's phone and next-step card float a few pixels, slowly and out
+  of step (`.nm-float`); the next-step dot sends out a soft ring (`.nm-ping`); one of the close's
+  arches floats too.
+- **Tied to scroll, in CSS only:** the header's hairline, section heads and blocks rising in
+  (`.nm-reveal`), the journey's line drawing down (`.nm-draw`), and the challenge's messages,
+  rows and notebook lines appearing one after another as their plate comes into view (`.nm-pop`
+  on a named view timeline). Scroll-driven animations (`animation-timeline: scroll()/view()`)
+  run off the main thread; where unsupported, nothing moves and everything is shown.
+- **Hover (pointer devices only):** a hairline grows from the start edge along rows and columns
+  (`.nm-rule`); nav and footer links underline (`.nm-link`); plates and phones lift (`.nm-lift`);
+  a journey row turns its time emerald, fills its dot and lifts its card; a role's phone rises in
+  its arch; the notebook straightens; outlined step numbers fill with emerald; buttons lift and
+  their arrow nudges the way the page reads.
+- Only `opacity` and `transform` animate (plus colour on hover). Resting styles are the readable
+  end state, so `prefers-reduced-motion` (all animation off) and visitors without JavaScript see a
+  complete page.
 
 ### Performance budget
 
@@ -214,13 +224,14 @@ The previous home page lagged on phones and mid-range laptops: its hero blurred 
 scroll, its pinned product tour restyled a 660-element dashboard on every frame and animated
 filters and shadows. The rules that keep this one light:
 
-- **Nothing heavy is tied to scroll.** The only scroll-linked effects are CSS scroll timelines on
-  three elements (transform and opacity). No JavaScript runs per scroll frame.
+- **Nothing heavy is tied to scroll.** The only scroll-linked effects are CSS scroll and view
+  timelines on small elements (transform and opacity). No JavaScript runs per scroll frame.
 - **Only opacity and transform move**, never blur, `filter`, shadows or layout. No
   `backdrop-filter` anywhere (the header is solid white).
-- **Loops pause off screen** (`<Live>`), and each is a few small elements.
-- **Images:** AVIF/WebP through `next/image`; phones never download desktop screenshots, and the
-  screens section loads only the chosen screen. Decoration is CSS gradients, painted once.
+- **Few loops, each one small:** the hero's float and ping (three elements, transform and
+  opacity, composited) and one arch in the close.
+- **Images:** AVIF/WebP through `next/image` with blur placeholders; only the hero photo and the
+  hero phone are preloaded. The challenge's artefacts are HTML, not images.
 - **No WebGL, no Lottie, no video.**
 - Measured 2026-11-30 (production build, Chrome trace of a scripted scroll through the whole page
   in 5s, 390×844 at 2× and 1440×900 at 2×): see the numbers in the commit "replace the home page"
@@ -238,8 +249,14 @@ leftover `dark:` class stays inert.
 
 ## Product screenshots
 
-All product images are real screenshots of `apps/web`, captured from the seeded demo workspace
-(`prime-estates`), light theme:
+The home page shows the **mobile app** (`apps/mobile`, branch `feat/mobile-app`, not yet on
+`main`): five screens in `src/assets/app/` (Today, client card, Team, Notifications, Dashboard),
+captured from the app's demo mode in Arabic on an iPhone simulator, resized to 804px wide (JPEG
+q86). The demo is Arabic only, so the English page shows the same Arabic screens. Names and
+figures are the app's sample data; real developers and projects are not named.
+
+The older captures of `apps/web` are kept (not on the page now), taken from the seeded demo
+workspace (`prime-estates`), light theme:
 
 - **Desktop** (`scripts/capture-screenshots.mjs`): 1440×900 at 2×, in
   `src/assets/product/light/` (full pages and exact crops).

@@ -1,29 +1,23 @@
 "use client";
 
 import { useId, useState } from "react";
-import { IconPlus } from "@tabler/icons-react";
+import { IconMinus, IconPlus } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 
 /**
- * FAQ accordion: one answer open at a time (opening one closes the other). The answer's
- * height eases open and shut (grid rows 0fr → 1fr, so no measuring) while its text fades and
- * rises in; the plus turns into a cross. Each question is a real button with aria-expanded.
+ * FAQ accordion: questions between hairlines, one answer open at a time. The answer's height
+ * eases open (grid rows 0fr → 1fr, so no measuring) while its text fades in; the plus becomes a
+ * minus. Each question is a real button with aria-expanded.
  */
 export function FaqList({ items }: { items: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<number | null>(0);
   const id = useId();
   return (
-    <div className="space-y-3">
+    <div className="border-t border-[var(--nm-line)]">
       {items.map((item, index) => {
         const isOpen = open === index;
         return (
-          <div
-            key={item.q}
-            className={cn(
-              "rounded-2xl border bg-white transition-[border-color,box-shadow] duration-300",
-              isOpen ? "border-[var(--nm-border)] shadow-[0_14px_34px_-20px_rgb(15_23_42/0.35)]" : "border-[var(--nm-line)]",
-            )}
-          >
+          <div key={item.q} className="border-b border-[var(--nm-line)]">
             <h3>
               <button
                 type="button"
@@ -31,16 +25,20 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
                 aria-expanded={isOpen}
                 aria-controls={`${id}-a-${index}`}
                 onClick={() => setOpen(isOpen ? null : index)}
-                className="flex w-full items-center gap-4 px-5 py-4.5 text-start font-display text-[16.5px] font-semibold"
+                className="group flex w-full items-center gap-6 py-6 text-start font-display text-[17px] leading-[1.6] font-semibold sm:text-[19px]"
               >
-                {item.q}
+                <span className="transition-colors group-hover:text-[var(--nm-emerald)]">{item.q}</span>
                 <span
                   className={cn(
-                    "ms-auto grid size-8 shrink-0 place-items-center rounded-full transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]",
-                    isOpen ? "rotate-45 bg-[var(--nm-emerald)] text-white" : "bg-[var(--nm-paper)] text-[var(--nm-ink)]",
+                    "ms-auto grid size-9 shrink-0 place-items-center rounded-full border transition-colors duration-300",
+                    isOpen ? "border-[var(--nm-emerald)] bg-[var(--nm-emerald)] text-white" : "border-[var(--nm-border)] text-[var(--nm-ink)] group-hover:border-[var(--nm-emerald)] group-hover:text-[var(--nm-emerald)]",
                   )}
                 >
-                  <IconPlus className="size-4" stroke={2.2} />
+                  {isOpen ? (
+                    <IconMinus className="size-4" stroke={2} />
+                  ) : (
+                    <IconPlus className="size-4 transition-transform duration-500 motion-safe:group-hover:rotate-90" stroke={2} />
+                  )}
                 </span>
               </button>
             </h3>
@@ -56,8 +54,8 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
               <div className="overflow-hidden">
                 <p
                   className={cn(
-                    "px-5 pb-5 text-[15.5px] leading-relaxed text-pretty text-[var(--nm-text)] transition-[opacity,transform] duration-300",
-                    isOpen ? "translate-y-0 opacity-100 delay-75" : "-translate-y-1.5 opacity-0",
+                    "max-w-[38em] pe-14 pb-7 text-[16px] leading-[1.85] text-pretty text-[var(--nm-text)] transition-opacity duration-300",
+                    isOpen ? "opacity-100 delay-75" : "opacity-0",
                   )}
                 >
                   {item.a}

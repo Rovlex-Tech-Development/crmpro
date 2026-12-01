@@ -1,323 +1,86 @@
 /*
- * The site's look (apps/website): light only, the full brand palette. Imported by the layout.
+ * The site's look (apps/website): light only. Imported by the layout.
  *
- * Motion rules (docs/website/README.md, performance budget): only opacity and transform
- * animate, each loop runs only while its block is on screen (<Live> sets data-live), and the
- * un-animated style of every element is its resting, readable state, so reduced motion and
- * no-JS visitors see a complete page.
+ * Direction (2026-12-01, "editorial"): type and a clear grid carry the page. Hairlines separate
+ * rows and sections; numbered labels mark each section; the Nomow arch frames a building and the
+ * product; emerald marks the key moments only; one dark block (the platform) and a dark close.
+ *
+ * Motion rules (docs/website/README.md, performance budget): only opacity and transform move,
+ * all in CSS (no JavaScript per frame), and every element's resting style is its readable end
+ * state, so reduced motion and visitors without JavaScript see a complete page. Motion stays
+ * light: one entrance, reveals on scroll, a slow float in the hero, and hover states.
  */
 .nm {
   --nm-paper: #f5f7f9;
   --nm-card: #ffffff;
-  --nm-ink: #0f172a; /* navy: headlines and dark plates */
-  --nm-ink-2: #1c2538;
+  --nm-ink: #171c26;
+  --nm-ink-2: #2a303c;
   --nm-text: #505561;
-  --nm-subtle: #6e737e;
+  --nm-subtle: #8a909c;
   --nm-line: #e5e6e9;
   --nm-border: #d2d6db;
   --nm-emerald: #00845b;
   --nm-emerald-hover: #066b4a;
-  --nm-emerald-soft: #d8f9e7;
-  --nm-mint: #36b987;
-  --nm-gold: #e8a85a; /* sunset, from the ribbon */
-  --nm-gold-soft: #ffebd6;
-  --nm-gold-ink: #8f5a06;
-  --nm-rose: #c2410c;
-  background: var(--nm-paper);
+  --nm-emerald-soft: #e2f3ec;
+  --nm-mint: #3fc5ae;
+  --nm-night: #03110c;
+  --nm-night-2: #0b2c21;
+  background: var(--nm-card);
   color: var(--nm-ink);
   color-scheme: light;
 }
 
-.nm-scope:not([data-live]) .nm-anim {
-  animation-play-state: paused;
-}
-html:not(.js) .nm-anim {
-  animation: none;
+/* Numbers (times, prices, section numbers) are set in Alan Sans, also on Arabic pages. */
+.nm-num {
+  font-family: var(--font-alan-sans), var(--font-alexandria), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Hero headline chip: "Calling" → "Done", on a loop. */
-@keyframes nm-chip-calling {
-  0%, 44% { opacity: 1; transform: none; }
-  50%, 94% { opacity: 0; transform: translate3d(0, -40%, 0); }
-  100% { opacity: 1; transform: none; }
+/* The Nomow arch: a rectangle whose top is a full half circle. */
+.nm-arch {
+  border-top-left-radius: 9999px;
+  border-top-right-radius: 9999px;
 }
-@keyframes nm-chip-done {
-  0%, 44% { opacity: 0; transform: translate3d(0, 40%, 0); }
-  50%, 94% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translate3d(0, 40%, 0); }
-}
-@keyframes nm-pulse {
-  0% { transform: scale(0.6); opacity: 0.7; }
-  70%, 100% { transform: scale(2.2); opacity: 0; }
-}
-.nm-chip-calling { opacity: 0; animation: nm-chip-calling 4.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
-.nm-chip-done { animation: nm-chip-done 4.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
-.nm-pulse { animation: nm-pulse 1.6s ease-out infinite; }
 
-/* Hero: a new lead arrives over the product, then gets an owner and a time. */
-@keyframes nm-toast-a {
-  0%, 6% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
-  12%, 82% { opacity: 1; transform: none; }
-  90%, 100% { opacity: 0; transform: translate3d(0, -8px, 0); }
+/* Large step numbers drawn as an emerald outline. */
+.nm-outline-num {
+  color: transparent;
+  -webkit-text-stroke: 1.25px var(--nm-emerald);
 }
-@keyframes nm-toast-b {
-  0%, 34% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
-  40%, 82% { opacity: 1; transform: none; }
-  90%, 100% { opacity: 0; transform: translate3d(0, -8px, 0); }
-}
-.nm-toast-a { animation: nm-toast-a 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
-.nm-toast-b { animation: nm-toast-b 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
 
-/* Entrance: the hero rises in once. */
+/* Lined notebook paper with a red margin on the Arabic start edge. */
+.nm-paper-lines {
+  background-color: #fff8e7;
+  background-image:
+    linear-gradient(to left, transparent 44px, rgb(248 113 113 / 0.7) 44px, rgb(248 113 113 / 0.7) 46px, transparent 46px),
+    repeating-linear-gradient(to bottom, transparent 0 39px, rgb(147 197 253 / 0.55) 39px 40px);
+  background-position: 0 0, 0 32px;
+}
+[dir="ltr"] .nm-paper-lines {
+  background-image:
+    linear-gradient(to right, transparent 44px, rgb(248 113 113 / 0.7) 44px, rgb(248 113 113 / 0.7) 46px, transparent 46px),
+    repeating-linear-gradient(to bottom, transparent 0 39px, rgb(147 197 253 / 0.55) 39px 40px);
+}
+
+/* Entrance: the hero rises in once, piece by piece (--in staggers it). */
 @keyframes nm-rise {
   from { opacity: 0; transform: translate3d(0, 18px, 0); }
   to { opacity: 1; transform: none; }
 }
-.nm-rise { animation: nm-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--in, 0ms); }
-
-/* Bento: lead flow. Three steps light up in turn (resting faintly visible), joined by lines that draw between them. */
-@keyframes nm-step-1 { 0%, 4% { opacity: 0.35; transform: translate3d(0, 6px, 0); } 10%, 88% { opacity: 1; transform: none; } 96%, 100% { opacity: 0.35; } }
-@keyframes nm-step-2 { 0%, 24% { opacity: 0.35; transform: translate3d(0, 6px, 0); } 30%, 88% { opacity: 1; transform: none; } 96%, 100% { opacity: 0.35; } }
-@keyframes nm-step-3 { 0%, 44% { opacity: 0.35; transform: translate3d(0, 6px, 0); } 50%, 88% { opacity: 1; transform: none; } 96%, 100% { opacity: 0.35; } }
-@keyframes nm-line-1 { 0%, 12% { transform: scale(0, 1); } 24%, 88% { transform: none; } 96%, 100% { transform: scale(0, 1); } }
-@keyframes nm-line-2 { 0%, 32% { transform: scale(0, 1); } 44%, 88% { transform: none; } 96%, 100% { transform: scale(0, 1); } }
-.nm-step-1 { animation: nm-step-1 8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
-.nm-step-2 { animation: nm-step-2 8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
-.nm-step-3 { animation: nm-step-3 8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
-.nm-line-1 { transform-origin: left center; animation: nm-line-1 8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-.nm-line-2 { transform-origin: left center; animation: nm-line-2 8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-[dir="rtl"] .nm-line-1,
-[dir="rtl"] .nm-line-2 { transform-origin: right center; }
-@media (max-width: 767px) {
-  .nm-line-1, .nm-line-2,
-  [dir="rtl"] .nm-line-1, [dir="rtl"] .nm-line-2 { transform-origin: center top; animation-name: nm-vline-1; }
-  .nm-line-2, [dir="rtl"] .nm-line-2 { animation-name: nm-vline-2; }
-}
-@keyframes nm-vline-1 { 0%, 12% { transform: scale(1, 0); } 24%, 88% { transform: none; } 96%, 100% { transform: scale(1, 0); } }
-@keyframes nm-vline-2 { 0%, 32% { transform: scale(1, 0); } 44%, 88% { transform: none; } 96%, 100% { transform: scale(1, 0); } }
-
-/* Bento: nudges go out one agent at a time, then a toast confirms. */
-@keyframes nm-nudge-1-off { 0%, 14% { opacity: 1; } 18%, 90% { opacity: 0; } 96%, 100% { opacity: 1; } }
-@keyframes nm-nudge-1-on { 0%, 14% { opacity: 0; transform: scale(0.9); } 18%, 90% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
-@keyframes nm-nudge-2-off { 0%, 34% { opacity: 1; } 38%, 90% { opacity: 0; } 96%, 100% { opacity: 1; } }
-@keyframes nm-nudge-2-on { 0%, 34% { opacity: 0; transform: scale(0.9); } 38%, 90% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
-@keyframes nm-nudge-3-off { 0%, 54% { opacity: 1; } 58%, 90% { opacity: 0; } 96%, 100% { opacity: 1; } }
-@keyframes nm-nudge-3-on { 0%, 54% { opacity: 0; transform: scale(0.9); } 58%, 90% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
-@keyframes nm-nudge-toast { 0%, 60% { opacity: 0; transform: translate3d(0, 12px, 0); } 66%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translate3d(0, 12px, 0); } }
-.nm-nudge-1-off { opacity: 0; animation: nm-nudge-1-off 7s ease infinite; }
-.nm-nudge-1-on { animation: nm-nudge-1-on 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
-.nm-nudge-2-off { opacity: 0; animation: nm-nudge-2-off 7s ease infinite; }
-.nm-nudge-2-on { animation: nm-nudge-2-on 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
-.nm-nudge-3-off { opacity: 0; animation: nm-nudge-3-off 7s ease infinite; }
-.nm-nudge-3-on { animation: nm-nudge-3-on 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
-.nm-nudge-toast { animation: nm-nudge-toast 7s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
-
-/* Bento: target bars fill once, when the card comes into view. */
-@keyframes nm-bar { from { transform: scale(0, 1); } }
-.nm-bar { transform: scale(var(--fill), 1); transform-origin: left center; animation: nm-bar 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--in, 0ms); }
-[dir="rtl"] .nm-bar { transform-origin: right center; }
-
-/*
- * Decoration (static, painted once): a faint blueprint grid behind the hero, a dot field behind
- * the sections, and soft colour washes. Radial gradients, never blur filters.
- */
-.nm-blueprint {
-  background-image:
-    linear-gradient(to right, rgb(15 23 42 / 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(15 23 42 / 0.055) 1px, transparent 1px);
-  background-size: 64px 64px;
-  background-position: center top;
-  mask-image: radial-gradient(ellipse 62% 58% at 50% 32%, black 30%, transparent 78%);
-}
-/* A smaller plan grid inside the bento visuals (dark lines, or light ones on navy). */
-.nm-plan,
-.nm-plan-light {
-  background-size: 28px 28px;
-  background-position: center;
-  mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, black 20%, transparent 80%);
-}
-.nm-plan {
-  background-image:
-    linear-gradient(to right, rgb(15 23 42 / 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(15 23 42 / 0.05) 1px, transparent 1px);
-}
-.nm-plan-light {
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
-}
-.nm-dots {
-  background-image: radial-gradient(rgb(15 23 42 / 0.12) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 20%, transparent 75%);
-}
-.nm-wash-emerald { background: radial-gradient(closest-side, rgb(54 185 135 / 0.16), transparent); }
-.nm-wash-gold { background: radial-gradient(closest-side, rgb(232 168 90 / 0.18), transparent); }
-
-/* The product plate grows slightly as it scrolls into view, driven by the browser's own scroll
-   timeline (no JavaScript, runs off the main thread). Without support it simply stays still. */
-@keyframes nm-plate-scroll {
-  from { transform: scale(0.93) translate3d(0, 24px, 0); }
-  to { transform: none; }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .nm-plate-scroll {
-      animation: nm-plate-scroll linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 45%;
-      transform-origin: 50% 0;
-    }
-  }
+@media (prefers-reduced-motion: no-preference) {
+  html.js .nm-rise { animation: nm-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--in, 0ms); }
 }
 
-/*
- * Bento hover (pointer devices only): the card lifts and each visual reacts. Transitions on
- * transform and opacity, plus one border colour; nothing that repaints large areas.
- */
-@media (hover: hover) {
-  .nm-card { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s ease; }
-  .nm-card:hover { transform: translate3d(0, -4px, 0); }
-  .nm-card-light:hover { border-color: var(--nm-border); }
-
-  /* Lead flow: the steps rise one after another, and the joins turn gold. */
-  .nm-flow-step { transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: var(--hover-in, 0ms); }
-  .nm-card:hover .nm-flow-step { transform: translate3d(0, -6px, 0); }
-  .nm-flow-join { transition: opacity 0.3s ease; opacity: 0; }
-  .nm-card:hover .nm-flow-join { opacity: 1; }
-
-  /* Nudges: the row under the pointer highlights and its button turns into the action. */
-  .nm-row { transition: background-color 0.2s ease; }
-  .nm-row:hover { background-color: var(--nm-paper); }
-  .nm-row-cta { transition: opacity 0.2s ease, transform 0.2s ease; opacity: 0; transform: scale(0.92); }
-  .nm-row:hover .nm-row-cta { opacity: 1; transform: none; }
-
-  /* Targets: each row reveals how far along it is. */
-  .nm-target-share { transition: opacity 0.25s ease, transform 0.25s ease; opacity: 0; transform: translate3d(0, 4px, 0); }
-  .nm-target:hover .nm-target-share { opacity: 1; transform: none; }
-  .nm-target-glow { transition: opacity 0.25s ease; opacity: 0; }
-  .nm-target:hover .nm-target-glow { opacity: 1; }
-
-  /* Other language: the card flips to the page's own language. */
-  .nm-lang { transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
-  .nm-lang-b { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.98); }
-  .nm-card:hover .nm-lang-a { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.98); }
-  .nm-card:hover .nm-lang-b { opacity: 1; transform: none; }
-}
-@media (hover: none) {
-  .nm-flow-join, .nm-row-cta, .nm-target-share, .nm-target-glow, .nm-lang-b { display: none; }
-}
-
-/* Navigation: the white pill fades in over the first 96px of scroll (CSS scroll timeline, no
-   JavaScript). Where scroll timelines aren't supported it simply stays visible. */
-@keyframes nm-nav-shell {
-  from { opacity: 0; transform: scale(1.015); }
-  to { opacity: 1; transform: none; }
-}
-@supports (animation-timeline: scroll()) {
-  .nm-nav-shell {
-    animation: nm-nav-shell linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 96px;
-  }
-}
-
-/*
- * Primary button (primary-button.tsx). Static depth (gradient, top highlight, glow) is painted
- * once; everything that moves is transform or opacity.
- */
-.nm-cta {
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.85rem;
-  height: 3.25rem;
-  padding-inline: 1.6rem 0.4rem;
-  overflow: hidden;
-  border-radius: 999px;
-  color: #fff;
-  font-family: var(--font-alexandria), sans-serif;
-  font-size: 15.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  background: linear-gradient(180deg, #0aa271 0%, #00845b 55%, #007550 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.28),
-    inset 0 -1px 0 rgb(0 0 0 / 0.12),
-    0 0 0 1px #006b49,
-    0 12px 28px -10px rgb(0 132 91 / 0.65),
-    0 2px 4px rgb(0 101 70 / 0.2);
-  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.nm-cta:active { transform: scale(0.97); }
-
-/* A soft band of light that sweeps across now and then. */
-.nm-cta-shine {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  z-index: -1;
-  width: 45%;
-  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.32) 50%, transparent 80%);
-  transform: translate3d(-120%, 0, 0);
-  animation: nm-cta-shine 6s cubic-bezier(0.4, 0, 0.2, 1) 1.6s infinite;
-}
-[dir="rtl"] .nm-cta-shine { animation-name: nm-cta-shine-rtl; }
-@keyframes nm-cta-shine {
-  0% { transform: translate3d(-120%, 0, 0); }
-  18%, 100% { transform: translate3d(330%, 0, 0); }
-}
-@keyframes nm-cta-shine-rtl {
-  0% { transform: translate3d(120%, 0, 0); }
-  18%, 100% { transform: translate3d(-330%, 0, 0); }
-}
-
-/* The label: two copies stacked; hover rolls the second one into view. */
-.nm-cta-label { display: grid; height: 1.35em; overflow: hidden; line-height: 1.35em; }
-.nm-cta-text { grid-area: 1 / 1; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.nm-cta-text + .nm-cta-text { transform: translate3d(0, 110%, 0); }
-
-/* The arrow: a white circle; hover sends the arrow out and a new one in. */
-.nm-cta-arrow {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 2.45rem;
-  height: 2.45rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #fff;
-  color: #00845b;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.nm-cta-arrow svg { grid-area: 1 / 1; width: 1.05rem; height: 1.05rem; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.nm-cta-arrow-b { transform: translate3d(-160%, 0, 0); }
-[dir="rtl"] .nm-cta-arrow-b { transform: translate3d(160%, 0, 0) scaleX(-1); }
-
-@media (hover: hover) {
-  .nm-cta:hover .nm-cta-text { transform: translate3d(0, -110%, 0); }
-  .nm-cta:hover .nm-cta-text + .nm-cta-text { transform: none; }
-  .nm-cta:hover .nm-cta-arrow { transform: scale(1.06); }
-  .nm-cta:hover .nm-cta-arrow-a { transform: translate3d(160%, 0, 0); }
-  .nm-cta:hover .nm-cta-arrow-b { transform: none; }
-  [dir="rtl"] .nm-cta:hover .nm-cta-arrow-a { transform: translate3d(-160%, 0, 0) scaleX(-1); }
-  [dir="rtl"] .nm-cta:hover .nm-cta-arrow-b { transform: scaleX(-1); }
-}
-
-/* Closing section: the two cards over the photo drift gently (transform only, while on screen). */
-@keyframes nm-drift {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -8px, 0); }
-}
-.nm-drift { animation: nm-drift 6s ease-in-out infinite; animation-delay: var(--in, 0ms); }
-
-/* Sections rise in softly as they scroll into view (CSS view timeline, no JavaScript; without
-   support they are simply there). Transform and opacity only. */
+/* Sections rise in softly as they scroll into view (CSS view timeline; where unsupported they
+   are simply there). */
 @keyframes nm-reveal {
   from { opacity: 0; transform: translate3d(0, 28px, 0); }
   to { opacity: 1; transform: none; }
+}
+/* The client journey's line draws itself down as the schedule scrolls by. */
+@keyframes nm-draw {
+  from { transform: scale(1, 0); }
+  to { transform: none; }
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -326,32 +89,119 @@ html:not(.js) .nm-anim {
       animation-timeline: view();
       animation-range: entry 0% entry 70%;
     }
+    .nm-draw {
+      transform-origin: center top;
+      animation: nm-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 55%;
+    }
   }
 }
 
-/* FAQ: the plus turns into a cross when an answer opens. */
-.nm-faq summary::-webkit-details-marker { display: none; }
-.nm-faq-icon { transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.nm-faq[open] .nm-faq-icon { transform: rotate(45deg); }
+/* Header: a hairline appears under the bar once the page scrolls (CSS scroll timeline). */
+@keyframes nm-nav-line { from { opacity: 0; } to { opacity: 1; } }
+@supports (animation-timeline: scroll()) {
+  .nm-nav-shell {
+    opacity: 0;
+    animation: nm-nav-line linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 48px;
+  }
+}
 
-/* Screens: the picture fades in when a tab changes. */
-@keyframes nm-fade-in { from { opacity: 0; transform: scale(0.99); } to { opacity: 1; transform: none; } }
-.nm-fade-in { animation: nm-fade-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* Phones and cards lift a touch on hover (pointer devices only). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .nm-lift { transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.5s; }
+  .nm-lift:hover { transform: translate3d(0, -6px, 0); box-shadow: 0 24px 48px -28px rgb(3 17 12 / 0.28); }
+}
 
-/* Feature screenshots zoom a touch on hover. */
+/* Small signs of life, all transform and opacity:
+   - the hero photo settles into its arch once, on load;
+   - the hero's phone and next-step card float, slowly and out of step;
+   - the "next step" dot sends out a soft ring. */
+@keyframes nm-settle {
+  from { transform: scale(1.07); }
+  to { transform: none; }
+}
+@keyframes nm-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -9px, 0); }
+}
+@keyframes nm-ping {
+  0% { transform: scale(1); opacity: 0.55; }
+  75%, 100% { transform: scale(2.8); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.js .nm-settle { animation: nm-settle 2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .nm-float { animation: nm-float 7s ease-in-out infinite; animation-delay: var(--float, 0s); }
+  .nm-ping::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: nm-ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+}
+
+/* The challenge's artefacts fill in as their plate scrolls into view: chat messages, sheet rows
+   and notebook lines appear one after another (--i orders them). */
+@keyframes nm-pop {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@supports (animation-timeline: view()) {
+  .nm-plate { view-timeline-name: --nm-plate; }
+  @media (prefers-reduced-motion: no-preference) {
+    .nm-pop {
+      animation: nm-pop linear both;
+      animation-timeline: --nm-plate;
+      animation-range: cover calc(8% + var(--i, 0) * 4%) cover calc(16% + var(--i, 0) * 4%);
+    }
+  }
+}
+
+/* A hairline that grows from the start edge on hover, along the top of a row or column. */
+.nm-rule { position: relative; }
+.nm-rule::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -1px;
+  height: 2px;
+  background: var(--nm-rule, var(--nm-emerald));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[dir="rtl"] .nm-rule::before { transform-origin: right; }
+
+/* Links underlined by a line that draws in from the start edge on hover. */
+.nm-link { position: relative; }
+.nm-link::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -4px;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[dir="rtl"] .nm-link::after { transform-origin: right; }
+
+/* Outlined step numbers fill in on hover. */
+.nm-outline-num { transition: color 0.5s; }
+
 @media (hover: hover) {
-  .nm-shot { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
-  .nm-card:hover .nm-shot { transform: scale(1.03); }
+  .nm-rule:hover::before,
+  .group:hover > .nm-rule::before { transform: none; }
+  .nm-link:hover::after { transform: none; }
+  .group:hover .nm-outline-num { color: var(--nm-emerald); }
 }
 
-/* Bands: sections alternate between the page grey and white, with hairline edges, so each
-   one reads as its own block. */
-.nm-band {
-  background: #ffffff;
-  border-block: 1px solid var(--nm-line);
-}
-
-/* Selected text: solid emerald with white text, readable on light and navy alike. */
+/* Selected text: solid emerald with white letters, readable on light and dark alike. */
 .nm ::selection {
   background: #00845b;
   color: #ffffff;
