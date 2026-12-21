@@ -1,7 +1,7 @@
 # The platform admin app image (docs/infrastructure/deployment-plan.md §4): Next.js standalone
 # server. It has no environment-specific build values, so one image serves every environment.
 # Build from the repository root: docker build -f apps/admin/Dockerfile -t crmpro-admin .
-FROM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS base
+FROM node:25-trixie-slim@sha256:aabbe39553d15ede8a97cc60c9e1a97034ff772afcf696ea42b94e7f5f2ec71b AS base
 RUN npm install --global pnpm@11.22.0
 WORKDIR /repo
 
@@ -20,7 +20,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
   && pnpm --filter @crmpro/shared build \
   && pnpm --filter admin build
 
-FROM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS run
+FROM node:25-trixie-slim@sha256:aabbe39553d15ede8a97cc60c9e1a97034ff772afcf696ea42b94e7f5f2ec71b AS run
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3002 \
     API_PROXY_TARGET=http://admin-api:3100
 WORKDIR /app
